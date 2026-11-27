@@ -27,6 +27,7 @@ use crate::device::Device;
 use crate::http::{self, Conn, Request};
 use crate::json::{self, Value};
 use crate::log;
+use crate::proxy;
 use crate::ws;
 
 /// Idle/read timeout for plain HTTP connections (keep-alive).
@@ -182,11 +183,20 @@ fn handle_connection(stream: TcpStream, cfg: &Config, device: &Device, registry:
         if started.elapsed() > MAX_CONN_LIFETIME {
             break;
         }
-        let req = match http::read_request(&mut conn) {
+        let mut req = match http::read_head(&mut conn) {
             Ok(Some(r)) => r,
             Ok(None) => break, // idle timeout: the client is gone or idle
             Err(_) => break,   // malformed request or closed connection
         };
+        if let Some(target) = proxy::target(&req.path, &req.query) {
+            // TiinyOS 1.1.0 device traffic: one streamed request, then close
+            log_request(&req);
+            serve_proxy(conn, &req, target, device);
+            return;
+        }
+        if http::read_body(&mut conn, &mut req).is_err() {
+            break;
+        }
         let wants_ws = is_ws_upgrade(&req);
         log_request(&req);
         if wants_ws {
@@ -219,6 +229,56 @@ fn handle_connection(stream: TcpStream, cfg: &Config, device: &Device, registry:
         }
         if must_close(&req) {
             break;
+        }
+    }
+}
+
+fn serve_proxy(
+    mut conn: Conn,
+    req: &Request,
+    target: Result<proxy::Target, &'static str>,
+    device: &Device,
+) {
+    let reply = |conn: &mut Conn, code: u16, reason: &str, error: &str| {
+        let body = json::to_json(&json::obj(vec![
+            ("ok", json::b(false)),
+            ("error", json::s(error)),
+            ("path", json::s(req.path.as_str())),
+        ]));
+        let _ = conn.write_all(&response(code, reason, body));
+    };
+    let t = match target {
+        Ok(t) => t,
+        Err(e) => return reply(&mut conn, 404, "Not Found", e),
+    };
+    let st = device.state();
+    if !st.reachable {
+        return reply(&mut conn, 502, "Bad Gateway", "device unreachable");
+    }
+    // guarded form: the caller names the device it means; refuse another one
+    if t.guarded {
+        if let Some(id) = req.header("x-device-id") {
+            if !id.is_empty() && id != st.identity.device_id {
+                return reply(&mut conn, 409, "Conflict", "target device changed");
+            }
+        }
+    }
+    let head = proxy::upstream_head(req, &t);
+    let early = conn.peek().to_vec();
+    let stream = conn.into_stream();
+    let err_out = stream.try_clone().ok();
+    let ip = device.config().device_ip.clone();
+    if let Err(e) = proxy::forward(stream, &head, &early, &ip, proxy::DEVICE_HTTP_PORT) {
+        // forward fails only before the device answered: the client has
+        // received nothing yet, so a clean 502 is still possible
+        log::global().log(&format!("  -> proxy {} failed: {}", t.service, e));
+        if let Some(mut s) = err_out {
+            use std::io::Write;
+            let body = json::to_json(&json::obj(vec![
+                ("ok", json::b(false)),
+                ("error", json::s("device unreachable")),
+            ]));
+            let _ = s.write_all(&response(502, "Bad Gateway", body));
         }
     }
 }
@@ -282,6 +342,7 @@ fn route(req: &Request, device: &Device) -> Vec<u8> {
             json_response(200, device.devices_payload(false))
         }
         ("GET", "/status") => json_response(200, device.status_payload()),
+        ("GET", "/version") => json_response(200, device.version_payload()),
         ("POST", "/select_device") => select_device(req, device),
         ("POST", "/devices") | ("POST", "/api/v1/devices") => {
             json_response(200, device.devices_payload(true))
