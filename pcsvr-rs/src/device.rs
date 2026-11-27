@@ -149,7 +149,10 @@ impl Device {
             ("device_name", json::s(st.identity.device_name.clone())),
             ("serial_number", json::s(st.identity.serial_number.clone())),
             ("device_ip", json::s(ip)),
-            ("local", json::b(false)),
+            // USB cable = "local" path. TiinyOS 1.1.0 drops a device whose `local`
+            // and `usb` disagree (conflictingPath) and then reports the PC service
+            // as unreachable; 1.0.3 treats either flag as cable (isCableDevice).
+            ("local", json::b(true)),
             ("usb", json::b(true)),
             ("reachable", json::b(st.reachable)),
             ("connection_type", json::s("usb")),
@@ -549,6 +552,10 @@ mod tests {
         } else {
             panic!("snapshot not an object");
         }
+        // a USB device is a "local" (cable) path: TiinyOS 1.1.0 rejects the whole
+        // discovery message when `local` and `usb` disagree
+        assert_eq!(snap.get("local"), Some(&Value::Bool(true)));
+        assert_eq!(snap.get("local"), snap.get("usb"));
         let payload = dev.connection_payload();
         assert!(payload.starts_with("{\"event\": \"connection\", \"data\": {\"devices\": [{"));
         assert!(payload.contains("\"selected_device\": null"));
