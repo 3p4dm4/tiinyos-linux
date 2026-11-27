@@ -111,6 +111,37 @@ fn is_upgrade(req: &Request) -> bool {
             .unwrap_or(false)
 }
 
+/// A CORS preflight (`OPTIONS` + `Access-Control-Request-Method`). The app's
+/// renderer (origin `tiiny-app://desktop`) sends one before most calls; several
+/// device services answer it with 401 and no CORS headers, which blocks the
+/// real request, so the PC service answers it itself.
+pub fn is_preflight(req: &Request) -> bool {
+    req.method == "OPTIONS" && req.header("access-control-request-method").is_some()
+}
+
+/// 204 reply to a preflight: echo the origin and the requested headers.
+pub fn preflight_response(req: &Request) -> Vec<u8> {
+    let origin = req
+        .header("origin")
+        .filter(|o| !o.is_empty())
+        .unwrap_or("*");
+    let headers = req
+        .header("access-control-request-headers")
+        .filter(|h| !h.is_empty())
+        .unwrap_or("Authorization, Content-Type, Accept");
+    let safe = |v: &str| !v.chars().any(|c| c == '\r' || c == '\n');
+    let origin = if safe(origin) { origin } else { "*" };
+    let headers = if safe(headers) {
+        headers
+    } else {
+        "Authorization, Content-Type, Accept"
+    };
+    format!(
+        "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: {origin}\r\nAccess-Control-Allow-Credentials: true\r\nAccess-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS\r\nAccess-Control-Allow-Headers: {headers}\r\nAccess-Control-Max-Age: 600\r\nVary: Origin\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+    )
+    .into_bytes()
+}
+
 /// The head sent upstream: same method, version and headers, with the path
 /// rewritten, `Host` set to the device name and the hop-by-hop `Connection`
 /// replaced (close, or upgrade for websockets).
@@ -274,6 +305,22 @@ mod tests {
         assert!(head.ends_with("Connection: close\r\n\r\n"));
         assert!(!head.contains("keep-alive"));
         assert!(!head.contains("127.0.0.1:60000"));
+    }
+
+    #[test]
+    fn preflight_answered_locally_with_cors() {
+        let req = parse_request(
+            b"OPTIONS /services/agent-services/api/services/apps/metadata HTTP/1.1\r\nOrigin: tiiny-app://desktop\r\nAccess-Control-Request-Method: GET\r\nAccess-Control-Request-Headers: authorization,x-device-id\r\n\r\n",
+        )
+        .unwrap();
+        assert!(is_preflight(&req));
+        let r = String::from_utf8(preflight_response(&req)).unwrap();
+        assert!(r.starts_with("HTTP/1.1 204 No Content\r\n"));
+        assert!(r.contains("Access-Control-Allow-Origin: tiiny-app://desktop\r\n"));
+        assert!(r.contains("Access-Control-Allow-Headers: authorization,x-device-id\r\n"));
+        // a plain OPTIONS (no preflight header) still goes to the device
+        let plain = parse_request(b"OPTIONS /services/api/x HTTP/1.1\r\n\r\n").unwrap();
+        assert!(!is_preflight(&plain));
     }
 
     #[test]

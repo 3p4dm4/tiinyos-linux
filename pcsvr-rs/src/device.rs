@@ -223,17 +223,69 @@ impl Device {
         ]))
     }
 
-    /// `POST /select_device` reply. Byte-for-byte the Python shape: `ok` is
-    /// always true and `selected_device` always carries the presented id —
-    /// the accept/reject result is visible in the *next* snapshot, not here.
-    pub fn select_payload(&self) -> String {
+    /// `POST /select_device` reply. The Python shape (`ok` always true,
+    /// `selected_device` = presented id, result visible in the next snapshot)
+    /// for 1.0.3, plus the official SelectDeviceResp fields TiinyOS 1.1.0
+    /// requires (`status` "ok" = business success, `error_code`, `local`,
+    /// `auto_selected`, `msg`). `ok_result` is false only when a device_id was
+    /// given and is not ours.
+    pub fn select_payload(&self, ok_result: bool) -> String {
         let st = self.state();
         let presented = st.identity.device_id.clone();
         json::to_json(&json::obj(vec![
             ("ok", json::b(true)),
+            ("status", json::s(if ok_result { "ok" } else { "error" })),
+            ("error_code", json::i(if ok_result { 0 } else { 1 })),
+            (
+                "msg",
+                json::s(if ok_result { "" } else { "unknown device" }),
+            ),
+            ("selected_device_id", json::s(presented.clone())),
+            ("device_ip", json::s(self.cfg.device_ip.as_str())),
+            ("device_name", json::s(st.identity.device_name.clone())),
+            ("local", json::b(true)),
             ("selected_device", json::s(presented)),
             ("auto_selected", json::b(false)),
             ("devices", json::arr(vec![self.snapshot_with(&st)])),
+        ]))
+    }
+
+    /// Official SelectedDevice: the USB device, reachable or not.
+    fn selected_value(&self, st: &DeviceState) -> Value {
+        json::obj(vec![
+            ("device_id", json::s(st.identity.device_id.clone())),
+            ("device_ip", json::s(self.cfg.device_ip.as_str())),
+            ("device_name", json::s(st.identity.device_name.clone())),
+            ("local", json::b(true)),
+            ("reachable", json::b(st.reachable)),
+        ])
+    }
+
+    /// `GET /devices_list` (official DevicesListResp, TiinyOS 1.1.0): the
+    /// list plus `selected_device` and `effective_device` (the device in use).
+    /// 1.1.0 checks after selecting that `effective_device` names the device,
+    /// on the same path, and is reachable.
+    pub fn devices_list_payload(&self) -> String {
+        let st = self.state();
+        let list: Vec<Value> = if st.reachable {
+            vec![self.snapshot_with(&st)]
+        } else {
+            Vec::new()
+        };
+        let chosen = if st.selected {
+            self.selected_value(&st)
+        } else {
+            json::n()
+        };
+        json::to_json(&json::obj(vec![
+            ("status", json::s("ok")),
+            ("error_code", json::i(0)),
+            ("msg", json::s("")),
+            ("device_count", json::i(list.len() as i64)),
+            ("devices", json::arr(list.clone())),
+            ("local_devices", json::arr(list)),
+            ("selected_device", chosen.clone()),
+            ("effective_device", chosen),
         ]))
     }
 
@@ -270,6 +322,9 @@ impl Device {
             ("ok", json::b(true)),
             ("status", json::s("ok")),
             ("version", json::s(SHIM_VERSION)),
+            ("build_time", json::s("")),
+            ("git_commit", json::s("")),
+            ("go_version", json::s("")),
             (
                 "implementation",
                 json::s(concat!("pcsvr-rs ", env!("CARGO_PKG_VERSION"))),
@@ -593,6 +648,50 @@ mod tests {
         let payload = dev.connection_payload();
         assert!(payload.starts_with("{\"event\": \"connection\", \"data\": {\"devices\": [{"));
         assert!(payload.contains("\"selected_device\": null"));
+    }
+
+    /// The checks TiinyOS 1.1.0 runs (index.js select / verifyEffectiveDevice /
+    /// businessSuccess / parseSelected): official DevicesListResp keys, no
+    /// effective device before selecting, then the selected device on the
+    /// cable path and reachable; select replies status "ok", release too.
+    #[test]
+    fn devices_list_and_select_meet_tiinyos_1_1() {
+        let doc = r#"{"device_id":"TESTUUID00000000000000000000000f","name":"Test Pocket","device_ip":"10.0.0.9","serial_number":"TESTSN000000000001"}"#.to_string();
+        let (port, _h) = fake_device(doc, "200 OK".to_string());
+        let dev = Device::new(cfg_with("127.0.0.1", port));
+        assert!(dev.probe());
+        let parse = |s: String| json::parse(&s).unwrap();
+
+        let before = parse(dev.devices_list_payload());
+        for k in [
+            "effective_device",
+            "status",
+            "error_code",
+            "device_count",
+            "selected_device",
+            "local_devices",
+            "devices",
+            "msg",
+        ] {
+            assert!(before.get(k).is_some(), "missing {k}");
+        }
+        assert_eq!(before.get_str("status"), Some("ok"));
+        assert_eq!(before.get("effective_device"), Some(&Value::Null));
+
+        dev.set_selected(true);
+        let sel = parse(dev.select_payload(true));
+        assert_eq!(sel.get_str("status"), Some("ok"));
+        assert_eq!(sel.get("error_code"), Some(&json::i(0)));
+        assert!(sel.get("device_id").is_none()); // checkTarget: absent is fine
+        let after = parse(dev.devices_list_payload());
+        let eff = after.get("effective_device").unwrap();
+        assert_eq!(eff.get_str("device_id"), Some("TESTSN000000000001"));
+        assert_eq!(eff.get("local"), Some(&Value::Bool(true)));
+        assert_eq!(eff.get("reachable"), Some(&Value::Bool(true)));
+
+        let rejected = parse(dev.select_payload(false));
+        assert_eq!(rejected.get_str("status"), Some("error"));
+        assert_eq!(rejected.get("ok"), Some(&Value::Bool(true))); // 1.0.3 shape kept
     }
 
     #[test]
