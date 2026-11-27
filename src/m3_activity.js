@@ -39,11 +39,12 @@ const BALL_JS = `(() => {
     d.id = 'm3-act';
     d.style.cssText = 'position:absolute;top:0;right:0;width:10px;height:10px;border-radius:50%;' +
       'border:1px solid rgba(255,255,255,.7);display:none;z-index:99999;pointer-events:none;';
-    const st = document.createElement('style');
-    st.textContent = '@keyframes m3pulse{0%,100%{opacity:1}50%{opacity:.25}}';
-    document.head.appendChild(st);
+    // pulse via Web Animations: 1.1.0's page policy blocks an injected <style>
+    let pulse = null;
     let hover = false;
-    const ball = () => { const img = document.querySelector('img[alt="logo"]'); return img && img.parentElement; };
+    // 1.1.0: .floating-ball; 1.0.3: the box around the logo image
+    const ball = () => document.querySelector('.floating-ball') ||
+      (document.querySelector('img[alt="logo"]') || {}).parentElement || null;
     const attach = () => {
       const b = ball();
       if (!b) return null;
@@ -65,7 +66,9 @@ const BALL_JS = `(() => {
       window.__m3busy = busy;
       window.__m3label = label;
       d.style.background = busy ? '#ffb020' : '#3fbf6f';
-      d.style.animation = busy ? 'm3pulse 1s infinite' : 'none';
+      if (busy && !pulse && d.animate) {
+        pulse = d.animate([{ opacity: 1 }, { opacity: 0.25 }, { opacity: 1 }], { duration: 1000, iterations: Infinity });
+      } else if (!busy && pulse) { pulse.cancel(); pulse = null; }
       paint();
     };
   }

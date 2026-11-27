@@ -88,20 +88,34 @@ run cp "$RES/app.asar.orig" "$TMP/app.asar"
 run rm -rf "$UNP"
 run sh -c "$ASAR_BIN extract '$TMP/app.asar' '$UNP'"
 
+# Bundle layout: TiinyOS 1.1 ships dist/{main,renderer}, 1.0 out/{main,renderer}.
+# (In dry-run nothing was extracted: read the layout from the pristine asar header.)
+if [[ -f "$UNP/dist/main/index.js" ]] || { [[ $DRY == 1 ]] && grep -aq '"dist":{"files":{' "$RES/app.asar.orig" 2>/dev/null; }; then
+  LAYOUT=dist; MAIN="$UNP/dist/main"; REND="$UNP/dist/renderer"; LOGO="dist/main/product-icon.png"
+else
+  LAYOUT=out; MAIN="$UNP/out/main"; REND="$UNP/out/renderer"; LOGO="out/main/tiiny-logo.png"
+fi
+say "bundle layout: $LAYOUT/ ($([[ $LAYOUT == dist ]] && echo 'TiinyOS 1.1' || echo 'TiinyOS 1.0'))"
+
 # 3. feature files
 run cp "$HERE"/src/m3_performance.js "$HERE"/src/m3_device.js "$HERE"/src/m3_bench.js \
        "$HERE"/src/m3_preload.js "$HERE"/src/m3_cp.js "$HERE"/src/m3_activity.js "$HERE"/src/m3_ballshape.js \
-       "$HERE"/src/m3_models.js "$HERE"/src/m3_care_store.js "$HERE"/src/m3_care.js "$HERE"/src/m3_lock.js "$HERE"/src/m3_netcheck.js "$UNP/out/main/"
-run cp "$HERE"/src/performance.html "$HERE"/src/performance.css "$UNP/out/renderer/"
-run rm -rf "$UNP/out/renderer/m3perf"
-run cp -r "$HERE/src/m3perf" "$UNP/out/renderer/m3perf"
+       "$HERE"/src/m3_models.js "$HERE"/src/m3_care_store.js "$HERE"/src/m3_care.js "$HERE"/src/m3_lock.js "$HERE"/src/m3_netcheck.js \
+       "$HERE"/src/m3_tray.js "$HERE"/src/m3_logfiles.js "$MAIN/"
+run cp "$HERE"/src/performance.html "$HERE"/src/performance.css "$REND/"
+run rm -rf "$REND/m3perf"
+run cp -r "$HERE/src/m3perf" "$REND/m3perf"
 
-# 4. surgical patch of the minified main bundle (idempotent, markers-based)
-run python3 "$HERE/tools/patch_main.py" "$UNP/out/main/index.js"
-run python3 "$HERE/tools/patch_ball_blur.py" "$UNP/out/main/index.js"
-run python3 "$HERE/tools/patch_ball_click.py" "$UNP/out/main/index.js"
-run python3 "$HERE/tools/patch_skip_taskbar.py" "$UNP/out/main/index.js"
-run python3 "$HERE/tools/patch_activity.py" "$UNP/out/main/index.js"
+# 4. surgical patch of the main bundle (idempotent, markers-based)
+if [[ $LAYOUT == dist ]]; then
+  run python3 "$HERE/tools/patch_v11.py" "$MAIN/index.js"
+else
+  run python3 "$HERE/tools/patch_main.py" "$MAIN/index.js"
+  run python3 "$HERE/tools/patch_ball_blur.py" "$MAIN/index.js"
+  run python3 "$HERE/tools/patch_ball_click.py" "$MAIN/index.js"
+  run python3 "$HERE/tools/patch_skip_taskbar.py" "$MAIN/index.js"
+  run python3 "$HERE/tools/patch_activity.py" "$MAIN/index.js"
+fi
 
 # 5. repack + restore unpacked flags
 run sh -c "$ASAR_BIN pack '$UNP' '$RES/app.asar.new'"
@@ -117,7 +131,7 @@ import json, sys
 d = open(sys.argv[1], "rb").read()
 n = int.from_bytes(d[12:16], "little")
 h = json.dumps(json.loads(d[16:16 + n]))
-for f in ("performance.html", "m3_performance.js", "m3_bench.js", "m3_cp.js", "m3_activity.js", "m3_ballshape.js", "m3_models.js", "m3_care_store.js", "m3_care.js", "m3_lock.js", "m3_netcheck.js"):
+for f in ("performance.html", "m3_performance.js", "m3_bench.js", "m3_cp.js", "m3_activity.js", "m3_ballshape.js", "m3_models.js", "m3_care_store.js", "m3_care.js", "m3_lock.js", "m3_netcheck.js", "m3_tray.js", "m3_logfiles.js"):
     assert f in h, f"{f} missing from header"
 assert "integrity" in h, "no integrity block"
 print("[tiinyos-linux] verify: header OK")
@@ -135,7 +149,7 @@ Name=TiinyOS
 Comment=Tiiny Pocket desktop client (Linux)
 Exec=$CLONE/launch.sh
 Path=$CLONE
-Icon=$CLONE/electron/resources/app-unpacked/out/main/tiiny-logo.png
+Icon=$CLONE/electron/resources/app-unpacked/$LOGO
 StartupWMClass=tiinyos
 StartupNotify=false
 Terminal=false
@@ -163,7 +177,7 @@ Name=Tiiny Device
 Comment=Device window (standalone, without the TiinyOS app)
 Exec=$HERE/standalone/launch.sh device
 Path=$HERE/standalone
-Icon=$CLONE/electron/resources/app-unpacked/out/main/tiiny-logo.png
+Icon=$CLONE/electron/resources/app-unpacked/$LOGO
 StartupWMClass=tiiny-device
 StartupNotify=false
 Terminal=false
