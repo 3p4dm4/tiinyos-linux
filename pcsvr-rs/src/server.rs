@@ -349,6 +349,7 @@ fn route(req: &Request, device: &Device) -> Vec<u8> {
         ("GET", "/version") => json_response(200, device.version_payload()),
         ("GET", "/devices_list") => json_response(200, device.devices_list_payload()),
         ("POST", "/select_device") => select_device(req, device),
+        ("POST", "/account/update_auth_key") => update_auth_key(req),
         ("POST", "/devices") | ("POST", "/api/v1/devices") => {
             json_response(200, device.devices_payload(true))
         }
@@ -374,6 +375,39 @@ fn route(req: &Request, device: &Device) -> Vec<u8> {
             )
         }
     }
+}
+
+/// `POST /account/update_auth_key`: TiinyOS posts the device auth key here on
+/// every (re)connect. Tiiny's own service keeps it 24 h for its local tools;
+/// this one needs no key, so it only validates like the official one
+/// (device_id and auth_key non-empty after trimming, auth_key >= 10 chars)
+/// and acknowledges. The key is never stored, logged or echoed. Business
+/// errors answer HTTP 200 with status "error", as the official service does.
+fn update_auth_key(req: &Request) -> Vec<u8> {
+    let parsed = req.as_json_object().ok().flatten();
+    let field = |k: &str| {
+        parsed
+            .as_ref()
+            .and_then(|v| v.get_str(k))
+            .map(str::trim)
+            .unwrap_or("")
+            .to_string()
+    };
+    let (id, key) = (field("device_id"), field("auth_key"));
+    let ok = !id.is_empty() && key.chars().count() >= 10;
+    let body = json::to_json(&json::obj(vec![
+        ("status", json::s(if ok { "ok" } else { "error" })),
+        ("error_code", json::i(if ok { 0 } else { 1 })),
+        (
+            "msg",
+            json::s(if ok {
+                ""
+            } else {
+                "device_id and auth_key (10+ chars) are required"
+            }),
+        ),
+    ]));
+    json_response(200, body)
 }
 
 fn select_device(req: &Request, device: &Device) -> Vec<u8> {
@@ -438,6 +472,27 @@ mod tests {
             headers: vec![],
             body: body.as_bytes().to_vec(),
         }
+    }
+
+    #[test]
+    fn update_auth_key_validates_and_never_echoes_the_key() {
+        let ok = String::from_utf8(update_auth_key(&post(
+            "/account/update_auth_key",
+            r#"{"device_id":"SN1","auth_key":"0123456789abcdef"}"#,
+        )))
+        .unwrap();
+        assert!(ok.starts_with("HTTP/1.1 200"));
+        assert!(ok.contains("\"status\": \"ok\""));
+        assert!(!ok.contains("0123456789abcdef"));
+        let short = String::from_utf8(update_auth_key(&post(
+            "/account/update_auth_key",
+            r#"{"device_id":"SN1","auth_key":"short"}"#,
+        )))
+        .unwrap();
+        assert!(short.contains("\"status\": \"error\""));
+        let none =
+            String::from_utf8(update_auth_key(&post("/account/update_auth_key", ""))).unwrap();
+        assert!(none.contains("\"status\": \"error\""));
     }
 
     #[test]
