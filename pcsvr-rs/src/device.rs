@@ -85,6 +85,37 @@ impl Device {
 
     pub fn set_selected(&self, on: bool) {
         self.selected.store(on, Ordering::SeqCst);
+        self.remember(on);
+    }
+
+    /// Persist the selection (device id) or forget it; best effort.
+    fn remember(&self, on: bool) {
+        if self.cfg.selection_path.is_empty() {
+            return;
+        }
+        let path = std::path::Path::new(&self.cfg.selection_path);
+        if on {
+            let id = self.state.read().unwrap().identity.device_id.clone();
+            if id.is_empty() {
+                return;
+            }
+            let tmp = path.with_extension("tmp");
+            if std::fs::write(&tmp, id.as_bytes()).is_ok() {
+                let _ = std::fs::rename(&tmp, path);
+            }
+        } else {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+
+    /// The device id remembered by a previous run, if any.
+    fn remembered(&self) -> Option<String> {
+        if self.cfg.selection_path.is_empty() {
+            return None;
+        }
+        let id = std::fs::read_to_string(&self.cfg.selection_path).ok()?;
+        let id = id.trim().to_string();
+        (!id.is_empty() && id.len() <= 256).then_some(id)
     }
 
     /// The URL probed for reachability (also reported in the snapshot).
@@ -103,10 +134,18 @@ impl Device {
         match fetch_device_json(&self.cfg.device_ip, self.cfg.device_port, timeout) {
             Ok(doc) => {
                 let identity = identity_from(&doc, &self.cfg);
-                let mut st = self.state.write().unwrap();
-                st.reachable = true;
-                if identity != st.identity {
-                    st.identity = identity;
+                let restore = !self.selected.load(Ordering::SeqCst)
+                    && self.remembered().as_deref() == Some(identity.device_id.as_str());
+                {
+                    let mut st = self.state.write().unwrap();
+                    st.reachable = true;
+                    if identity != st.identity {
+                        st.identity = identity;
+                    }
+                }
+                if restore {
+                    // the same device the app selected before a restart
+                    self.selected.store(true, Ordering::SeqCst);
                 }
                 true
             }
@@ -692,6 +731,49 @@ mod tests {
         let rejected = parse(dev.select_payload(false));
         assert_eq!(rejected.get_str("status"), Some("error"));
         assert_eq!(rejected.get("ok"), Some(&Value::Bool(true))); // 1.0.3 shape kept
+    }
+
+    /// The selection survives a service restart, only for the same device,
+    /// and a release forgets it.
+    #[test]
+    fn selection_survives_restart() {
+        let dir = std::env::temp_dir().join(format!("pcsvr-sel-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("pcsvr-rs.selected");
+        let _ = std::fs::remove_file(&file);
+        let doc = r#"{"device_id":"U","name":"P","serial_number":"SN-A"}"#.to_string();
+        let (port, _h) = fake_device(doc.clone(), "200 OK".to_string());
+        let mut cfg = cfg_with("127.0.0.1", port);
+        cfg.selection_path = file.to_string_lossy().into_owned();
+
+        let first = Device::new(cfg.clone());
+        assert!(first.probe());
+        first.set_selected(true);
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "SN-A");
+
+        let (port2, _h2) = fake_device(doc, "200 OK".to_string());
+        let mut cfg2 = cfg.clone();
+        cfg2.device_port = port2;
+        let second = Device::new(cfg2.clone()); // "restart"
+        assert!(!second.is_selected());
+        assert!(second.probe());
+        assert!(second.is_selected());
+
+        second.set_selected(false); // release
+        assert!(!file.exists());
+
+        // a different device is never auto-selected
+        std::fs::write(&file, "SN-OTHER").unwrap();
+        let (port3, _h3) = fake_device(
+            r#"{"device_id":"U","serial_number":"SN-A"}"#.to_string(),
+            "200 OK".to_string(),
+        );
+        let mut cfg3 = cfg2.clone();
+        cfg3.device_port = port3;
+        let third = Device::new(cfg3);
+        assert!(third.probe());
+        assert!(!third.is_selected());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

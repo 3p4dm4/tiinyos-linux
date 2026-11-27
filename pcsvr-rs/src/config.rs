@@ -138,6 +138,10 @@ pub struct Config {
     pub max_connections: usize,
     pub log_path: String,
     pub log_max_bytes: u64,
+    /// File that remembers the selected device across restarts (TiinyOS
+    /// 1.1.0 does not reselect after the service restarts). Empty = off,
+    /// the default, so tests and library users never write it.
+    pub selection_path: String,
 }
 
 impl Default for Config {
@@ -158,6 +162,7 @@ impl Default for Config {
             max_connections: DEFAULT_MAX_CONNECTIONS,
             log_path: "pcsvr-rs.log".into(),
             log_max_bytes: DEFAULT_LOG_MAX_BYTES,
+            selection_path: String::new(),
         }
     }
 }
