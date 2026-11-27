@@ -225,7 +225,7 @@ async function pollOnce() {
   if (wasCold) startRestore(null);
 
   try {
-    const a = await jget(`${BASE}/api/v1/sys/ac_power/`, 8000);
+    const a = await jget(`${BASE}/api/v1/sys/ac_power`, 8000);
     S.acPower = !!a.ac_power;
   } catch { S.acPower = null; } // unknown: the read failed, do not guess
 
@@ -519,7 +519,7 @@ async function updateAll() {
 
 const getAcPower = async () => {
   try {
-    const a = await jget(`${BASE}/api/v1/sys/ac_power/`, 8000);
+    const a = await jget(`${BASE}/api/v1/sys/ac_power`, 8000);
     S.acPower = !!a.ac_power;
   } catch { S.acPower = null; }
   return S.acPower;
@@ -527,7 +527,7 @@ const getAcPower = async () => {
 
 // POST is docs-only (untested on the device): we set it and re-read the GET.
 const setAcPower = async (on) => {
-  await jpost(`${BASE}/api/v1/sys/ac_power/`, { switch: on ? 1 : 0 }, 30000);
+  await jpost(`${BASE}/api/v1/sys/ac_power`, { switch: on ? 1 : 0 }, 30000);
   logEvent('ac-power', on ? 'set to on' : 'set to off');
   return getAcPower();
 };

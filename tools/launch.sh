@@ -20,7 +20,8 @@ CLONE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 RES="$CLONE/electron/resources"
 LOGDIR="$HOME/.cache/tiinyos"; mkdir -p "$LOGDIR"
 LOG="$LOGDIR/launch.log"; APPLOG="$LOGDIR/app.log"
-ICON="$RES/app-unpacked/out/renderer/tiiny-logo.png"
+ICON="$RES/app-unpacked/out/renderer/tiiny-logo.png"                     # TiinyOS 1.0
+[[ -f "$ICON" ]] || ICON="$RES/app-unpacked/dist/main/product-icon.png"   # TiinyOS 1.1
 [[ -f "$LOG" && $(stat -c %s "$LOG") -gt 1000000 ]] && mv -f "$LOG" "$LOG.1"
 
 log()  { printf '%s %s\n' "$(date '+%F %T')" "$*" >>"$LOG"; }

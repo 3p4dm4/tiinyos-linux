@@ -168,7 +168,7 @@ M3.status = (function () {
     }
     var sys = m.sys || {}, npu = m.npu || {}, n0 = (sys.npus && sys.npus[0]) || {};
     setKpi('k-cpu', h.pct(sys.cpu && sys.cpu.total_percent),
-      (sys.cpu && (sys.cpu.per_core_percent || []).length) + ' cores');
+      sys.cpu ? (sys.cpu.cores || (sys.cpu.per_core_percent || []).length || '?') + ' cores' : '');
     setKpi('k-ram', h.pct(sys.memory && sys.memory.usage_percent),
       sys.memory ? h.fmtBytes(sys.memory.used_bytes) + ' / ' + h.fmtBytes(sys.memory.total_bytes) : '');
     setKpi('k-npuload', h.pct(n0.utilization_percent), 'inference');
