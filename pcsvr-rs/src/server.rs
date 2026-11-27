@@ -251,6 +251,10 @@ fn serve_proxy(
         Ok(t) => t,
         Err(e) => return reply(&mut conn, 404, "Not Found", e),
     };
+    if proxy::is_preflight(req) {
+        let _ = conn.write_all(&proxy::preflight_response(req));
+        return;
+    }
     let st = device.state();
     if !st.reachable {
         return reply(&mut conn, 502, "Bad Gateway", "device unreachable");
@@ -343,6 +347,7 @@ fn route(req: &Request, device: &Device) -> Vec<u8> {
         }
         ("GET", "/status") => json_response(200, device.status_payload()),
         ("GET", "/version") => json_response(200, device.version_payload()),
+        ("GET", "/devices_list") => json_response(200, device.devices_list_payload()),
         ("POST", "/select_device") => select_device(req, device),
         ("POST", "/devices") | ("POST", "/api/v1/devices") => {
             json_response(200, device.devices_payload(true))
@@ -387,7 +392,8 @@ fn select_device(req: &Request, device: &Device) -> Vec<u8> {
     let accepted =
         !wanted.is_empty() && (wanted == state.identity.device_id || wanted == state.identity.uuid);
     device.set_selected(accepted);
-    json_response(200, device.select_payload())
+    // no device_id = "release the selection" (TiinyOS 1.1.0): that succeeds
+    json_response(200, device.select_payload(accepted || wanted.is_empty()))
 }
 
 fn json_response(code: u16, body: String) -> Vec<u8> {
