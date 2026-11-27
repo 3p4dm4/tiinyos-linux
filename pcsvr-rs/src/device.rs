@@ -250,6 +250,40 @@ impl Device {
             ("platform", json::s("linux")),
             ("version", json::s(SHIM_VERSION)),
             ("device_count", json::i(self.device_list().len() as i64)),
+            // TiinyOS 1.1.0 refuses a PC service without these (LoginError
+            // "pc-service-update"); both are served by `proxy`
+            (
+                "api_capabilities",
+                json::arr(
+                    crate::proxy::CAPABILITIES
+                        .iter()
+                        .map(|c| json::s(*c))
+                        .collect(),
+                ),
+            ),
+        ]))
+    }
+
+    /// `GET /version` (TiinyOS 1.1.0 asks it before selecting a device).
+    pub fn version_payload(&self) -> String {
+        json::to_json(&json::obj(vec![
+            ("ok", json::b(true)),
+            ("status", json::s("ok")),
+            ("version", json::s(SHIM_VERSION)),
+            (
+                "implementation",
+                json::s(concat!("pcsvr-rs ", env!("CARGO_PKG_VERSION"))),
+            ),
+            ("platform", json::s("linux")),
+            (
+                "api_capabilities",
+                json::arr(
+                    crate::proxy::CAPABILITIES
+                        .iter()
+                        .map(|c| json::s(*c))
+                        .collect(),
+                ),
+            ),
         ]))
     }
 }
