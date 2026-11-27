@@ -148,6 +148,13 @@ fn main() {
     cli.apply(&mut cfg);
 
     log::init(&cfg.log_path, cfg.log_max_bytes);
+    if cfg.selection_path.is_empty() && !cfg.log_path.is_empty() {
+        // next to the log, so it lives in the service's own directory
+        cfg.selection_path = std::path::Path::new(&cfg.log_path)
+            .with_file_name("pcsvr-rs.selected")
+            .to_string_lossy()
+            .into_owned();
+    }
     log::global().log(&format!(
         "=== pcsvr-rs {VERSION} start pid={} device={}:{} ws={}ms probe={}ms",
         std::process::id(),
