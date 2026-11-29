@@ -9,6 +9,40 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 
 ## [Unreleased]
 
+Support for **TiinyOS 1.1.0**, the rewritten desktop app Tiiny released on 2026-11-27, and for
+device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`).
+
+### Added
+- `build_clone.sh --version 1.1.0|1.0.3` (default 1.1.0): downloads the matching official
+  bundle and the Electron it was built with (45.2.2 for 1.1.0, 37.4.0 for 1.0.3).
+- `src/m3_logfiles.js`: the log and state store that 1.1.0 needs at startup. Tiiny ships it
+  only as a Windows/macOS native module; without it 1.1.0 stops with "Desktop startup
+  failed". Same interface, checked against the app's own rules (`tests/js/logfiles.test.js`).
+- `src/m3_tray.js`: adds Device and Control Panel to the 1.1.0 tray menu, above Quit.
+- `tools/patch_v11.py`: all main-process patches for 1.1.0 in one file (tray items, activity
+  indicator, taskbar fix, log store); it stops and names the anchor if a future release moves it.
+- Linux PC service (`pcsvr-rs`), what 1.1.0 asks of it: `GET /version`, `GET /devices_list`,
+  the capabilities `device-proxy-v1` and `service-paths-v1`, the device proxy
+  (`/services/<name>/…` and `/device-proxy/v1/services/<name>/…` forwarded to the Pocket,
+  WebSocket included), answers to browser preflight requests, and
+  `POST /account/update_auth_key` (the key is checked, never stored or logged).
+- The selected device is remembered across restarts of the PC service
+  (`pcsvr-rs.selected` next to its log), so the app stays connected.
+
+### Changed
+- `install.sh` recognises the bundle layout (`dist/` for 1.1.0, `out/` for 1.0.3) and applies
+  the matching patches; the desktop icon comes from the bundle in use.
+- The PC service reports a USB device as local (`local: true`): 1.1.0 refuses a device whose
+  local and USB flags disagree ("Unable to reach Tiiny PC Service").
+
+### Fixed
+- Device › Status on device OS 0.1.58, which dropped `GET /api/v1/sys/status`: CPU, RAM, NPU
+  and disk now come from the endpoints that replaced it.
+- Power-on-after-a-cut setting on device OS 0.1.58: the address without the trailing slash
+  (the old one now redirects).
+- Floating Ball badge on 1.1.0: found by its new element and drawn without an injected style
+  (the page's security policy blocks it).
+
 ## [0.4.0] — 2026-11-20
 
 Device care: the Performance window becomes the **Device** window, with an engine that keeps the
