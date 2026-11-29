@@ -17,7 +17,7 @@
 window.M3 = window.M3 || {};
 M3.models = (function () {
   var h = M3.h;
-  var last = { inmem: null, store: null, careModels: null };
+  var last = { inmem: null, store: null, careModels: null, careErr: null };
   var built = false;
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -193,7 +193,7 @@ M3.models = (function () {
       tr.appendChild(act);
       tb.appendChild(tr);
     });
-    if (!care) tb.appendChild(oneRow(tb, 6, 'Versions and updates come from the device-care engine, which is not available in this build.'));
+    if (!care) tb.appendChild(oneRow(tb, 6, 'Versions and updates not available: ' + (last.careErr ? h.ipcReason(last.careErr).text : 'not read yet') + '.'));
   }
 
   /* ---- update confirmation (design §4 "Update one model", §5 copy) ---- */
@@ -239,8 +239,8 @@ M3.models = (function () {
         last.store = { ok: true, models: Array.isArray(r) ? r : [] }; render();
       }).catch(function (e) { last.store = { ok: false, error: String(e.message || e) }; render(); });
       window.m3.invoke('m3:device:models').then(function (m) {
-        last.careModels = m || null; render();
-      }).catch(function () { last.careModels = null; render(); });
+        last.careModels = m || null; last.careErr = null; render();
+      }).catch(function (e) { last.careModels = null; last.careErr = e; render(); });
     }
   }
 

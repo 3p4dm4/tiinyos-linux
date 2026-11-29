@@ -9,10 +9,10 @@
  *   · Outages seen from   — the last-30-days outage history + a plain-language
  *   this PC                 advice line.
  *
- * Every control goes through an m3:device:* channel and FAILS SOFT: the engine is
- * not wired yet, so this build shows the controls in their default state,
- * disabled, with a "not available" note. When a care state arrives the controls
- * become live. No fake values are shown.
+ * Every control goes through an m3:device:* channel and FAILS SOFT: until a care
+ * state arrives (engine missing or not answering) the controls show their default
+ * state, disabled, with a "not available" note; a failed change says why
+ * (h.ipcReason). No fake values are shown.
  */
 window.M3 = window.M3 || {};
 M3.power = (function () {
@@ -29,7 +29,8 @@ M3.power = (function () {
     }).catch(function (e) {
       softFail(revert);
       R.note.textContent = (ch === 'm3:device:setAcPower' ? 'AC power' : ch === 'm3:device:setPolicy' ? 'Restore policy' : 'Keep loaded') +
-        ' needs the device-care engine, which is not available in this build (' + String(e.message || e) + ').';
+        ' was not changed: ' + h.ipcReason(e).text + '.';
+      R.note.hidden = false;
       console.warn('[M3]', ch, e.message || e);
     });
   }

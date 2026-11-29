@@ -181,7 +181,8 @@ function buildWindow(over) {
         if (ch === 'm3:store') return Promise.resolve(STORE);
         if (ch === 'm3:benchmark') return Promise.resolve(BENCH);
         if (ch === 'm3:device:netcheck') return Promise.resolve(NETCHECK);
-        if (ch.indexOf('m3:device:') === 0) return Promise.reject(new Error('device-care: not installed'));
+        // what Electron's ipcRenderer.invoke rejects with when main has no handler
+        if (ch.indexOf('m3:device:') === 0) return Promise.reject(new Error("Error invoking remote method '" + ch + "': Error: No handler registered for '" + ch + "'"));
         return Promise.resolve(null);
       },
       listen() {},
@@ -352,4 +353,20 @@ test('Power: the restore table has no empty action column (Skip / Load anyway we
   const rows = t.querySelector('tbody').querySelectorAll('tr');
   assert.equal(rows.length, 2, 'not restored + loading');
   rows.forEach(function (r) { assert.equal(r.children.length, 3); assert.equal(r.querySelectorAll('button').length, 0); });
+});
+
+test('Usage: a device HTTP error names the status and the endpoint, not a missing engine', async function () {
+  const msg = "Error invoking remote method 'm3:device:usage': Error: HTTP 500 http://api.tiiny/api/v1/statistics/week_usage?start_date=2026-11-23";
+  const { document } = bootAll({ 'm3:device:usage': () => Promise.reject(new Error(msg)) });
+  await tick();
+  const t = document.getElementById('usage-state').textContent;
+  assert.equal(t, 'Usage not available: the device answered HTTP 500 on /api/v1/statistics/week_usage');
+});
+
+test('Usage and Models: a missing engine says so', async function () {
+  const { document } = bootAll();
+  await tick();
+  assert.equal(document.getElementById('usage-state').textContent, 'Usage not available: the device-care engine is not available in this build');
+  const notes = document.getElementById('inst-m').querySelectorAll('td.note').map(function (n) { return n.textContent; });
+  assert.ok(notes.indexOf('Versions and updates not available: the device-care engine is not available in this build.') >= 0, notes.join(' | '));
 });

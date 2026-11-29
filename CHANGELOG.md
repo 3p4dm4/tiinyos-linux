@@ -54,6 +54,9 @@ device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`
 - Device › Power › Outages said "last 30 days" but listed only this session's outages (memory, 20 at
   most, empty after a restart). Outage records and their restore steps now stay 30 days in
   `care-log.jsonl` (other entries still 7) and the table is read from there.
+- Device › Usage, Models and Power said "device-care engine not available in this build" for any
+  failure. They now give the real reason: engine missing, the device's HTTP status with the
+  endpoint (`HTTP 500 on /api/v1/statistics/week_usage`), or no answer from the device.
 
 ### Removed
 - Device window controls that could never appear or did nothing: Skip and "Load anyway" in
