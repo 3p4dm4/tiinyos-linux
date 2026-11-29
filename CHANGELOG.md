@@ -46,6 +46,8 @@ device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`
   (the old one now redirects).
 - Floating Ball badge on 1.1.0: found by its new element and drawn without an injected style
   (the page's security policy blocks it).
+- Device › Status › Benchmark runs: the "TTFT ms" column showed the tokens per second; it now
+  shows the time to the first token (`ttft_ms`, "—" for decision and embedding runs).
 
 ## [0.4.0] — 2026-11-20
 
