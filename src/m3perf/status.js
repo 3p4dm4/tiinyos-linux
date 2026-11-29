@@ -9,6 +9,7 @@
  *                in-memory list m3:models for context and model type).
  *   · Activity log — m3:device:log (PC-side journal, 7 days).
  *   · Benchmark runs — this session's runs (M3.bench), last 9.
+ * The connection check has its own tab (conn.js).
  *
  * Everything m3:device:* fails soft: if the engine is absent the In-memory/Tasks/
  * log sections say so and the KPI row keeps working. All DOM is built with
@@ -117,29 +118,6 @@ M3.status = (function () {
     benchT.querySelector('tbody').id = 'benchr';
     bench.sec.appendChild(benchT);
     p.appendChild(bench.sec);
-
-    // Connection check: the device names the app uses, /etc/hosts and one GET each
-    var conn = section('h-conn', 'Connection');
-    conn.head.appendChild(el('span', 'note', 'the 14 device names the TiinyOS app uses: where each resolves, and whether it answers'));
-    conn.head.appendChild(el('span', 'spacer'));
-    var connBtn = el('button', null, 'Check connection'); connBtn.type = 'button'; connBtn.id = 'conn-run';
-    connBtn.addEventListener('click', runCheck);
-    conn.head.appendChild(connBtn);
-    var connSum = el('p', 'note', 'Not checked yet.'); connSum.id = 'conn-sum'; connSum.setAttribute('aria-live', 'polite');
-    conn.sec.appendChild(connSum);
-    var connT = table([{ t: 'Name' }, { t: 'Address' }, { t: 'Answer' }, { t: 'What to do' }], 'h-conn');
-    connT.querySelector('tbody').id = 'conn-rows'; connT.hidden = true;
-    conn.sec.appendChild(connT);
-    var fix = el('div', 'conn-fix'); fix.id = 'conn-fix'; fix.hidden = true;
-    fix.appendChild(el('p', 'note', 'Add this line to /etc/hosts (as root), then check again:'));
-    var line = el('code', 'mono'); line.id = 'conn-line'; fix.appendChild(line);
-    var copy = el('button', null, 'Copy'); copy.type = 'button'; copy.id = 'conn-copy';
-    copy.addEventListener('click', function () {
-      if (navigator.clipboard) navigator.clipboard.writeText(line.textContent).then(function () { copy.textContent = 'Copied'; });
-    });
-    fix.appendChild(copy);
-    conn.sec.appendChild(fix);
-    p.appendChild(conn.sec);
 
     built = true;
     return p;
@@ -434,38 +412,6 @@ M3.status = (function () {
     });
   }
 
-  /* ---------- connection check (on demand) ---------- */
-  var VERDICT = { ok: ['Answers', 'ok'], 'service-down': ['Service down', 'warn'], 'no-answer': ['No answer', 'bad'],
-    missing: ['Not set', 'bad'], elsewhere: ['Wrong address', 'bad'] };
-  function runCheck() {
-    var btn = document.getElementById('conn-run'), sum = document.getElementById('conn-sum');
-    if (!window.m3 || !window.m3.invoke) { sum.textContent = 'Not available in this build.'; return; }
-    btn.disabled = true; btn.setAttribute('aria-busy', 'true'); sum.textContent = 'Checking 14 names…';
-    window.m3.invoke('m3:device:netcheck').then(renderCheck).catch(function (e) {
-      sum.textContent = 'Check failed: ' + short(e.message || e);
-    }).then(function () { btn.disabled = false; btn.removeAttribute('aria-busy'); });
-  }
-  function renderCheck(r) {
-    var sum = document.getElementById('conn-sum'), rows = document.getElementById('conn-rows');
-    sum.textContent = r.ok + ' of ' + r.total + ' names answer' +
-      (r.deviceIp ? ' · device at ' + r.deviceIp : ' · api.tiiny does not resolve') + ' · checked ' + h.fmtTime(r.readAt);
-    rows.textContent = '';
-    r.hosts.forEach(function (x) {
-      var tr = document.createElement('tr');
-      tr.appendChild(el('td', 'mono', x.host));
-      tr.appendChild(el('td', 'mono', x.address ? x.address + (x.inHosts ? '' : ' (DNS)') : '—'));
-      var v = VERDICT[x.verdict] || [x.verdict, 'idle'];
-      var ans = el('td', 'state'); ans.appendChild(st(v[0] + (x.http ? ' · ' + x.http : ''), v[1])); tr.appendChild(ans);
-      tr.appendChild(el('td', null, x.remedy || ''));
-      rows.appendChild(tr);
-    });
-    rows.parentNode.hidden = false;
-    var fix = document.getElementById('conn-fix');
-    fix.hidden = !r.hostsLine;
-    document.getElementById('conn-line').textContent = r.hostsLine || '';
-    document.getElementById('conn-copy').textContent = 'Copy';
-  }
-
   function init() {
     render();
     M3.bus.on('metrics', function (m) { last.metrics = m; render(); });
@@ -476,5 +422,5 @@ M3.status = (function () {
     setInterval(refreshInmem, 30000);
   }
 
-  return { init: init, _render: render, _last: last, _renderCheck: renderCheck };
+  return { init: init, _render: render, _last: last };
 })();
