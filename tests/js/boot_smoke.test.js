@@ -253,8 +253,8 @@ test('Device window boots against the fail-soft contract without throwing', asyn
   const logNote = document.getElementById('actlog').querySelector('.note');
   assert.ok(/not available/i.test(logNote.textContent), 'log fail-soft: "' + logNote.textContent + '"');
 
-  // 4) Models: in-memory rows from m3:models (name falls back to id); installed from m3:store (has display name)
-  const mm = document.getElementById('inmem-m');
+  // 4) Status › In memory: rows from m3:models (name falls back to id); Models › installed from m3:store (display name)
+  const mm = document.getElementById('inmem');
   const names = Array.prototype.map.call(mm.querySelectorAll('td.name'), function (n) { return n.textContent; });
   assert.ok(names.indexOf('tiel-coder-35b') > -1, 'in-memory lists the loaded id: ' + names.join(', '));
   const inst = document.getElementById('inst-m');
@@ -389,4 +389,40 @@ test('KPI: only the failed read shows no data (NPU state still from npustatus)',
   await tick();
   assert.equal(document.getElementById('k-cpu').children[1].textContent, 'no data');
   assert.equal(document.getElementById('k-npustate').querySelector('.st').textContent, 'ready');
+});
+
+test('One In memory table: Status has the live columns and the actions, Models only the device disk', async function () {
+  const care = careState({ running: [{ id: 'tiel-coder-35b', status: 'ready', progress: 100, activeRequests: 0, lastInference: 0, npu: 40 }] });
+  const calls = [];
+  const { document } = bootAll({
+    'm3:device:state': () => Promise.resolve(care),
+    'm3:device:unload': (a) => { calls.push(a); return Promise.resolve({ ok: true }); },
+  });
+  await tick();
+  const t = document.getElementById('h-mem').parentNode.querySelector('table');
+  assert.deepEqual(t.querySelectorAll('th').map(function (th) { return th.textContent; }),
+    ['Model', 'Context (K)', 'Use', 'Now', 'Last used', 'NPU', 'Last benchmark', '']);
+  assert.equal(document.getElementById('h-mem').textContent, 'In memory (2)');
+  const row = document.getElementById('inmem').querySelectorAll('tr')[0];
+  assert.equal(row.children[1].textContent, '33 K');
+  assert.deepEqual(row.querySelectorAll('button').map(function (b) { return b.textContent; }), ['Unload', 'Benchmark']);
+  row.querySelectorAll('button')[0]._listeners.click[0]();
+  await tick();
+  assert.deepEqual(calls, [{ id: 'tiel-coder-35b' }]);
+  // Models: no in-memory table any more, its top heading is an h2 like every tab
+  assert.equal(document.getElementById('inmem-m'), null);
+  assert.equal(document.getElementById('h-inst').tagName, 'h2');
+});
+
+test('In memory: a failed Unload re-enables the button and says why', async function () {
+  const { document } = bootAll({
+    'm3:device:state': () => Promise.resolve(careState()),
+    'm3:device:unload': () => Promise.reject(new Error("Error invoking remote method 'm3:device:unload': Error: HTTP 409 busy")),
+  });
+  await tick();
+  const b = document.getElementById('inmem').querySelectorAll('tr')[0].querySelectorAll('button')[0];
+  b._listeners.click[0]();
+  await tick();
+  assert.equal(b.disabled, false);
+  assert.equal(document.getElementById('inmem-note').textContent, 'Unload failed: the device answered HTTP 409 · busy.');
 });

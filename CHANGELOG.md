@@ -30,6 +30,9 @@ device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`
   (`pcsvr-rs.selected` next to its log), so the app stays connected.
 
 ### Changed
+- Device window: one *In memory* table instead of two. Status › Right now now has the context
+  column and the Unload / Stop and Benchmark actions (a failed action says why above the table);
+  Models keeps *Installed on device* and the updates. Every tab's top sections are `h2`.
 - `install.sh` recognises the bundle layout (`dist/` for 1.1.0, `out/` for 1.0.3) and applies
   the matching patches; the desktop icon comes from the bundle in use.
 - The PC service reports a USB device as local (`local: true`): 1.1.0 refuses a device whose

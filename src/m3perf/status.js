@@ -2,9 +2,11 @@
  *
  *   · KPI row  — live CPU/RAM/NPU/disk/NPU-state from the existing m3:sysstatus
  *                + m3:npustatus IPC (works without the care engine).
- *   · Right now — In memory (models on the NPU, with their current activity) and
- *                Tasks (what the device and this PC are working on), from
- *                m3:device:state (+ the p8800 in-memory list for model type).
+ *   · Right now — In memory (models on the NPU, with their current activity,
+ *                context and actions: Unload / Stop, Benchmark; the only
+ *                in-memory table of the window) and Tasks (what the device and
+ *                this PC are working on), from m3:device:state (+ the p8800
+ *                in-memory list m3:models for context and model type).
  *   · Activity log — m3:device:log (PC-side journal, 7 days).
  *   · Benchmark runs — this session's runs (M3.bench), last 9.
  *
@@ -89,7 +91,8 @@ M3.status = (function () {
     now.head.appendChild(el('span', 'note', '')); now.head.lastChild.id = 'now-readat';
 
     var memH3 = el('h3'); memH3.id = 'h-mem'; memH3.textContent = 'In memory'; now.sec.appendChild(memH3);
-    var memT = table([{ t: 'Model' }, { t: 'Use' }, { t: 'Now' }, { t: 'Last used' }, { t: 'NPU', right: 1 }, { t: 'Last benchmark' }, { t: '' }], 'h-mem');
+    var memN = el('p', 'note'); memN.id = 'inmem-note'; memN.setAttribute('aria-live', 'polite'); now.sec.appendChild(memN);
+    var memT = table([{ t: 'Model' }, { t: 'Context (K)', right: 1 }, { t: 'Use' }, { t: 'Now' }, { t: 'Last used' }, { t: 'NPU', right: 1 }, { t: 'Last benchmark' }, { t: '', right: 1 }], 'h-mem');
     memT.querySelector('tbody').id = 'inmem';
     now.sec.appendChild(memT);
 
@@ -220,9 +223,10 @@ M3.status = (function () {
     var pending = (care && care.pending) || [];
     var now = Date.now();
     var byId = {}; running.forEach(function (r) { byId[r.id] = r; });
+    document.getElementById('h-mem').textContent = 'In memory (' + list.length + ')';
 
     if (!list.length) {
-      tb.appendChild(oneRow('7', (care || last.inmem && last.inmem.error)
+      tb.appendChild(oneRow('8', (last.inmem && last.inmem.error)
         ? 'not available — the in-memory list is read from the device'
         : 'no models in memory'));
       return;
@@ -253,7 +257,7 @@ M3.status = (function () {
         nc.appendChild(st(r.status === 'ready' ? 'Ready' : 'Idle', r.status === 'ready' ? 'ok' : 'idle'));
       }
 
-      row.appendChild(name); row.appendChild(use); row.appendChild(nc);
+      row.appendChild(name); row.appendChild(el('td', 'right num', ctxK(m.context))); row.appendChild(use); row.appendChild(nc);
       row.appendChild(el('td', 'num', r.lastInference ? h.fmtTime(r.lastInference) : '—'));
       row.appendChild(el('td', 'right num', r.npu != null ? h.pct(r.npu) : '—'));
 
@@ -264,25 +268,46 @@ M3.status = (function () {
       row.appendChild(lb);
 
       var act = el('td', 'right');
-      if (kind) {
-        var b = el('button', null, 'Benchmark'); b.type = 'button';
-        b.addEventListener('click', function () { M3.bench.run(m.id, kind, b); });
-        act.appendChild(b);
-      } else if (loading) {
+      if (loading) {
         var sb = el('button', null, 'Stop'); sb.type = 'button';
-        sb.addEventListener('click', function () { stopModel(care, m.id); });
+        sb.addEventListener('click', function () { stopModel(care, m.id, sb); });
         act.appendChild(sb);
+      } else {
+        var ub = el('button', null, 'Unload'); ub.type = 'button';
+        ub.setAttribute('aria-label', 'Unload ' + h.shortName(m.id));
+        ub.addEventListener('click', function () { rowAction('m3:device:unload', { id: m.id }, ub); });
+        act.appendChild(ub);
+        if (kind) {
+          var b = el('button', 'primary', 'Benchmark'); b.type = 'button';
+          b.setAttribute('aria-label', 'Benchmark ' + h.shortName(m.id));
+          b.addEventListener('click', function () { M3.bench.run(m.id, kind, b).catch(function () { /* the run row says why */ }); });
+          act.appendChild(b);
+        }
       }
       row.appendChild(act);
       tb.appendChild(row);
     });
   }
-  function stopModel(care, id) {
-    if (!care) return;
-    var task = (care.tasks || []).find(function (x) { return (x.kind === 'restore' || x.kind === 'update') && x.label === id; });
-    if (task) invoke('m3:device:stopTask', { taskId: task.id });
-    else invoke('m3:device:unload', { id: id });
+  function stopModel(care, id, btn) {
+    var task = care && (care.tasks || []).find(function (x) { return (x.kind === 'restore' || x.kind === 'update') && x.label === id; });
+    if (task) rowAction('m3:device:stopTask', { taskId: task.id }, btn);
+    else rowAction('m3:device:unload', { id: id }, btn);
   }
+  // a row action: the button stays disabled until the call answers; a failure
+  // re-enables it and says why above the table
+  function rowAction(ch, args, btn) {
+    var note = document.getElementById('inmem-note');
+    if (!window.m3 || !window.m3.invoke) return;
+    if (btn) btn.disabled = true;
+    note.textContent = '';
+    window.m3.invoke(ch, args).then(function () {
+      refreshInmem(); M3.bus.emit('readnow');
+    }).catch(function (e) {
+      if (btn) btn.disabled = false;
+      note.textContent = (ch === 'm3:device:stopTask' ? 'Stop' : 'Unload') + ' failed: ' + h.ipcReason(e).text + '.';
+    });
+  }
+  function ctxK(v) { if (v == null) return '—'; v = +v; return v >= 1000 ? Math.round(v / 1000) + ' K' : String(v); }
   function invoke(ch, args) {
     if (!window.m3 || !window.m3.invoke) return;
     window.m3.invoke(ch, args).catch(function (e) { console.warn('[M3]', ch, e.message || e); });
