@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { createStore, defaultCare, LOG_KEEP_MS } =
+const { createStore, defaultCare, LOG_KEEP_MS, OUTAGE_KEEP_MS } =
   require(path.resolve(__dirname, '..', '..', 'src', 'm3_care_store.js'));
 
 const dirs = [];
@@ -117,4 +117,37 @@ test('readLog honours sinceMs', () => {
     [e(now - 3000, 'first'), e(now - 1000, 'second')].join('\n') + '\n');
   const { entries } = s.readLog(now - 2000);
   assert.deepEqual(entries.map((x) => x.event), ['second']);
+});
+
+test('outages: kept 30 days in the log (other entries 7), read back with their restore steps', () => {
+  const s = tmpStore();
+  const now = Date.now();
+  const day = 24 * 3600 * 1000;
+  const back = now - 20 * day, lost = back - 49000;
+  const lines = [
+    { t: back, event: 'outage', detail: 'no answer for 49 s · link back · 1 model(s) in memory', by: 'device',
+      data: { lost, back, beforeIds: ['a/m', 'a/k'], backIds: ['a/m'] } },
+    { t: back + 5000, event: 'restored', detail: 'k', by: 'pc', data: { outage: back, id: 'a/k' } },
+    { t: back + 6000, event: 'loaded', detail: 'x', by: 'device' },           // plain entry, 20 days old
+    { t: now - OUTAGE_KEEP_MS - day, event: 'outage', detail: 'no answer for 9 s', by: 'device',
+      data: { lost: 1, back: 2, beforeIds: [], backIds: [] } },                 // older than 30 days
+  ];
+  fs.writeFileSync(path.join(s.dir, 'care-log.jsonl'), lines.map((e) => JSON.stringify(e)).join('\n') + '\n');
+  s.log('outage', 'no answer for 20 s · link back · 0 model(s) in memory', 'device',
+    { lost: now - 20000, back: now, beforeIds: ['a/m'], backIds: [] }); // rotates
+  const kept = fs.readFileSync(path.join(s.dir, 'care-log.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  assert.deepEqual(kept.map((e) => e.event), ['outage', 'restored', 'outage'], 'plain 20-day entry and 31-day outage dropped');
+  assert.equal(s.readLog().entries.length, 1, 'the activity log still shows 7 days only');
+  const o = s.readOutages();
+  assert.equal(o.length, 2);
+  assert.equal(o[0].back, now);
+  assert.deepEqual(o[1], { lost, back, beforeIds: ['a/m', 'a/k'], backIds: ['a/m'], restored: ['a/k'], notRestored: [] });
+});
+
+test('outages: an entry written before data was stored keeps its times from the text', () => {
+  const s = tmpStore();
+  const t = Date.now() - 1000;
+  fs.writeFileSync(path.join(s.dir, 'care-log.jsonl'), JSON.stringify(
+    { t, event: 'outage', detail: 'no answer for 49 s · link back · 2 model(s) in memory', by: 'device' }) + '\n');
+  assert.deepEqual(s.readOutages(), [{ lost: t - 49000, back: t, beforeIds: null, backIds: null, restored: [], notRestored: [] }]);
 });

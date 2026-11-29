@@ -115,15 +115,15 @@ function buildStatic(document) {
     document._byId[idv] = e;
     return e;
   };
-  ['status', 'models', 'usage', 'power'].forEach(function (k, i) {
+  ['status', 'models', 'usage', 'power', 'conn'].forEach(function (k, i) {
     const li = document.createElement('li');
     li.setAttribute('role', 'tab'); li.setAttribute('aria-controls', 'p-' + k);
     li.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
     li.id = 'tab-' + k; li.tabIndex = i === 0 ? 0 : -1;
-    document._byId[li.id] = li; document._all.push(li);
+    document._byId[li.id] = li; // createElement already registered it (once: the tab list must not repeat)
     const p = document.createElement('div'); p.id = 'p-' + k; p.hidden = i !== 0;
     p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', 'tab-' + k);
-    document._byId[p.id] = p; document._all.push(p);
+    document._byId[p.id] = p;
   });
   const theme = id('button', 'theme', {});
   const sr = id('span', 'strip-reach', {});
@@ -167,19 +167,22 @@ const NETCHECK = {
   ],
 };
 
-function buildWindow() {
+// over: optional { '<channel>': (arg) => Promise } that answers before the defaults
+function buildWindow(over) {
   const doc = buildDocument();
   buildStatic(doc);
   const window = {
     m3: {
-      invoke(ch) {
+      invoke(ch, arg) {
+        if (over && over[ch]) return over[ch](arg);
         if (ch === 'm3:sysstatus') return Promise.resolve(SYS);
         if (ch === 'm3:npustatus') return Promise.resolve(NPU);
         if (ch === 'm3:models') return Promise.resolve(MODELS);
         if (ch === 'm3:store') return Promise.resolve(STORE);
         if (ch === 'm3:benchmark') return Promise.resolve(BENCH);
         if (ch === 'm3:device:netcheck') return Promise.resolve(NETCHECK);
-        if (ch.indexOf('m3:device:') === 0) return Promise.reject(new Error('device-care: not installed'));
+        // what Electron's ipcRenderer.invoke rejects with when main has no handler
+        if (ch.indexOf('m3:device:') === 0) return Promise.reject(new Error("Error invoking remote method '" + ch + "': Error: No handler registered for '" + ch + "'"));
         return Promise.resolve(null);
       },
       listen() {},
@@ -212,10 +215,10 @@ function buildWindow() {
 
 function tick(n) { let p = Promise.resolve(); for (let i = 0; i < (n || 6); i++) p = p.then(() => {}); return p; }
 
-const ORDER = ['helpers.js', 'tabs.js', 'bench.js', 'status.js', 'models.js', 'chart.js', 'usage.js', 'power.js', 'data.js', 'main.js'];
+const ORDER = ['helpers.js', 'tabs.js', 'bench.js', 'status.js', 'models.js', 'chart.js', 'usage.js', 'power.js', 'conn.js', 'data.js', 'main.js'];
 
-function bootAll() {
-  const { window, document } = buildWindow();
+function bootAll(over) {
+  const { window, document } = buildWindow(over);
   const sandbox = Object.assign({}, window, { document, console: window.console });
   sandbox.globalThis = sandbox;
   const context = vm.createContext(sandbox);
@@ -231,7 +234,7 @@ test('Device window boots against the fail-soft contract without throwing', asyn
   await tick(); // let the one-shot IPC promises resolve
 
   // 1) all four tab panels exist and were populated
-  ['p-status', 'p-models', 'p-usage', 'p-power'].forEach(function (id) {
+  ['p-status', 'p-models', 'p-usage', 'p-power', 'p-conn'].forEach(function (id) {
     assert.ok(document.getElementById(id), 'panel ' + id + ' exists');
   });
 
@@ -250,8 +253,8 @@ test('Device window boots against the fail-soft contract without throwing', asyn
   const logNote = document.getElementById('actlog').querySelector('.note');
   assert.ok(/not available/i.test(logNote.textContent), 'log fail-soft: "' + logNote.textContent + '"');
 
-  // 4) Models: in-memory rows from m3:models (name falls back to id); installed from m3:store (has display name)
-  const mm = document.getElementById('inmem-m');
+  // 4) Status › In memory: rows from m3:models (name falls back to id); Models › installed from m3:store (display name)
+  const mm = document.getElementById('inmem');
   const names = Array.prototype.map.call(mm.querySelectorAll('td.name'), function (n) { return n.textContent; });
   assert.ok(names.indexOf('tiel-coder-35b') > -1, 'in-memory lists the loaded id: ' + names.join(', '));
   const inst = document.getElementById('inst-m');
@@ -291,4 +294,202 @@ test('Connection check: the button fills the table and the /etc/hosts line', asy
   assert.equal(document.getElementById('conn-fix').hidden, false);
   assert.equal(document.getElementById('conn-line').textContent, '10.9.9.2 tts.api.tiiny');
   assert.equal(document.getElementById('conn-run').disabled, false, 'button enabled again');
+});
+
+test('Benchmark runs: the TTFT column shows ttft_ms, Tok/s shows tok_per_s', async function () {
+  const { document, context } = bootAll({
+    'm3:benchmark': () => Promise.resolve({ model: 'tiel-coder-35b', kind: 'chat', ttft_ms: 130, total_ms: 2700, tok_per_s: 95, summary: '256 tok' }),
+  });
+  await tick();
+  await vm.runInContext('M3.bench.run("tiel-coder-35b", "chat")', context);
+  await tick();
+  const row = document.getElementById('benchr').querySelectorAll('tr')[0];
+  const cells = row.children.map(function (c) { return c.textContent; });
+  assert.equal(cells[3], '130', 'TTFT ms: ' + cells.join(' | '));
+  assert.equal(cells[4], '2,700', 'Total ms');
+  assert.equal(cells[5], '95', 'Tok/s');
+});
+
+// A minimal CareState (docs/design/device-contract.md) for tests that need the engine present.
+function careState(extra) {
+  return Object.assign({ reach: { state: 'reachable', lastRead: Date.now(), since: 0, everyMs: 5000 },
+    running: [], pending: [], tasks: [], policy: { reload: 'off' }, kept: [], acPower: false,
+    device: null, outages: [], lastSnapshot: null }, extra || {});
+}
+
+test('Header: the label shows the device name the engine read (device.json)', async function () {
+  const { document } = bootAll({ 'm3:device:state': () => Promise.resolve(careState({ device: { name: 'My Pocket' } })) });
+  await tick();
+  assert.equal(document.getElementById('dev-ver').textContent, 'My Pocket');
+});
+
+test('Header: without a device name the default label stays', async function () {
+  const { document } = bootAll({ 'm3:device:state': () => Promise.resolve(careState()) });
+  await tick();
+  assert.equal(document.getElementById('dev-ver').textContent, 'Tiiny Pocket');
+});
+
+test('Tasks: every task gets Stop (no Pause/Cancel for kinds the engine never makes); summary names no downloads', async function () {
+  const tasks = [
+    { id: 't1', kind: 'update', label: 'd3-flash', where: 'pc', state: 'running', progress: 0.5, step: 3, steps: 4, startedAt: Date.now(), note: '' },
+    { id: 't2', kind: 'download', label: 'x', where: 'device', state: 'running', progress: 0.1, step: 0, steps: 0, startedAt: Date.now(), note: '' },
+  ];
+  const { document } = bootAll({ 'm3:device:state': () => Promise.resolve(careState({ tasks: tasks })) });
+  await tick();
+  const verbs = document.getElementById('tasks').querySelectorAll('button')
+    .filter(function (b) { return b.textContent !== 'Details'; }).map(function (b) { return b.textContent; });
+  assert.deepEqual(verbs, ['Stop', 'Stop']);
+  assert.ok(!/download/.test(document.getElementById('now-summary').textContent), document.getElementById('now-summary').textContent);
+});
+
+test('Power: the restore table has no empty action column (Skip / Load anyway were never wired)', async function () {
+  const care = careState({ policy: { reload: 'all' },
+    tasks: [{ id: 't1', kind: 'restore', label: 'a/k', where: 'pc', state: 'running', progress: 0.4, step: 1, steps: 2, startedAt: Date.now(), note: '' }],
+    outages: [{ lost: 1, back: 2, beforeIds: ['a/k'], backIds: [], restored: [], notRestored: [{ id: 'a/z', reason: 'needs 60 NPU' }] }] });
+  const { document } = bootAll({ 'm3:device:state': () => Promise.resolve(care) });
+  await tick();
+  const t = document.getElementById('h-restore').parentNode.parentNode.querySelector('table');
+  assert.equal(t.querySelectorAll('th').length, 3);
+  const rows = t.querySelector('tbody').querySelectorAll('tr');
+  assert.equal(rows.length, 2, 'not restored + loading');
+  rows.forEach(function (r) { assert.equal(r.children.length, 3); assert.equal(r.querySelectorAll('button').length, 0); });
+});
+
+test('Usage: a device HTTP error names the status and the endpoint, not a missing engine', async function () {
+  const msg = "Error invoking remote method 'm3:device:usage': Error: HTTP 500 http://api.tiiny/api/v1/statistics/week_usage?start_date=2026-11-23";
+  const { document } = bootAll({ 'm3:device:usage': () => Promise.reject(new Error(msg)) });
+  await tick();
+  const t = document.getElementById('usage-state').textContent;
+  assert.equal(t, 'Usage not available: the device answered HTTP 500 on /api/v1/statistics/week_usage');
+});
+
+test('Usage and Models: a missing engine says so', async function () {
+  const { document } = bootAll();
+  await tick();
+  assert.equal(document.getElementById('usage-state').textContent, 'Usage not available: the device-care engine is not available in this build');
+  const notes = document.getElementById('inst-m').querySelectorAll('td.note').map(function (n) { return n.textContent; });
+  assert.ok(notes.indexOf('Versions and updates not available: the device-care engine is not available in this build.') >= 0, notes.join(' | '));
+});
+
+test('KPI: failed metrics show a word, the glyph is hidden from screen readers', async function () {
+  const down = () => Promise.reject(new Error('device unreachable'));
+  const { document } = bootAll({ 'm3:sysstatus': down, 'm3:npustatus': down });
+  await tick();
+  ['k-cpu', 'k-ram', 'k-npuload', 'k-npumem', 'k-disk', 'k-npustate'].forEach(function (id) {
+    const dd = document.getElementById(id);
+    const g = dd.children[0], w = dd.children[1];
+    assert.ok(g && g.attributes['aria-hidden'] === 'true' && /✕/.test(g.textContent), id + ' glyph hidden');
+    assert.ok(w && /^no data/.test(w.textContent), id + ' word: ' + (w && w.textContent));
+  });
+  assert.equal(document.getElementById('k-npustate').children[1].textContent, 'no data · device unreachable');
+});
+
+test('KPI: only the failed read shows no data (NPU state still from npustatus)', async function () {
+  const { document } = bootAll({ 'm3:sysstatus': () => Promise.reject(new Error('device unreachable')) });
+  await tick();
+  assert.equal(document.getElementById('k-cpu').children[1].textContent, 'no data');
+  assert.equal(document.getElementById('k-npustate').querySelector('.st').textContent, 'ready');
+});
+
+test('One In memory table: Status has the live columns and the actions, Models only the device disk', async function () {
+  const care = careState({ running: [{ id: 'tiel-coder-35b', status: 'ready', progress: 100, activeRequests: 0, lastInference: 0, npu: 40 }] });
+  const calls = [];
+  const { document } = bootAll({
+    'm3:device:state': () => Promise.resolve(care),
+    'm3:device:unload': (a) => { calls.push(a); return Promise.resolve({ ok: true }); },
+  });
+  await tick();
+  const t = document.getElementById('h-mem').parentNode.querySelector('table');
+  assert.deepEqual(t.querySelectorAll('th').map(function (th) { return th.textContent; }),
+    ['Model', 'Context (K)', 'Use', 'Now', 'Last used', 'NPU', 'Last benchmark', '']);
+  assert.equal(document.getElementById('h-mem').textContent, 'In memory (2)');
+  const row = document.getElementById('inmem').querySelectorAll('tr')[0];
+  assert.equal(row.children[1].textContent, '33 K');
+  assert.deepEqual(row.querySelectorAll('button').map(function (b) { return b.textContent; }), ['Unload', 'Benchmark']);
+  row.querySelectorAll('button')[0]._listeners.click[0]();
+  await tick();
+  assert.deepEqual(calls, [{ id: 'tiel-coder-35b' }]);
+  // Models: no in-memory table any more, its top heading is an h2 like every tab
+  assert.equal(document.getElementById('inmem-m'), null);
+  assert.equal(document.getElementById('h-inst').tagName, 'h2');
+});
+
+test('In memory: a failed Unload re-enables the button and says why', async function () {
+  const { document } = bootAll({
+    'm3:device:state': () => Promise.resolve(careState()),
+    'm3:device:unload': () => Promise.reject(new Error("Error invoking remote method 'm3:device:unload': Error: HTTP 409 busy")),
+  });
+  await tick();
+  const b = document.getElementById('inmem').querySelectorAll('tr')[0].querySelectorAll('button')[0];
+  b._listeners.click[0]();
+  await tick();
+  assert.equal(b.disabled, false);
+  assert.equal(document.getElementById('inmem-note').textContent, 'Unload failed: the device answered HTTP 409 · busy.');
+});
+
+test('Connection has its own tab; Status no longer carries it', async function () {
+  const { document } = bootAll();
+  await tick();
+  const run = document.getElementById('conn-run');
+  assert.ok(run, 'check button exists');
+  let p = run.parentNode; while (p && p.getAttribute('role') !== 'tabpanel') p = p.parentNode;
+  assert.equal(p && p.id, 'p-conn');
+  assert.equal(document.getElementById('h-conn').tagName, 'h2');
+});
+
+test('Tabs: roving tabindex across the five tabs, arrows wrap, the panel follows', async function () {
+  const { document } = bootAll();
+  await tick();
+  const tabs = ['status', 'models', 'usage', 'power', 'conn'].map(function (k) { return document.getElementById('tab-' + k); });
+  const key = (t, k) => t._listeners.keydown[0]({ key: k, preventDefault() {} });
+  key(tabs[0], 'ArrowLeft'); // wraps to the last tab
+  assert.deepEqual(tabs.map(function (t) { return t.tabIndex; }), [-1, -1, -1, -1, 0]);
+  assert.equal(tabs[4].getAttribute('aria-selected'), 'true');
+  assert.equal(document.getElementById('p-conn').hidden, false);
+  assert.equal(document.getElementById('p-status').hidden, true);
+  key(tabs[4], 'ArrowRight'); // wraps to the first
+  assert.deepEqual(tabs.map(function (t) { return t.tabIndex; }), [0, -1, -1, -1, -1]);
+  assert.equal(document.getElementById('p-conn').hidden, true);
+});
+
+test('performance.html: five tabs, each with its panel, only the first in the tab order; every m3perf script is loaded', function () {
+  const html = fs.readFileSync(path.join(M3, '..', 'performance.html'), 'utf8');
+  const tabs = [...html.matchAll(/<button type="button" role="tab" id="(tab-[a-z]+)"[^>]*aria-controls="([a-z-]+)"[^>]*>([^<]+)</g)];
+  assert.deepEqual(tabs.map((m) => m[3]), ['Status', 'Models', 'Usage', 'Power', 'Connection']);
+  tabs.forEach((m, i) => {
+    assert.ok(html.includes('id="' + m[2] + '" aria-labelledby="' + m[1] + '"'), 'panel for ' + m[1]);
+    assert.equal(/tabindex="-1"/.test(m[0]), i > 0, 'roving tabindex on ' + m[1]);
+  });
+  const scripts = [...html.matchAll(/<script src="m3perf\/([a-z]+\.js)"><\/script>/g)].map((m) => m[1]);
+  assert.deepEqual(scripts, ORDER);
+});
+
+test('Open in Control Panel: Models (store), Power (firmware, backup) and Connection (Wi-Fi) call the one opener', async function () {
+  let calls = 0;
+  const { document } = bootAll({ 'm3:device:openControlPanel': () => { calls++; return Promise.resolve({ ok: true }); } });
+  await tick();
+  ['p-models', 'p-power', 'p-conn'].forEach(function (id) {
+    const b = document.getElementById(id).querySelectorAll('button.link');
+    assert.equal(b.length, 1, id);
+    assert.equal(b[0].textContent, 'Open in Control Panel');
+    b[0]._listeners.click[0]();
+  });
+  await tick();
+  assert.equal(calls, 3);
+});
+
+test('Open in Control Panel: a failure is said next to the link', async function () {
+  const { document } = bootAll();   // default stub: no handler for m3:device:*
+  await tick();
+  const b = document.getElementById('p-conn').querySelector('button.link');
+  b._listeners.click[0]();
+  await tick();
+  assert.equal(b.disabled, false);
+  assert.equal(b.parentNode.children[2].textContent, 'did not open: not available in this build');
+});
+
+test('performance.css: the /etc/hosts fix line stays hidden until a check finds a missing name', function () {
+  // .conn-fix sets display:flex, which beats the hidden attribute unless [hidden] is restated
+  const css = fs.readFileSync(path.join(M3, '..', 'performance.css'), 'utf8');
+  assert.match(css, /\.conn-fix\[hidden\]\{display:none\}/);
 });

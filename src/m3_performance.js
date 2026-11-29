@@ -70,6 +70,13 @@ function wire() {
   ipcMain.handle('m3:benchmark', (_e, model) => runBenchmark(String(model || '')));
   // Connection check: /etc/hosts + one GET per device name (m3_netcheck.js)
   ipcMain.handle('m3:device:netcheck', () => check());
+  // "Open in Control Panel" links (model store, firmware, backup, Wi-Fi): the
+  // same opener as the tray item, required on use (m3_cp.js is installed next
+  // to this file; it starts the panel if needed and shows its own error window)
+  ipcMain.handle('m3:device:openControlPanel', async () => {
+    await require('./m3_cp').open();
+    return { ok: true };
+  });
 }
 
 module.exports = { open, wire };

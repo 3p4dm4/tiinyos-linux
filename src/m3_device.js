@@ -10,6 +10,9 @@ const os = require('os');
  * are used and behaviour is unchanged. One URL serves both roles in the fake. */
 const BASE = process.env.TIINY_BASE || 'http://api.tiiny';
 const P8800 = process.env.TIINY_BASE || 'http://p8800.api.tiiny';
+// Discovery metadata (device.json) answers on port 39218 of the device, no auth
+// (pcsvr-rs/README.md "device.json"); api.tiiny resolves to the device.
+const DISCOVERY = process.env.TIINY_BASE || 'http://api.tiiny:39218';
 
 function authKey() {
   try {
@@ -99,4 +102,16 @@ async function sysStatus() {
   return composeSysStatus(npu, storage, metrics);
 }
 
-module.exports = { BASE, P8800, authKey, jget, jpost, jdelete, composeSysStatus, sysStatus };
+/* The device's own name, from device.json (key verified on a device:
+ * `device_name`; the same aliases as pcsvr-rs identity_from). No auth key is
+ * sent: discovery does not need it. Throws when the device does not answer. */
+async function deviceInfo(timeoutMs = 4000) {
+  const r = await fetch(`${DISCOVERY}/device.json`, { signal: AbortSignal.timeout(timeoutMs) });
+  if (!r.ok) throw new Error(`HTTP ${r.status} ${DISCOVERY}/device.json`);
+  const d = await r.json();
+  const name = [d.device_name, d.name, d.friendly_name]
+    .find((v) => typeof v === 'string' && v.trim());
+  return { name: name ? name.trim().slice(0, 64) : '' };
+}
+
+module.exports = { BASE, P8800, DISCOVERY, authKey, deviceInfo, jget, jpost, jdelete, composeSysStatus, sysStatus };

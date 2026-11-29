@@ -25,7 +25,7 @@ All payloads are plain JSON. Times are epoch milliseconds; the UI formats them (
 | `m3:device:state` | — | `CareState` (below) |
 | `m3:device:models` | — | `{ models: [InstalledModel] }` |
 | `m3:device:usage` | `{ weekStart: "YYYY-MM-DD" }` (Monday) | `{ weekStart, days: { "YYYY-MM-DD": { "<model id>": { prompt, completion, total, requests } } }, apps: { "<app>": { total, models: { "<model id>": tokens } } }, readAt }` |
-| `m3:device:log` | `{ since?: ms }` | `{ entries: [ { t, event, detail, by: "pc"|"device" } ] }` newest first, 7 days kept |
+| `m3:device:log` | `{ since?: ms }` | `{ entries: [ { t, event, detail, by: "pc"|"device", data? } ] }` newest first, 7 days kept |
 | `m3:device:setAcPower` | `{ on: bool }` | `{ acPower: bool }` (re-read from the device after the POST) |
 | `m3:device:setPolicy` | `{ reload: "off"|"kept"|"all" }` | `{ reload }` |
 | `m3:device:keep` | `{ id, on: bool }` | `{ kept: [id] }` |
@@ -33,6 +33,8 @@ All payloads are plain JSON. Times are epoch milliseconds; the UI formats them (
 | `m3:device:update` | `{ id }` | `{ taskId }` (async; progress via state) |
 | `m3:device:updateAll` | — | `{ taskIds: [] }` |
 | `m3:device:stopTask` | `{ taskId }` | `{ ok: true }` (stops after the current step) |
+| `m3:device:netcheck` | — | the Connection check (`src/m3_netcheck.js`), registered by `m3_performance.js` |
+| `m3:device:openControlPanel` | — | `{ ok: true }` once the Control Panel window is open; the same `m3_cp.open()` as the tray item, registered by `m3_performance.js` |
 
 Push (main → renderer, `window.m3.on`): `m3:device:changed` with a fresh `CareState` whenever it changes
 (at most once per second). The renderer may also poll `m3:device:state` every 5 s.
@@ -51,13 +53,15 @@ Push (main → renderer, `window.m3.on`): `m3:device:changed` with a fresh `Care
   "policy": { "reload": "off|kept|all" },
   "kept": [ "model id" ],
   "acPower": true,
+  "device": { "name": "" },
   "outages": [ { "lost": 0, "back": 0, "beforeIds": [], "backIds": [],
                  "restored": [], "notRestored": [ { "id": "", "reason": "" } ] } ],
   "lastSnapshot": { "t": 0, "ids": [] }
 }
 ```
 
-`acPower` is `null` when unknown (device unreachable or the read failed).
+`acPower` is `null` when unknown (device unreachable or the read failed). `device` is `null` until
+`device.json` (port 39218, no auth) has been read once; `name` is its `device_name`.
 
 ### InstalledModel
 
@@ -87,4 +91,7 @@ update_title, update_desc` plus `kept: bool` and `inMemory: bool` added by the e
 ## PC-side state
 
 `~/.config/tiinyos-linux/care.json` (policy, kept, last snapshot), `care-journal.json` (update steps,
-written before each step), `care-log.jsonl` (activity log, 7 days). All writes atomic (tmp + rename).
+written before each step), `care-log.jsonl` (activity log, 7 days; outage records 30 days: the
+`outage` entry carries `data: {lost, back, beforeIds, backIds}` and each restore step `data: {outage: <back>,
+id, reason?}`, so `CareState.outages` is the last 30 days read from this file and survives a restart).
+All writes atomic (tmp + rename).

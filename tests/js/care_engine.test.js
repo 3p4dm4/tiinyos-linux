@@ -153,6 +153,8 @@ test('reachable: reach state, snapshot, ac_power and CareState shape', async () 
   assert.equal(st.running[0].status, 'loaded');
   assert.equal(st.policy.reload, 'off'); // conservative default
   assert.equal(st.lastSnapshot.ids.length, 1);
+  // the header label: the device's own name from device.json
+  assert.deepEqual(st.device, { name: 'Fake Pocket' });
   ctl.stop();
 });
 
@@ -182,6 +184,16 @@ test('outage: no answer >15s(=300ms) -> unreachable, answer again -> outage reco
   assert.ok(outages[0].back > outages[0].lost);
   const log = eng.store.readLog().entries.map((e) => e.event);
   assert.ok(log.includes('outage-start') && log.includes('outage'));
+
+  // an app restart (fresh engine, same config dir) still shows the outage:
+  // the history comes from care-log.jsonl, not from the process that saw it
+  eng.care._reset();
+  const again = freshEngines(ctl.base, dir);
+  startEngine(again, dir);
+  const hist = again.care.state().outages;
+  assert.equal(hist.length, 1, 'outage survives the restart');
+  assert.deepEqual(hist[0].beforeIds, [C]);
+  assert.equal(hist[0].back, outages[0].back);
   ctl.stop();
 });
 
@@ -202,6 +214,8 @@ test('restore policy "all": loads only what is missing, in load order, keeps wha
   assert.deepEqual(o.notRestored, []);
   const log = eng.store.readLog().entries.map((e) => e.event);
   assert.ok(log.filter((e) => e === 'restored').length === 2);
+  // the persisted record carries the restore too (read back as after a restart)
+  assert.deepEqual(eng.store.readOutages()[0].restored, [C, E]);
   ctl.stop();
 });
 

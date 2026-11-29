@@ -9,10 +9,10 @@
  *   · Outages seen from   — the last-30-days outage history + a plain-language
  *   this PC                 advice line.
  *
- * Every control goes through an m3:device:* channel and FAILS SOFT: the engine is
- * not wired yet, so this build shows the controls in their default state,
- * disabled, with a "not available" note. When a care state arrives the controls
- * become live. No fake values are shown.
+ * Every control goes through an m3:device:* channel and FAILS SOFT: until a care
+ * state arrives (engine missing or not answering) the controls show their default
+ * state, disabled, with a "not available" note; a failed change says why
+ * (h.ipcReason). No fake values are shown.
  */
 window.M3 = window.M3 || {};
 M3.power = (function () {
@@ -29,7 +29,8 @@ M3.power = (function () {
     }).catch(function (e) {
       softFail(revert);
       R.note.textContent = (ch === 'm3:device:setAcPower' ? 'AC power' : ch === 'm3:device:setPolicy' ? 'Restore policy' : 'Keep loaded') +
-        ' needs the device-care engine, which is not available in this build (' + String(e.message || e) + ').';
+        ' was not changed: ' + h.ipcReason(e).text + '.';
+      R.note.hidden = false;
       console.warn('[M3]', ch, e.message || e);
     });
   }
@@ -96,7 +97,7 @@ M3.power = (function () {
     var stop = el('button', null, 'Stop'); stop.type = 'button'; stop.id = 'restore-stop'; stop.disabled = true; rh.appendChild(stop);
     s3.appendChild(rh);
     var rt = el('table'); rt.setAttribute('aria-labelledby', 'h-restore');
-    rt.appendChild(thead([{ t: 'Model' }, { t: 'Size', right: 1 }, { t: 'State' }, { t: '', right: 1 }]));
+    rt.appendChild(thead([{ t: 'Model' }, { t: 'Size', right: 1 }, { t: 'State' }]));
     rt.appendChild(el('tbody'));
     s3.appendChild(rt); p.appendChild(s3);
 
@@ -112,6 +113,9 @@ M3.power = (function () {
     ot.appendChild(thead([{ t: 'Stopped answering' }, { t: 'Answered again' }, { t: 'No answer for', right: 1 }, { t: 'In memory before', right: 1 }, { t: 'Back on its own', right: 1 }, { t: 'Restore' }]));
     ot.appendChild(el('tbody'));
     s4.appendChild(ot); p.appendChild(s4);
+
+    // what this window does not do about the device itself
+    p.appendChild(M3.cp.hint('Firmware updates and backups'));
 
     // fail-soft note (shown when the engine is absent)
     var note = el('p', 'note'); note.id = 'power-note'; note.hidden = true; p.appendChild(note);
@@ -187,17 +191,13 @@ M3.power = (function () {
         st.appendChild(el('span', 'st ' + (m.stateCls || 'idle'), m.state || ''));
         if (m.note) st.appendChild(el('span', 'note', ' ' + m.note));
         tr.appendChild(st);
-        var act = el('td', 'right');
-        if (m.canSkip) { var b = el('button', null, 'Skip'); b.type = 'button'; b.addEventListener('click', function () { fire('m3:device:stopTask', { taskId: m.taskId, skip: m.id }); }); act.appendChild(b); }
-        if (m.canForce) { var fb = el('button', null, 'Load anyway'); fb.type = 'button'; fb.className = 'primary'; fb.addEventListener('click', function () { fire('m3:device:load', { id: m.id }); }); act.appendChild(fb); }
-        tr.appendChild(act);
         R.restoreB.appendChild(tr);
       });
     } else {
       R.restoreStop.disabled = true;
       if (pw.available) R.restoreNote.textContent = 'no restore in progress right now';
       else R.restoreNote.textContent = 'a restore would appear here (device-care engine not available in this build)';
-      R.restoreB.appendChild(emptyRow(4, R.restoreNote.textContent));
+      R.restoreB.appendChild(emptyRow(3, R.restoreNote.textContent));
     }
   }
 

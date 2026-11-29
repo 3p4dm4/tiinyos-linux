@@ -15,6 +15,7 @@
     <button type="button" role="tab" id="tab-models" aria-selected="false" aria-controls="p-models" tabindex="-1">Models</button>
     <button type="button" role="tab" id="tab-usage" aria-selected="false" aria-controls="p-usage" tabindex="-1">Usage</button>
     <button type="button" role="tab" id="tab-power" aria-selected="false" aria-controls="p-power" tabindex="-1">Power</button>
+    <button type="button" role="tab" id="tab-conn" aria-selected="false" aria-controls="p-conn" tabindex="-1">Connection</button>
   </div>
   <div class="spacer"></div>
   <span class="note" id="dev-ver">Tiiny Pocket</span>
@@ -50,6 +51,10 @@
     <!-- filled by m3perf/power.js -->
   </div>
 
+  <div role="tabpanel" id="p-conn" aria-labelledby="tab-conn" hidden>
+    <!-- filled by m3perf/conn.js -->
+  </div>
+
 </main>
 
 <script src="m3perf/helpers.js"></script>
@@ -60,6 +65,7 @@
 <script src="m3perf/chart.js"></script>
 <script src="m3perf/usage.js"></script>
 <script src="m3perf/power.js"></script>
+<script src="m3perf/conn.js"></script>
 <script src="m3perf/data.js"></script>
 <script src="m3perf/main.js"></script>
 </body>

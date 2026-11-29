@@ -149,3 +149,8 @@ package; i18n.
   --uninstall` leaves that folder alone; `install.sh --purge` removes it.
 - Control Panel (`m3_cp.js`) and the Floating Ball fixes (`m3_ballshape.js`)
   are shipped by `install.sh` but are not tools with a manifest in 0.4.
+- The Device window's "Open in Control Panel" links (model store, firmware,
+  backup, Wi-Fi) call `m3:device:openControlPanel`, which `m3_performance.js`
+  registers under the Device prefix and which requires `m3_cp.js` on use, the
+  same `open()` the tray item calls. `m3_cp.js` stays out of `main.files`: it
+  is the Control Panel's own file, shipped by `install.sh` either way.
