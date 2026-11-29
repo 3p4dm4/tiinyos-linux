@@ -50,4 +50,53 @@ async function jdelete(url, timeoutMs = 60000) {
   return r.json();
 }
 
-module.exports = { BASE, P8800, authKey, jget, jpost, jdelete };
+/* Device OS 0.1.58 (seen 2026-11-27) dropped GET /api/v1/sys/status (404).
+ * The same numbers now come from three places: CPU % and RAM % with the NPU
+ * in /api/v1/npu/status, disk in /api/v1/sys/storage, memory bytes and core
+ * count in hardware-upgrade /api/v2/metrics. composeSysStatus rebuilds the
+ * old sys/status shape the Device window reads (cpu, memory, npus[0], disk)
+ * from whichever of those answered; a missing source leaves its part out. */
+function composeSysStatus(npu, storage, metrics) {
+  const sys = (metrics && metrics.data && metrics.data.system) || {};
+  const dev = (npu && Array.isArray(npu.devices) && npu.devices[0]) || null;
+  const disk = (storage && storage.data) || null;
+  const out = { source: 'composed' };
+  const cpuPct = npu && npu.cpu ? npu.cpu.total_percent : undefined;
+  if (cpuPct != null || sys.cpu_cores) {
+    out.cpu = { total_percent: cpuPct, cores: sys.cpu_cores || undefined };
+  }
+  const memPct = npu && npu.memory ? npu.memory.usage_percent : undefined;
+  if (memPct != null || sys.memory_total_bytes) {
+    const total = sys.memory_total_bytes;
+    const avail = sys.memory_available_bytes;
+    out.memory = {
+      usage_percent: memPct != null ? memPct : (total && avail != null ? ((total - avail) / total) * 100 : undefined),
+      total_bytes: total,
+      used_bytes: total && avail != null ? total - avail : undefined,
+    };
+  }
+  if (dev) {
+    out.npus = [{ utilization_percent: dev.util_percent, memory_used_mb: dev.mem_used_mb, memory_total_mb: dev.mem_total_mb }];
+  }
+  if (disk && disk.total_bytes) out.disk = { total_bytes: disk.total_bytes, used_bytes: disk.used_bytes };
+  return out;
+}
+
+/* sys/status when the device still has it, else the composed equivalent. */
+async function sysStatus() {
+  try {
+    return await jget(`${P8800}/api/v1/sys/status`);
+  } catch (e) {
+    if (!/HTTP 404/.test(String(e && e.message))) throw e;
+  }
+  const HU = process.env.TIINY_BASE || 'http://hardware-upgrade.api.tiiny';
+  const [npu, storage, metrics] = await Promise.all([
+    jget(`${P8800}/api/v1/npu/status`).catch(() => null),
+    jget(`${BASE}/api/v1/sys/storage`).catch(() => null),
+    jget(`${HU}/api/v2/metrics`).catch(() => null),
+  ]);
+  if (!npu && !storage && !metrics) throw new Error('device unreachable');
+  return composeSysStatus(npu, storage, metrics);
+}
+
+module.exports = { BASE, P8800, authKey, jget, jpost, jdelete, composeSysStatus, sysStatus };

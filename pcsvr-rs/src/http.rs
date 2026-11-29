@@ -233,12 +233,28 @@ pub fn parse_request(raw: &[u8]) -> Result<Request, String> {
 /// connection, leaving the next request (if any) in the buffer for
 /// keep-alive.
 pub fn read_request(conn: &mut Conn) -> std::io::Result<Option<Request>> {
+    let mut req = match read_head(conn)? {
+        Some(r) => r,
+        None => return Ok(None),
+    };
+    read_body(conn, &mut req)?;
+    Ok(Some(req))
+}
+
+/// Parse the request header block only; the body stays on the connection
+/// (the device proxy streams it instead of buffering it).
+pub fn read_head(conn: &mut Conn) -> std::io::Result<Option<Request>> {
     let raw = match conn.read_headers()? {
         Some(r) => r,
         None => return Ok(None),
     };
-    let mut req =
-        parse_request(&raw).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+    parse_request(&raw)
+        .map(Some)
+        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
+}
+
+/// Read the Content-Length body of a request whose head was read already.
+pub fn read_body(conn: &mut Conn, req: &mut Request) -> std::io::Result<()> {
     let content_length = req
         .headers
         .iter()
@@ -258,7 +274,7 @@ pub fn read_request(conn: &mut Conn) -> std::io::Result<Option<Request>> {
         conn.fill(need)?;
     }
     req.body = conn.take_prefix(content_length);
-    Ok(Some(req))
+    Ok(())
 }
 
 /// RFC 1123 date, as CPython's `email.utils.formatdate` emits it.

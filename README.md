@@ -19,7 +19,8 @@ Use your Tiiny Pocket from Linux — the official TiinyOS app, patched to run on
 ## Quick start
 
 ```bash
-# 1. Download the official bundle + Electron (one time, ~1 GB)
+# 1. Download the official bundle + Electron (one time, ~1 GB).
+#    TiinyOS 1.1.0 by default; --version 1.0.3 for the previous app.
 ~/.local/tiinyos-clone/build_clone.sh
 
 # 2. Point the device names at your Pocket: copy the /etc/hosts lines from
@@ -43,6 +44,14 @@ and runnable) was verified end to end on SlimbookOS 24.0 with a Tiiny Pocket
 (2026-11-17) — see [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md) for the
 step-by-step evidence.
 
+**TiinyOS 1.1.0** (released by Tiiny on 2026-11-27, a rewrite of the app)
+runs on Linux from this branch: it starts, connects to the Pocket over USB,
+logs in and stays connected across restarts of the PC service (checked
+2026-11-27/28 on SlimbookOS 24.0, device OS 0.1.58). The 1.1.0 build of the
+extras (tray items, Floating Ball badge) is installed and running and is
+waiting for the visual check that 1.0.3 had; the end-to-end test above was
+run on 1.0.3.
+
 What this port covers: login, chat, model manager, and the extras in the
 table below. Pages of the official app not exercised by this port may still
 have rough edges on Linux — open an issue with the log from
@@ -58,7 +67,8 @@ have rough edges on Linux — open an issue with the log from
 | **Floating Ball** | A draggable overlay with device status (RAM / NPU / models in memory); on Linux only the ball itself takes clicks, the transparent area around it lets them through |
 | **Activity indicator** | Shows whether the Pocket is working — downloading, loading a model, generating, idle — on the Floating Ball and in the tray tooltip; [details below](#activity-indicator) |
 | **Agent store** | Browse, install, and update AI agents straight from the Linux app |
-| **Linux PC service** | `pcsvr`, the local service the app needs to see the device, which Tiiny ships only for Windows: ours is a small Rust binary (`pcsvr-rs/`) with a cap on every resource, built by `install.sh` — it replaced a Python shim that leaked threads, see [docs/pcsvr-thread-leak.md](docs/pcsvr-thread-leak.md) |
+| **Linux PC service** | `pcsvr`, the local service the app needs to see the device, which Tiiny ships only for Windows: ours is a small Rust binary (`pcsvr-rs/`) with a cap on every resource, built by `install.sh` — it replaced a Python shim that leaked threads, see [docs/pcsvr-thread-leak.md](docs/pcsvr-thread-leak.md). For 1.1.0 it also forwards the app's device requests to the Pocket, as Tiiny's Windows service does |
+| **TiinyOS 1.1.0 on Linux** | 1.1.0 needs a log store that Tiiny builds only for Windows and macOS; `src/m3_logfiles.js` stands in for it, so the app starts |
 
 <table>
   <tr>
@@ -66,6 +76,31 @@ have rough edges on Linux — open an issue with the log from
     <td align="center"><img src="docs/assets/control-panel.png" alt="Control Panel window, models page" width="420"/><br/><sub>Control Panel window</sub></td>
   </tr>
 </table>
+
+## Managing models and the device
+
+Open **tray › Device** (or *Tiiny Device* from the applications menu, which
+works without the TiinyOS app running). A strip on top of every tab shows
+whether the Pocket answers, the request in flight and the task running.
+
+| Tab | What you can do |
+|---|---|
+| **Status** | CPU, RAM, NPU and disk of the Pocket, live; the models in memory and the ones answering right now; running tasks; a 7-day activity log kept on this PC; benchmark runs; **Check connection**, which tests the 14 device names and gives the `/etc/hosts` line for any missing one |
+| **Models** | What is in memory and what is installed on the device, with release dates. When Tiiny publishes a newer version of a model, **Update** (or **Update all**) asks first and lists the steps: unload, delete, download, load again. Updates run one at a time and are written down before each step, so a power cut or an app restart resumes them where they stopped |
+| **Usage** | Tokens per day and per model for any week, as a chart and a table, and totals per app ("API clients" are requests from agents and tools rather than the app) |
+| **Power** | Whether the Pocket switches on by itself after a power cut, and which models to put back in memory afterwards: none, the ones marked *Keep loaded*, or everything that was in memory. It also shows the outages seen from this PC and the progress of a reload |
+
+**After a power cut** the Pocket comes back with nothing in memory. The care
+engine notices the outage (no answer for more than 15 s, then an answer),
+records what was loaded before, and reloads the missing models one at a time
+following your Power choice. It never unloads a model to make room: a model
+that no longer fits is reported instead. Settings and the journal live in
+`~/.config/tiinyos-linux/`. When the app and the standalone Device window run
+together, only one of them does this (`engine.lock`).
+
+Downloading new models is done by the official app (1.1.0 has its own model
+store and import), the `tiiny` command-line tool or the Control Panel; the
+activity indicator shows their progress.
 
 ## Activity indicator
 
@@ -86,7 +121,8 @@ text as its tooltip:
 
 <img src="docs/assets/floating-ball-activity.png" alt="Floating Ball: green dot and the tooltip 'Idle · 3 model(s) in memory'"/>
  Code: `src/m3_activity.js` (the `classify()` function is
-pure and decides the state), wired by `tools/patch_activity.py`.
+pure and decides the state), wired by `tools/patch_activity.py` (1.0.3) or
+`tools/patch_v11.py` (1.1.0).
 
 ## How it works
 
@@ -143,9 +179,12 @@ entries and the `/etc/hosts` shim line, and deletes the clone.
 - **Crash on startup on some hardware** — Electron's VSync is unstable on a
   few GPUs; the launcher falls back to `--disable-gpu` automatically.
 - **X11-only today** — Wayland users: run under X11 (or XWayland) for now.
-- **Model downloads** — the device-side download manager is not part of this
-  port; models are installed through the device's own tooling or the
-  Control Panel.
+- **Model downloads** — the Device window does not start downloads; use the
+  app's model store, the `tiiny` command-line tool or the Control Panel
+  (see [Managing models](#managing-models-and-the-device)).
+- **TiinyOS 1.1.0 in-app updates** — the app offers Tiiny's Windows
+  installer, which cannot run on Linux; update with
+  `build_clone.sh --version <new>` once this repo supports it.
 
 ## Agent store on Linux
 

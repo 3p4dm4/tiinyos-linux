@@ -27,6 +27,7 @@ use crate::device::Device;
 use crate::http::{self, Conn, Request};
 use crate::json::{self, Value};
 use crate::log;
+use crate::proxy;
 use crate::ws;
 
 /// Idle/read timeout for plain HTTP connections (keep-alive).
@@ -182,11 +183,20 @@ fn handle_connection(stream: TcpStream, cfg: &Config, device: &Device, registry:
         if started.elapsed() > MAX_CONN_LIFETIME {
             break;
         }
-        let req = match http::read_request(&mut conn) {
+        let mut req = match http::read_head(&mut conn) {
             Ok(Some(r)) => r,
             Ok(None) => break, // idle timeout: the client is gone or idle
             Err(_) => break,   // malformed request or closed connection
         };
+        if let Some(target) = proxy::target(&req.path, &req.query) {
+            // TiinyOS 1.1.0 device traffic: one streamed request, then close
+            log_request(&req);
+            serve_proxy(conn, &req, target, device);
+            return;
+        }
+        if http::read_body(&mut conn, &mut req).is_err() {
+            break;
+        }
         let wants_ws = is_ws_upgrade(&req);
         log_request(&req);
         if wants_ws {
@@ -219,6 +229,99 @@ fn handle_connection(stream: TcpStream, cfg: &Config, device: &Device, registry:
         }
         if must_close(&req) {
             break;
+        }
+    }
+}
+
+/// Proxied connections in flight, capped at `proxy::MAX_PROXIED`.
+static PROXIED: AtomicUsize = AtomicUsize::new(0);
+
+/// One of the `proxy::MAX_PROXIED` proxy slots, given back on drop.
+struct ProxySlot;
+
+impl ProxySlot {
+    fn take() -> Option<ProxySlot> {
+        let prev = PROXIED.fetch_add(1, Ordering::SeqCst);
+        if prev >= proxy::MAX_PROXIED {
+            PROXIED.fetch_sub(1, Ordering::SeqCst);
+            return None;
+        }
+        Some(ProxySlot)
+    }
+}
+
+impl Drop for ProxySlot {
+    fn drop(&mut self) {
+        PROXIED.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+fn serve_proxy(
+    mut conn: Conn,
+    req: &Request,
+    target: Result<proxy::Target, &'static str>,
+    device: &Device,
+) {
+    let reply = |conn: &mut Conn, code: u16, reason: &str, error: &str| {
+        let body = json::to_json(&json::obj(vec![
+            ("ok", json::b(false)),
+            ("error", json::s(error)),
+            ("path", json::s(req.path.as_str())),
+        ]));
+        let _ = conn.write_all(&response(code, reason, body));
+    };
+    let t = match target {
+        Ok(t) => t,
+        Err(e) => return reply(&mut conn, 404, "Not Found", e),
+    };
+    if proxy::is_preflight(req) {
+        let _ = conn.write_all(&proxy::preflight_response(req));
+        return;
+    }
+    let Some(_slot) = ProxySlot::take() else {
+        return reply(
+            &mut conn,
+            503,
+            "Service Unavailable",
+            "too many proxied requests",
+        );
+    };
+    let st = device.state();
+    if !st.reachable {
+        return reply(&mut conn, 502, "Bad Gateway", "device unreachable");
+    }
+    // guarded form: the caller names the device it means; refuse another one
+    if t.guarded {
+        if let Some(id) = req.header("x-device-id") {
+            if !id.is_empty() && id != st.identity.device_id {
+                return reply(&mut conn, 409, "Conflict", "target device changed");
+            }
+        }
+    }
+    let websocket = proxy::is_upgrade(req);
+    let head = proxy::upstream_head(req, &t);
+    let early = conn.peek().to_vec();
+    let stream = conn.into_stream();
+    let err_out = stream.try_clone().ok();
+    let ip = device.config().device_ip.clone();
+    if let Err(e) = proxy::forward(
+        stream,
+        &head,
+        &early,
+        &ip,
+        proxy::DEVICE_HTTP_PORT,
+        websocket,
+    ) {
+        // forward fails only before the device answered: the client has
+        // received nothing yet, so a clean 502 is still possible
+        log::global().log(&format!("  -> proxy {} failed: {}", t.service, e));
+        if let Some(mut s) = err_out {
+            use std::io::Write;
+            let body = json::to_json(&json::obj(vec![
+                ("ok", json::b(false)),
+                ("error", json::s("device unreachable")),
+            ]));
+            let _ = s.write_all(&response(502, "Bad Gateway", body));
         }
     }
 }
@@ -282,7 +385,10 @@ fn route(req: &Request, device: &Device) -> Vec<u8> {
             json_response(200, device.devices_payload(false))
         }
         ("GET", "/status") => json_response(200, device.status_payload()),
+        ("GET", "/version") => json_response(200, device.version_payload()),
+        ("GET", "/devices_list") => json_response(200, device.devices_list_payload()),
         ("POST", "/select_device") => select_device(req, device),
+        ("POST", "/account/update_auth_key") => update_auth_key(req),
         ("POST", "/devices") | ("POST", "/api/v1/devices") => {
             json_response(200, device.devices_payload(true))
         }
@@ -310,6 +416,39 @@ fn route(req: &Request, device: &Device) -> Vec<u8> {
     }
 }
 
+/// `POST /account/update_auth_key`: TiinyOS posts the device auth key here on
+/// every (re)connect. Tiiny's own service keeps it 24 h for its local tools;
+/// this one needs no key, so it only validates like the official one
+/// (device_id and auth_key non-empty after trimming, auth_key >= 10 chars)
+/// and acknowledges. The key is never stored, logged or echoed. Business
+/// errors answer HTTP 200 with status "error", as the official service does.
+fn update_auth_key(req: &Request) -> Vec<u8> {
+    let parsed = req.as_json_object().ok().flatten();
+    let field = |k: &str| {
+        parsed
+            .as_ref()
+            .and_then(|v| v.get_str(k))
+            .map(str::trim)
+            .unwrap_or("")
+            .to_string()
+    };
+    let (id, key) = (field("device_id"), field("auth_key"));
+    let ok = !id.is_empty() && key.chars().count() >= 10;
+    let body = json::to_json(&json::obj(vec![
+        ("status", json::s(if ok { "ok" } else { "error" })),
+        ("error_code", json::i(if ok { 0 } else { 1 })),
+        (
+            "msg",
+            json::s(if ok {
+                ""
+            } else {
+                "device_id and auth_key (10+ chars) are required"
+            }),
+        ),
+    ]));
+    json_response(200, body)
+}
+
 fn select_device(req: &Request, device: &Device) -> Vec<u8> {
     let parsed = match req.as_json_object() {
         Ok(v) => v,
@@ -326,7 +465,8 @@ fn select_device(req: &Request, device: &Device) -> Vec<u8> {
     let accepted =
         !wanted.is_empty() && (wanted == state.identity.device_id || wanted == state.identity.uuid);
     device.set_selected(accepted);
-    json_response(200, device.select_payload())
+    // no device_id = "release the selection" (TiinyOS 1.1.0): that succeeds
+    json_response(200, device.select_payload(accepted || wanted.is_empty()))
 }
 
 fn json_response(code: u16, body: String) -> Vec<u8> {
@@ -362,6 +502,17 @@ fn reason(code: u16) -> &'static str {
 mod tests {
     use super::*;
 
+    #[test]
+    fn proxied_requests_are_capped_and_slots_come_back() {
+        let slots: Vec<_> = (0..proxy::MAX_PROXIED)
+            .map(|_| ProxySlot::take().expect("slot"))
+            .collect();
+        assert!(ProxySlot::take().is_none());
+        drop(slots);
+        assert!(ProxySlot::take().is_some());
+        assert_eq!(PROXIED.load(Ordering::SeqCst), 0);
+    }
+
     fn post(path: &str, body: &str) -> Request {
         Request {
             method: "POST".into(),
@@ -371,6 +522,27 @@ mod tests {
             headers: vec![],
             body: body.as_bytes().to_vec(),
         }
+    }
+
+    #[test]
+    fn update_auth_key_validates_and_never_echoes_the_key() {
+        let ok = String::from_utf8(update_auth_key(&post(
+            "/account/update_auth_key",
+            r#"{"device_id":"SN1","auth_key":"0123456789abcdef"}"#,
+        )))
+        .unwrap();
+        assert!(ok.starts_with("HTTP/1.1 200"));
+        assert!(ok.contains("\"status\": \"ok\""));
+        assert!(!ok.contains("0123456789abcdef"));
+        let short = String::from_utf8(update_auth_key(&post(
+            "/account/update_auth_key",
+            r#"{"device_id":"SN1","auth_key":"short"}"#,
+        )))
+        .unwrap();
+        assert!(short.contains("\"status\": \"error\""));
+        let none =
+            String::from_utf8(update_auth_key(&post("/account/update_auth_key", ""))).unwrap();
+        assert!(none.contains("\"status\": \"error\""));
     }
 
     #[test]

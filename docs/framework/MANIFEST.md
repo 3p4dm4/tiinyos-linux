@@ -49,7 +49,7 @@ validated by the schema and read by humans in review, but no code acts on it yet
 | `description` | string, 1-200 chars | yes | one sentence, English | docs |
 | `minFramework` | semver | yes | lowest `VERSION` of this repo the tool runs on | CI: `minFramework <= VERSION` |
 | `main.module` | `m3_<x>.js` | yes | entry module in `src/`, copied to `out/main/`; exports `open()` (section 3) | launcher, CI |
-| `main.files` | list of `m3*.js` | yes | every main-process file of the tool, module included. **Shared framework files are not listed**: `m3_device.js`, `m3_models.js`, `m3_activity.js`, `m3_preload.js`, `m3_lock.js` | CI: exist in `src/`, copied by `install.sh`, in the header-verify list |
+| `main.files` | list of `m3*.js` | yes | every main-process file of the tool, module included. **Shared framework files are not listed**: `m3_device.js`, `m3_models.js`, `m3_activity.js`, `m3_preload.js`, `m3_lock.js`, `m3_tray.js`, `m3_logfiles.js` | CI: exist in `src/`, copied by `install.sh`, in the header-verify list |
 | `renderer.page` | `<x>.html` | yes | the page `open()` loads; copied to `out/renderer/` | CI |
 | `renderer.files` | list of html/css/png/svg | yes | files in `src/` copied to `out/renderer/` | CI: exist, copied |
 | `renderer.dirs` | list of `m3<x>` | no | renderer script folders (`m3perf`) | CI: exist, copied |

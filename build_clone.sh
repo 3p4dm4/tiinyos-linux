@@ -1,16 +1,30 @@
 #!/usr/bin/env bash
 # build_clone.sh — assemble a runnable TiinyOS Linux "clone": official bundle
-# (downloaded by you from Tiiny's public CDN) + upstream Electron 37.4.0.
+# (downloaded by you from Tiiny's public CDN) + the upstream Electron it was built with.
 # Nothing proprietary is shipped in this repository: you download the official
 # artifacts yourself, exactly as the vendor's updater would.
 #
-# Usage: ./build_clone.sh [--dest DIR]
+# Usage: ./build_clone.sh [--dest DIR] [--version 1.1.0|1.0.3]
 set -euo pipefail
 DEST="${HOME}/.local/tiinyos-clone"
-[[ "${1:-}" == "--dest" ]] && DEST="$2"
+TIINYOS_VERSION=1.1.0
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --dest) DEST="$2"; shift 2 ;;
+    --version) TIINYOS_VERSION="$2"; shift 2 ;;
+    *) echo "unknown argument: $1" >&2; exit 1 ;;
+  esac
+done
+# Each TiinyOS release runs on the Electron it was built with (read from the
+# Windows TiinyOS.exe: "Electron/<version>").
+case "$TIINYOS_VERSION" in
+  1.1.0) ELECTRON_VERSION=45.2.2 ;;
+  1.0.3) ELECTRON_VERSION=37.4.0 ;;
+  *) echo "unsupported TiinyOS version: $TIINYOS_VERSION (1.1.0 or 1.0.3)" >&2; exit 1 ;;
+esac
 
-BUNDLE_URL="https://files.tiinycdn.com/update/blobs/tiinyos-1.0.3-windows-amd64.exe"
-ELECTRON_URL="https://github.com/electron/electron/releases/download/v37.4.0/electron-v37.4.0-linux-x64.zip"
+BUNDLE_URL="https://files.tiinycdn.com/update/blobs/tiinyos-${TIINYOS_VERSION}-windows-amd64.exe"
+ELECTRON_URL="https://github.com/electron/electron/releases/download/v${ELECTRON_VERSION}/electron-v${ELECTRON_VERSION}-linux-x64.zip"
 # NOTE: verify both URLs and the Electron version against
 # analysis/00_artifact_manifest.md in the project before trusting mirrors.
 
@@ -19,18 +33,18 @@ mkdir -p "$DEST/tools"
 cd "$DEST"
 
 echo "[1/4] official bundle"
-[[ -f bundle.exe ]] || curl -fL --retry 3 -o bundle.exe "$BUNDLE_URL"
+[[ -f "bundle-${TIINYOS_VERSION}.exe" ]] || curl -fL --retry 3 -o "bundle-${TIINYOS_VERSION}.exe" "$BUNDLE_URL"
 echo "[2/4] extract app.asar from the NSIS installer"
 rm -rf nsis; mkdir nsis
-7z x -onsis bundle.exe '$PLUGINSDIR/app-64.7z' >/dev/null
+7z x -onsis "bundle-${TIINYOS_VERSION}.exe" '$PLUGINSDIR/app-64.7z' >/dev/null
 A7Z="$(find nsis -name 'app-64.7z' | head -1)"; [ -n "$A7Z" ] || { echo "app-64.7z not found inside the installer" >&2; exit 1; }
 7z x -oapp "$A7Z" 'resources/app.asar' 'resources/app.asar.unpacked/*' >/dev/null
 rm -rf nsis
 
-echo "[3/4] Electron 37.4.0 (linux-x64)"
-[[ -f electron.zip ]] || curl -fL --retry 3 -o electron.zip "$ELECTRON_URL"
+echo "[3/4] Electron ${ELECTRON_VERSION} (linux-x64)"
+[[ -f "electron-${ELECTRON_VERSION}.zip" ]] || curl -fL --retry 3 -o "electron-${ELECTRON_VERSION}.zip" "$ELECTRON_URL"
 rm -rf electron electron-bin; mkdir electron-bin
-unzip -q electron.zip -d electron-bin
+unzip -q "electron-${ELECTRON_VERSION}.zip" -d electron-bin
 mv electron-bin electron
 mv electron/electron electron/tiinyos 2>/dev/null || true
 chmod +x electron/tiinyos
