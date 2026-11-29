@@ -2,9 +2,9 @@
  *
  * Polls the existing device IPC (m3:sysstatus + m3:npustatus + m3:store) and
  * subscribes to the m3:device:* contract channels, then republishes on M3.bus so
- * views stay dumb. Every m3:device:* call fails soft: the engine may be absent
- * (m3_care.js is not wired yet), and when it is we emit nothing and the views
- * show their "not available" state. No fake data is ever produced here.
+ * views stay dumb. Every m3:device:* call fails soft: when the engine does not
+ * answer (no handler, or another error) we emit 'care-missing' / nothing and the
+ * views show their "not available" state. No fake data is ever produced here.
  */
 window.M3 = window.M3 || {};
 M3.data = (function () {
@@ -55,16 +55,10 @@ M3.data = (function () {
     care('m3:device:log').then(function (l) { if (l) M3.bus.emit('log', l); });
   }
 
-  /* ---- header ---- */
+  /* ---- header: the device's own name (device.json, read by the engine) ---- */
   function renderHeader(careState) {
-    var dv = document.getElementById('dev-ver');
-    if (careState && careState.device) {
-      dv.textContent = 'p8800 \u00b7 firmware ' + (careState.device.firmware || '?');
-    } else if (window.m3 && window.m3.device) {
-      window.m3.device().then(function (d) {
-        if (d && d.firmware) dv.textContent = 'p8800 \u00b7 firmware ' + d.firmware;
-      }).catch(function () { /* leave the default label */ });
-    }
+    var name = careState && careState.device && careState.device.name;
+    if (name) document.getElementById('dev-ver').textContent = name;
   }
 
   function onCare(s) { M3.bus.emit('care', s); }

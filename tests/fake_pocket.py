@@ -34,9 +34,12 @@ facts"; untested-on-device shapes are marked with ``# assumed``):
     POST   /api/v1/sys/ac_power/                       body {"switch":0|1}
     GET    /api/v1/statistics/week_usage?start_date=   -> {date:{id:{...}}} (days at the top, as the device)
     GET    /api/v1/statistics/app_week_usage?start_date= -> {app:{total_tokens,models:{id:n}}} (as the device)
+    GET    /device.json                                -> {device_name, serial_number, hostname} (no auth;
+                                                          on a device this is port 39218)
 
-Auth mirrors the device: every endpoint requires ``Authorization: Bearer <non-
-empty>`` or it answers 401 ``{"detail":"Authorization header is missing"}``.
+Auth mirrors the device: every endpoint except ``/device.json`` requires
+``Authorization: Bearer <non-empty>`` or it answers 401
+``{"detail":"Authorization header is missing"}``.
 
 Model ids contain a ``/`` (``owner/name``); both the raw and the percent-
 encoded forms are accepted in every path.
@@ -206,6 +209,7 @@ class FakePocket:
         self.thread = None
         self.powered = True
         self.ac_power = False  # off out of the box, as observed on a device
+        self.device_name = "Fake Pocket"  # device.json ``device_name``
         self._t0 = time.monotonic()
         self.control = _Control(self)
         self.models = {}
@@ -558,6 +562,10 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _handle(self, method):
         p = self._pocket()
+        # discovery metadata: no auth on the device (pcsvr-rs README, "device.json")
+        if method == "GET" and self._path() == "/device.json":
+            return self._send(200, {"device_name": p.device_name, "serial_number": "FAKE0000000001",
+                                    "hostname": "fake-pocket"})
         if not self._authed():
             return self._send(401, {"detail": "Authorization header is missing"})
         path = self._path()

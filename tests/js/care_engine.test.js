@@ -153,6 +153,8 @@ test('reachable: reach state, snapshot, ac_power and CareState shape', async () 
   assert.equal(st.running[0].status, 'loaded');
   assert.equal(st.policy.reload, 'off'); // conservative default
   assert.equal(st.lastSnapshot.ids.length, 1);
+  // the header label: the device's own name from device.json
+  assert.deepEqual(st.device, { name: 'Fake Pocket' });
   ctl.stop();
 });
 
