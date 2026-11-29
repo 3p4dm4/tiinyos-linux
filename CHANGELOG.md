@@ -51,6 +51,9 @@ device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`
 - Device window header: it always said "Tiiny Pocket" (it read fields nobody sent). The engine now
   reads the device's name from `device.json` (port 39218, no auth key sent) once and after each
   outage, and `m3:device:state` carries it as `device.name`.
+- Device › Power › Outages said "last 30 days" but listed only this session's outages (memory, 20 at
+  most, empty after a restart). Outage records and their restore steps now stay 30 days in
+  `care-log.jsonl` (other entries still 7) and the table is read from there.
 
 ## [0.4.0] — 2026-11-20
 

@@ -89,4 +89,7 @@ update_title, update_desc` plus `kept: bool` and `inMemory: bool` added by the e
 ## PC-side state
 
 `~/.config/tiinyos-linux/care.json` (policy, kept, last snapshot), `care-journal.json` (update steps,
-written before each step), `care-log.jsonl` (activity log, 7 days). All writes atomic (tmp + rename).
+written before each step), `care-log.jsonl` (activity log, 7 days; outage records 30 days: the
+`outage` entry carries `data: {lost, back, beforeIds, backIds}` and each restore step `data: {outage: <back>,
+id, reason?}`, so `CareState.outages` is the last 30 days read from this file and survives a restart).
+All writes atomic (tmp + rename).

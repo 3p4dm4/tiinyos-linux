@@ -285,7 +285,9 @@
     var outages = (c.outages || []).map(function (o) {
       return { stoppedAt: o.lost || 0, answeredAt: o.back || 0,
         noAnswerSec: o.lost && o.back ? Math.round((o.back - o.lost) / 1000) : null,
-        inMemoryBefore: (o.beforeIds || []).length, backOnItsOwn: (o.backIds || []).length, restore: restoreOf(o) };
+        // null = not recorded (an outage logged before the model lists were kept)
+        inMemoryBefore: o.beforeIds ? o.beforeIds.length : null,
+        backOnItsOwn: o.backIds ? o.backIds.length : null, restore: restoreOf(o) };
     });
     var task = (c.tasks || []).filter(function (t) { return t.kind === 'restore' && LIVE[t.state]; })[0] || null;
     var restore = null;
