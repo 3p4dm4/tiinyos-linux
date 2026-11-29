@@ -52,6 +52,29 @@ The feature pack is not applied to the clone you are running — you are
 pointing at the pristine bundle or another clone. Rerun `./install.sh
 --clone-dir <your clone>` and check `[tiinyos-linux] verify: header OK`.
 
+## TiinyOS 1.1.0: "Desktop startup failed"
+
+1.1.0 loads a native log store (`local-log-files.node`) that Tiiny builds
+only for Windows and macOS; on Linux it fails with `invalid ELF header` and
+the app quits. `install.sh` points it to `m3_logfiles.js`. Seen on a
+pristine 1.1.0 bundle: run `./install.sh`.
+
+## TiinyOS 1.1.0: "Unable to reach Tiiny PC Service" / "Failed to connect"
+
+1.1.0 asks more of the PC service than 1.0.3 (`/version`, `/devices_list`,
+the device proxy). An older `pcsvr` from this repo answers 404 to those.
+Rerun `./install.sh` (it rebuilds `pcsvr-rs`), quit the app from the tray
+and start it again.
+
+## Popup "<your PC>(SDK) just connected to your Tiiny"
+
+The app shows this each time a new client registers with the Pocket. The
+`(SDK)` name is the official `tiiny` command-line tool: a `tiiny import` or
+other long command still running (or left behind by a script) reconnects
+from time to time, and each reconnection counts as new. Check with
+`pgrep -af tiiny-cli`; a finished import that is still running can be
+stopped (it ignores a plain `kill`: use `kill -9 <pid>`).
+
 ## Windows show up in the dock / Activities but never on screen (GNOME, Wayland)
 
 Device, Control Panel — in fact any X11 window with a native title bar
