@@ -108,10 +108,8 @@ pub struct Target {
 pub fn target(path: &str, query: &str) -> Option<Result<Target, &'static str>> {
     let (rest, guarded) = if let Some(r) = path.strip_prefix("/device-proxy/v1/services/") {
         (r, true)
-    } else if let Some(r) = path.strip_prefix("/services/") {
-        (r, false)
     } else {
-        return None;
+        (path.strip_prefix("/services/")?, false)
     };
     let (svc, tail) = match rest.find('/') {
         Some(i) => (&rest[..i], &rest[i..]),
