@@ -370,3 +370,23 @@ test('Usage and Models: a missing engine says so', async function () {
   const notes = document.getElementById('inst-m').querySelectorAll('td.note').map(function (n) { return n.textContent; });
   assert.ok(notes.indexOf('Versions and updates not available: the device-care engine is not available in this build.') >= 0, notes.join(' | '));
 });
+
+test('KPI: failed metrics show a word, the glyph is hidden from screen readers', async function () {
+  const down = () => Promise.reject(new Error('device unreachable'));
+  const { document } = bootAll({ 'm3:sysstatus': down, 'm3:npustatus': down });
+  await tick();
+  ['k-cpu', 'k-ram', 'k-npuload', 'k-npumem', 'k-disk', 'k-npustate'].forEach(function (id) {
+    const dd = document.getElementById(id);
+    const g = dd.children[0], w = dd.children[1];
+    assert.ok(g && g.attributes['aria-hidden'] === 'true' && /✕/.test(g.textContent), id + ' glyph hidden');
+    assert.ok(w && /^no data/.test(w.textContent), id + ' word: ' + (w && w.textContent));
+  });
+  assert.equal(document.getElementById('k-npustate').children[1].textContent, 'no data · device unreachable');
+});
+
+test('KPI: only the failed read shows no data (NPU state still from npustatus)', async function () {
+  const { document } = bootAll({ 'm3:sysstatus': () => Promise.reject(new Error('device unreachable')) });
+  await tick();
+  assert.equal(document.getElementById('k-cpu').children[1].textContent, 'no data');
+  assert.equal(document.getElementById('k-npustate').querySelector('.st').textContent, 'ready');
+});
