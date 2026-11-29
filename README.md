@@ -85,8 +85,8 @@ whether the Pocket answers, the request in flight and the task running.
 
 | Tab | What you can do |
 |---|---|
-| **Status** | CPU, RAM, NPU and disk of the Pocket, live; the models in memory and the ones answering right now; running tasks; a 7-day activity log kept on this PC; benchmark runs; **Check connection**, which tests the 14 device names and gives the `/etc/hosts` line for any missing one |
-| **Models** | What is in memory and what is installed on the device, with release dates. When Tiiny publishes a newer version of a model, **Update** (or **Update all**) asks first and lists the steps: unload, delete, download, load again. Updates run one at a time and are written down before each step, so a power cut or an app restart resumes them where they stopped |
+| **Status** | CPU, RAM, NPU and disk of the Pocket, live; the models in memory (context, what each is doing right now, **Unload**, **Benchmark**); running tasks; a 7-day activity log kept on this PC; benchmark runs |
+| **Models** | What is installed on the device, with release dates. When Tiiny publishes a newer version of a model, **Update** (or **Update all**) asks first and lists the steps: unload, delete, download, load again. Updates run one at a time and are written down before each step, so a power cut or an app restart resumes them where they stopped |
 | **Usage** | Tokens per day and per model for any week, as a chart and a table, and totals per app ("API clients" are requests from agents and tools rather than the app) |
 | **Power** | Whether the Pocket switches on by itself after a power cut, and which models to put back in memory afterwards: none, the ones marked *Keep loaded*, or everything that was in memory. It also shows the outages seen from this PC and the progress of a reload |
 
