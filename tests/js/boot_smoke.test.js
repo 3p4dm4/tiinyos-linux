@@ -115,15 +115,15 @@ function buildStatic(document) {
     document._byId[idv] = e;
     return e;
   };
-  ['status', 'models', 'usage', 'power'].forEach(function (k, i) {
+  ['status', 'models', 'usage', 'power', 'conn'].forEach(function (k, i) {
     const li = document.createElement('li');
     li.setAttribute('role', 'tab'); li.setAttribute('aria-controls', 'p-' + k);
     li.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
     li.id = 'tab-' + k; li.tabIndex = i === 0 ? 0 : -1;
-    document._byId[li.id] = li; document._all.push(li);
+    document._byId[li.id] = li; // createElement already registered it (once: the tab list must not repeat)
     const p = document.createElement('div'); p.id = 'p-' + k; p.hidden = i !== 0;
     p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', 'tab-' + k);
-    document._byId[p.id] = p; document._all.push(p);
+    document._byId[p.id] = p;
   });
   const theme = id('button', 'theme', {});
   const sr = id('span', 'strip-reach', {});
@@ -215,7 +215,7 @@ function buildWindow(over) {
 
 function tick(n) { let p = Promise.resolve(); for (let i = 0; i < (n || 6); i++) p = p.then(() => {}); return p; }
 
-const ORDER = ['helpers.js', 'tabs.js', 'bench.js', 'status.js', 'models.js', 'chart.js', 'usage.js', 'power.js', 'data.js', 'main.js'];
+const ORDER = ['helpers.js', 'tabs.js', 'bench.js', 'status.js', 'models.js', 'chart.js', 'usage.js', 'power.js', 'conn.js', 'data.js', 'main.js'];
 
 function bootAll(over) {
   const { window, document } = buildWindow(over);
@@ -234,7 +234,7 @@ test('Device window boots against the fail-soft contract without throwing', asyn
   await tick(); // let the one-shot IPC promises resolve
 
   // 1) all four tab panels exist and were populated
-  ['p-status', 'p-models', 'p-usage', 'p-power'].forEach(function (id) {
+  ['p-status', 'p-models', 'p-usage', 'p-power', 'p-conn'].forEach(function (id) {
     assert.ok(document.getElementById(id), 'panel ' + id + ' exists');
   });
 
@@ -425,4 +425,41 @@ test('In memory: a failed Unload re-enables the button and says why', async func
   await tick();
   assert.equal(b.disabled, false);
   assert.equal(document.getElementById('inmem-note').textContent, 'Unload failed: the device answered HTTP 409 · busy.');
+});
+
+test('Connection has its own tab; Status no longer carries it', async function () {
+  const { document } = bootAll();
+  await tick();
+  const run = document.getElementById('conn-run');
+  assert.ok(run, 'check button exists');
+  let p = run.parentNode; while (p && p.getAttribute('role') !== 'tabpanel') p = p.parentNode;
+  assert.equal(p && p.id, 'p-conn');
+  assert.equal(document.getElementById('h-conn').tagName, 'h2');
+});
+
+test('Tabs: roving tabindex across the five tabs, arrows wrap, the panel follows', async function () {
+  const { document } = bootAll();
+  await tick();
+  const tabs = ['status', 'models', 'usage', 'power', 'conn'].map(function (k) { return document.getElementById('tab-' + k); });
+  const key = (t, k) => t._listeners.keydown[0]({ key: k, preventDefault() {} });
+  key(tabs[0], 'ArrowLeft'); // wraps to the last tab
+  assert.deepEqual(tabs.map(function (t) { return t.tabIndex; }), [-1, -1, -1, -1, 0]);
+  assert.equal(tabs[4].getAttribute('aria-selected'), 'true');
+  assert.equal(document.getElementById('p-conn').hidden, false);
+  assert.equal(document.getElementById('p-status').hidden, true);
+  key(tabs[4], 'ArrowRight'); // wraps to the first
+  assert.deepEqual(tabs.map(function (t) { return t.tabIndex; }), [0, -1, -1, -1, -1]);
+  assert.equal(document.getElementById('p-conn').hidden, true);
+});
+
+test('performance.html: five tabs, each with its panel, only the first in the tab order; every m3perf script is loaded', function () {
+  const html = fs.readFileSync(path.join(M3, '..', 'performance.html'), 'utf8');
+  const tabs = [...html.matchAll(/<button type="button" role="tab" id="(tab-[a-z]+)"[^>]*aria-controls="([a-z-]+)"[^>]*>([^<]+)</g)];
+  assert.deepEqual(tabs.map((m) => m[3]), ['Status', 'Models', 'Usage', 'Power', 'Connection']);
+  tabs.forEach((m, i) => {
+    assert.ok(html.includes('id="' + m[2] + '" aria-labelledby="' + m[1] + '"'), 'panel for ' + m[1]);
+    assert.equal(/tabindex="-1"/.test(m[0]), i > 0, 'roving tabindex on ' + m[1]);
+  });
+  const scripts = [...html.matchAll(/<script src="m3perf\/([a-z]+\.js)"><\/script>/g)].map((m) => m[1]);
+  assert.deepEqual(scripts, ORDER);
 });
