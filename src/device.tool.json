@@ -81,7 +81,8 @@
       "GET /api/v1/statistics/app_week_usage",
       "POST /v1/chat/completions",
       "POST /v1/systemone",
-      "POST /v1/embeddings"
+      "POST /v1/embeddings",
+      "GET /device.json"
     ],
     "models": {
       "loads": true,

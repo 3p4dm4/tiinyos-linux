@@ -25,7 +25,7 @@ M3.bus = (function () {
 /* ---- persistent strip: reach + the one request + the one running task ---- */
 M3.strip = (function () {
   var h = M3.h;
-  var DETAILS_TAB = { restore: 'tab-power', update: 'tab-models', download: 'tab-status', benchmark: 'tab-status' };
+  var DETAILS_TAB = { restore: 'tab-power', update: 'tab-models' };
   return {
     render: function (s) {
       s = s || {};
@@ -67,6 +67,32 @@ M3.strip = (function () {
       }
     }
   };
+})();
+
+/* ---- "Open in Control Panel": for what this window does not do (model store,
+ * download and import, firmware, backup, Wi-Fi). One IPC call,
+ * m3:device:openControlPanel, which runs the same m3_cp.open() as the tray
+ * item. hint(what) -> <p class="note cp-hint">what: [Open in Control Panel]</p> ---- */
+M3.cp = (function () {
+  var h = M3.h;
+  function hint(what) {
+    var p = document.createElement('p'); p.className = 'note cp-hint';
+    p.appendChild(document.createTextNode(what + ':'));
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'link';
+    b.textContent = 'Open in Control Panel';
+    var why = document.createElement('span'); why.setAttribute('aria-live', 'polite');
+    b.addEventListener('click', function () {
+      if (!window.m3 || !window.m3.invoke) return;
+      b.disabled = true; b.setAttribute('aria-busy', 'true'); why.textContent = '';
+      window.m3.invoke('m3:device:openControlPanel').catch(function (e) {
+        var r = h.ipcReason(e); // no handler = an older main process, not the engine
+        why.textContent = 'did not open: ' + (r.kind === 'engine' ? 'not available in this build' : r.text);
+      }).then(function () { b.disabled = false; b.removeAttribute('aria-busy'); });
+    });
+    p.appendChild(b); p.appendChild(why);
+    return p;
+  }
+  return { hint: hint };
 })();
 
 /* ---- tabs + theme: wired on init() (called by main.js after the DOM is ready) ---- */

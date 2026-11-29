@@ -8,7 +8,10 @@
  *                     startedAt, queue} — written BEFORE each step so a power
  *                     cut or app restart can resume it
  *   care-log.jsonl    activity log, one JSON entry per line {t, event, detail,
- *                     by: "pc"|"device"}, 7 days kept (rotated on each append)
+ *                     by: "pc"|"device", data?}, 7 days kept (rotated on each
+ *                     append); outage records (event "outage" and the restore
+ *                     steps that carry data.outage) are kept 30 days: they are
+ *                     the Power tab's outage history
  *
  * Every write is atomic (tmp file + rename): a crash never leaves a half
  * JSON behind. The base dir is injectable so tests run in a temp dir and
@@ -24,6 +27,7 @@ const CARE_NAME = 'care.json';
 const JOURNAL_NAME = 'care-journal.json';
 const LOG_NAME = 'care-log.jsonl';
 const LOG_KEEP_MS = 7 * 24 * 3600 * 1000;
+const OUTAGE_KEEP_MS = 30 * 24 * 3600 * 1000;
 const POLICIES = ['off', 'kept', 'all'];
 
 function defaultCare() {
@@ -111,12 +115,18 @@ function createStore(baseDir) {
     }
     return out;
   }
-  // Append one entry and rotate: anything older than 7 days is dropped.
-  function log(event, detail = '', by = 'pc') {
+  // Outage records outlive the 7-day activity log (Power: "last 30 days").
+  const isOutageRec = (e) => e.data && typeof e.data === 'object' &&
+    (e.event === 'outage' || e.data.outage != null);
+  const keepAfter = (e, now) => e.t >= now - (isOutageRec(e) ? OUTAGE_KEEP_MS : LOG_KEEP_MS);
+  // Append one entry and rotate: anything older than 7 days is dropped
+  // (30 days for outage records). data (optional) is a small plain object.
+  function log(event, detail = '', by = 'pc', data) {
     const now = Date.now();
-    const fresh = now - LOG_KEEP_MS;
-    const keep = readLogLines().filter((e) => e.t >= fresh);
-    keep.push({ t: now, event, detail, by });
+    const keep = readLogLines().filter((e) => keepAfter(e, now));
+    const entry = { t: now, event, detail, by };
+    if (data && typeof data === 'object') entry.data = data;
+    keep.push(entry);
     writeText(LOG_NAME, keep.map((e) => JSON.stringify(e)).join('\n') + '\n');
     return keep[keep.length - 1];
   }
@@ -131,13 +141,48 @@ function createStore(baseDir) {
       .map(({ e }) => e);
     return { entries };
   };
+  // The outages of the last 30 days, newest first, in the CareState shape
+  // {lost, back, beforeIds, backIds, restored, notRestored}. An "outage" entry
+  // written before data was stored has only its text: the times come from
+  // "no answer for N s", the model lists stay null (unknown).
+  function readOutages() {
+    const fresh = Date.now() - OUTAGE_KEEP_MS;
+    const lines = readLogLines().filter((e) => e.t >= fresh);
+    const byBack = new Map();
+    const out = [];
+    for (const e of lines) {
+      if (e.event !== 'outage') continue;
+      const d = e.data || {};
+      let o;
+      if (typeof d.back === 'number' && typeof d.lost === 'number') {
+        o = { lost: d.lost, back: d.back,
+          beforeIds: Array.isArray(d.beforeIds) ? d.beforeIds.map(String) : null,
+          backIds: Array.isArray(d.backIds) ? d.backIds.map(String) : null };
+      } else {
+        const m = /no answer for (\d+) s/.exec(e.detail || '');
+        if (!m) continue;
+        o = { lost: e.t - Number(m[1]) * 1000, back: e.t, beforeIds: null, backIds: null };
+      }
+      o.restored = []; o.notRestored = [];
+      byBack.set(o.back, o);
+      out.push(o);
+    }
+    for (const e of lines) { // restore steps name their outage by its back time
+      const o = e.data && byBack.get(e.data.outage);
+      if (!o || !e.data.id) continue;
+      if (e.event === 'restored') o.restored.push(String(e.data.id));
+      else if (e.event === 'not-restored' || e.event === 'restore-failed')
+        o.notRestored.push({ id: String(e.data.id), reason: String(e.data.reason || '') });
+    }
+    return out.sort((a, b) => b.back - a.back);
+  }
 
   return {
     dir,
     care, setPolicy, setKept, setLastSnapshot,
     journal, writeJournal, clearJournal,
-    log, readLog,
+    log, readLog, readOutages,
   };
 }
 
-module.exports = { createStore, defaultCare, LOG_KEEP_MS, DEFAULT_BASE };
+module.exports = { createStore, defaultCare, LOG_KEEP_MS, OUTAGE_KEEP_MS, DEFAULT_BASE };

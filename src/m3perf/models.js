@@ -1,23 +1,20 @@
 /* M3 Device — Models tab: "what the device can run" (design §3 "Models").
  *
- *   · In memory        — the p8800 in-memory list (m3:models: id/context/
- *                        capabilities/type), enriched with live status from
- *                        m3:device:state.running (ready / loading). The PC can
- *                        load / unload / benchmark these.
+ * What is in memory now (live state, Unload, Benchmark) is the single
+ * In memory table of Status › Right now; this tab is the device disk.
+ *
  *   · Installed on     — the device store. Base = m3:store (installed: size,
  *   device              type). When the care engine is present, m3:device:models
- *                        adds version, update state and the not-installed set
- *                        (Download). The PC updates and downloads; it does not
- *                        load these from here.
+ *                        adds version and update state. The PC updates these;
+ *                        it does not load them from here.
  *
- * Device-side actions (Update / Download / Unload / Load) go through m3:device:*
- * and fail soft when the engine is absent (button re-enables, a note explains).
- * Load/Unload also work through the care channel; no fake state is shown.
+ * Update / Update all go through m3:device:* and fail soft (the button
+ * re-enables, a note says why: h.ipcReason). No fake state is shown.
  */
 window.M3 = window.M3 || {};
 M3.models = (function () {
   var h = M3.h;
-  var last = { inmem: null, store: null, careModels: null };
+  var last = { store: null, careModels: null, careErr: null };
   var built = false;
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -29,10 +26,9 @@ M3.models = (function () {
       .catch(function (e) {
         if (btn) btn.disabled = false;
         var n = document.getElementById('models-note');
-        if (n) n.textContent = String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+        if (n) n.textContent = 'Update failed: ' + h.ipcReason(e).text + '.';
       });
   }
-  function ctxK(v) { if (v == null) return '—'; v = +v; return v >= 1000 ? Math.round(v / 1000) + ' K' : String(v); }
 
   function thead(cols) {
     var thead = el('thead'), tr = document.createElement('tr');
@@ -43,22 +39,15 @@ M3.models = (function () {
     var p = document.getElementById('p-models');
     if (built) return p;
     p.textContent = '';
-    p.appendChild(el('span', 'note', 'Models in memory (green dot): the PC can load, unload and benchmark them. Installed models: what is on the device disk — the PC can update them and see them load, but does not load them from here.'));
-
-    var s1 = el('section');
-    var h1 = el('h3'); h1.id = 'h-inmem'; h1.textContent = 'In memory (0)'; s1.appendChild(h1);
-    var t1 = el('table'); t1.setAttribute('aria-labelledby', 'h-inmem');
-    t1.appendChild(thead([{ t: 'Model' }, { t: 'Context (K)', right: 1 }, { t: 'Use' }, { t: 'Status' }, { t: 'Last benchmark' }, { t: '', right: 1 }]));
-    t1.appendChild(el('tbody'));
-    t1.querySelector('tbody').id = 'inmem-m';
-    s1.appendChild(t1); p.appendChild(s1);
+    p.appendChild(el('p', 'note', 'What is on the device disk. The PC can update these models; what is in memory now (unload, benchmark) is in Status › Right now.'));
 
     var s2 = el('section');
     var sh = el('div', 'sec-head');
-    var h2 = el('h3'); h2.id = 'h-inst'; h2.textContent = 'Installed on device (0)'; sh.appendChild(h2);
+    var h2 = el('h2'); h2.id = 'h-inst'; h2.textContent = 'Installed on device (0)'; sh.appendChild(h2);
     sh.appendChild(el('span', 'spacer'));
     var ua = el('button', null, 'Update all'); ua.type = 'button'; ua.id = 'update-all'; ua.hidden = true; sh.appendChild(ua);
     s2.appendChild(sh);
+    s2.appendChild(M3.cp.hint('New models (store, download, import)'));
     var mn = el('p', 'note'); mn.id = 'models-note'; mn.setAttribute('aria-live', 'polite'); s2.appendChild(mn);
     var t2 = el('table'); t2.setAttribute('aria-labelledby', 'h-inst');
     t2.appendChild(thead([{ t: 'Model' }, { t: 'Size', right: 1 }, { t: 'Use' }, { t: 'Version' }, { t: 'Status' }, { t: '', right: 1 }]));
@@ -83,60 +72,6 @@ M3.models = (function () {
     var tr = document.createElement('tr');
     var td = el('td', cls || 'note'); td.setAttribute('colspan', colspan); td.textContent = text;
     tr.appendChild(td); tbody.appendChild(tr); return tr;
-  }
-
-  /* ---- In memory ---- */
-  function renderInmem() {
-    build();
-    var tb = document.getElementById('inmem-m');
-    var head = document.getElementById('h-inmem');
-    tb.textContent = '';
-    var care = last.careState;
-    var running = (care && care.running) || [];
-    var byId = {}; running.forEach(function (r) { byId[r.id] = r; });
-    var list = last.inmem && last.inmem.ok ? last.inmem.models : [];
-    head.textContent = 'In memory (' + list.length + ')';
-
-    if (!list.length) {
-      tb.appendChild(oneRow(tb, 6, (last.inmem && last.inmem.error) ? 'not available — the in-memory list is read from the device' : 'no models in memory'));
-      return;
-    }
-    list.forEach(function (m) {
-      var r = byId[m.id] || {};
-      var kind = M3.bench.kindOf(m);
-      var loading = r.status === 'loading' && (r.progress || 0) < 100;
-      var tr = document.createElement('tr');
-      var name = el('td', 'name'); name.textContent = h.shortName(m.id); name.title = m.id; tr.appendChild(name);
-      tr.appendChild(el('td', 'right num', ctxK(m.context)));
-      var use = el('td'); h.useTags(m).forEach(function (t) { use.appendChild(el('span', 'tag', t)); }); tr.appendChild(use);
-      var status = el('td', 'state');
-      if (loading) status.appendChild(st('Loading', 'warn'));
-      else status.appendChild(st(r.status === 'ready' ? 'Ready' : 'Idle', r.status === 'ready' ? 'ok' : 'idle'));
-      tr.appendChild(status);
-      var lb = el('td');
-      var run = M3.bench.lastFor(m.id);
-      if (run) lb.appendChild(document.createTextNode(h.fmtTimeShort(run.at) + ' · ' + run.total_ms + ' ms · ' + (run.tok_per_s == null ? '—' : h.fmtInt(run.tok_per_s)) + ' tok/s'));
-      else lb.appendChild(document.createTextNode('—'));
-      tr.appendChild(lb);
-
-      var act = el('td', 'right');
-      if (loading) {
-        var sb = el('button', null, 'Stop'); sb.type = 'button';
-        sb.addEventListener('click', function () { fire('m3:device:unload', { id: m.id }, sb); });
-        act.appendChild(sb);
-      } else {
-        var ub = el('button', null, 'Unload'); ub.type = 'button';
-        ub.addEventListener('click', function () { fire('m3:device:unload', { id: m.id }, ub); });
-        act.appendChild(ub);
-        if (kind) {
-          var bb = el('button', null, 'Benchmark'); bb.type = 'button'; bb.className = 'primary';
-          bb.addEventListener('click', function () { M3.bench.run(m.id, kind, bb); });
-          act.appendChild(bb);
-        }
-      }
-      tr.appendChild(act);
-      tb.appendChild(tr);
-    });
   }
 
   /* ---- Installed on device ----
@@ -193,7 +128,7 @@ M3.models = (function () {
       tr.appendChild(act);
       tb.appendChild(tr);
     });
-    if (!care) tb.appendChild(oneRow(tb, 6, 'Versions and updates come from the device-care engine, which is not available in this build.'));
+    if (!care) tb.appendChild(oneRow(tb, 6, 'Versions and updates not available: ' + (last.careErr ? h.ipcReason(last.careErr).text : 'not read yet') + '.'));
   }
 
   /* ---- update confirmation (design §4 "Update one model", §5 copy) ---- */
@@ -228,19 +163,16 @@ M3.models = (function () {
     d.showModal();
   }
 
-  function render() { renderInmem(); renderInstalled(); }
+  function render() { renderInstalled(); }
 
   function pollAll() {
     if (window.m3 && window.m3.invoke) {
-      window.m3.invoke('m3:models').then(function (models) {
-        last.inmem = { ok: true, models: models || [] }; render();
-      }).catch(function (e) { last.inmem = { ok: false, error: String(e.message || e) }; render(); });
       window.m3.invoke('m3:store').then(function (r) {
         last.store = { ok: true, models: Array.isArray(r) ? r : [] }; render();
       }).catch(function (e) { last.store = { ok: false, error: String(e.message || e) }; render(); });
       window.m3.invoke('m3:device:models').then(function (m) {
-        last.careModels = m || null; render();
-      }).catch(function () { last.careModels = null; render(); });
+        last.careModels = m || null; last.careErr = null; render();
+      }).catch(function (e) { last.careModels = null; last.careErr = e; render(); });
     }
   }
 
@@ -248,7 +180,7 @@ M3.models = (function () {
     build(); render();
     pollAll();
     setInterval(pollAll, 60000);
-    M3.bus.on('care', function (c) { last.careState = c; renderInmem(); renderInstalled(); });
+    M3.bus.on('care', function (c) { last.careState = c; renderInstalled(); });
     document.getElementById('update-all').addEventListener('click', function () {
       var care = (last.careModels && last.careModels.models) || [];
       var run = ((last.careState && last.careState.running) || []).map(function (r) { return r.id; });

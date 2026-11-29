@@ -242,6 +242,29 @@
   // (agents and other API clients) are grouped by the device as "default".
   function appLabel(app) { return app === 'default' ? 'API clients (default)' : app; }
 
+  /* ---------- why an IPC call failed, in words ----------
+   * err: the Error (or its message) from window.m3.invoke. Electron prefixes
+   * "Error invoking remote method '<ch>': Error: "; m3_device throws
+   * "HTTP <status> <url>" (jget) or "HTTP <status> <body>" (jpost/jdelete)
+   * when the device answers with an error, and a fetch error when nothing
+   * answers. -> { kind: 'engine'|'device'|'other', text } */
+  function ipcReason(err) {
+    var m = String(err == null ? '' : (err.message || err))
+      .replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+    if (/No handler registered|ipc unavailable/i.test(m))
+      return { kind: 'engine', text: 'the device-care engine is not available in this build' };
+    var http = /^HTTP (\d{3})\s*(.*)$/.exec(m);
+    if (http) {
+      var rest = http[2].trim(), where = '';
+      if (/^https?:\/\//i.test(rest)) where = ' on ' + rest.replace(/^https?:\/\/[^/]+/i, '').replace(/\?.*$/, '');
+      else if (rest) where = ' · ' + rest.slice(0, 80);
+      return { kind: 'device', text: 'the device answered HTTP ' + http[1] + where };
+    }
+    if (/fetch failed|ECONNREFUSED|EHOSTUNREACH|ENOTFOUND|ETIMEDOUT|timeout|aborted|unreachable/i.test(m))
+      return { kind: 'device', text: 'no answer from the device (' + m.slice(0, 60) + ')' };
+    return { kind: 'other', text: m.slice(0, 120) || 'unknown error' };
+  }
+
   /* ---------- model updates ----------
    * The device versions models by date (version "20261109"); show 2026-11-09. */
   function fmtVersion(v) {
@@ -285,7 +308,9 @@
     var outages = (c.outages || []).map(function (o) {
       return { stoppedAt: o.lost || 0, answeredAt: o.back || 0,
         noAnswerSec: o.lost && o.back ? Math.round((o.back - o.lost) / 1000) : null,
-        inMemoryBefore: (o.beforeIds || []).length, backOnItsOwn: (o.backIds || []).length, restore: restoreOf(o) };
+        // null = not recorded (an outage logged before the model lists were kept)
+        inMemoryBefore: o.beforeIds ? o.beforeIds.length : null,
+        backOnItsOwn: o.backIds ? o.backIds.length : null, restore: restoreOf(o) };
     });
     var task = (c.tasks || []).filter(function (t) { return t.kind === 'restore' && LIVE[t.state]; })[0] || null;
     var restore = null;
@@ -422,7 +447,7 @@
     addDays: addDays, mondayOf: mondayOf, weekDates: weekDates, weekRange: weekRange,
     usageTotals: usageTotals, usageByModel: usageByModel, usagePerDay: usagePerDay,
     busiestDay: busiestDay, usageByApp: usageByApp, appLabel: appLabel, powerView: powerView,
-    fmtVersion: fmtVersion, updateSteps: updateSteps, updateQuestion: updateQuestion,
+    fmtVersion: fmtVersion, updateSteps: updateSteps, updateQuestion: updateQuestion, ipcReason: ipcReason,
     seriesSlots: seriesSlots, shortName: shortName, useTags: useTags,
     stripReach: stripReach, requestsLine: requestsLine, topTask: topTask, taskLine: taskLine,
   };

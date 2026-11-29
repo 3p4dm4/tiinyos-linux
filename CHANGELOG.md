@@ -13,6 +13,9 @@ Support for **TiinyOS 1.1.0**, the rewritten desktop app Tiiny released on 2026-
 device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`).
 
 ### Added
+- Device window: "Open in Control Panel" next to what this window does not do — new models
+  (store, download, import) in Models, firmware and backups in Power, Wi-Fi in Connection. One new
+  IPC channel, `m3:device:openControlPanel`, runs the same `m3_cp.open()` as the tray item.
 - `build_clone.sh --version 1.1.0|1.0.3` (default 1.1.0): downloads the matching official
   bundle and the Electron it was built with (45.2.2 for 1.1.0, 37.4.0 for 1.0.3).
 - `src/m3_logfiles.js`: the log and state store that 1.1.0 needs at startup. Tiiny ships it
@@ -30,6 +33,11 @@ device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`
   (`pcsvr-rs.selected` next to its log), so the app stays connected.
 
 ### Changed
+- Device window: one *In memory* table instead of two. Status › Right now now has the context
+  column and the Unload / Stop and Benchmark actions (a failed action says why above the table);
+  Models keeps *Installed on device* and the updates. Every tab's top sections are `h2`.
+- Device window: the Connection check moved out of the Status scroll into its own tab,
+  *Connection* (`src/m3perf/conn.js`); arrow keys still move between the five tabs.
 - `install.sh` recognises the bundle layout (`dist/` for 1.1.0, `out/` for 1.0.3) and applies
   the matching patches; the desktop icon comes from the bundle in use.
 - The PC service reports a USB device as local (`local: true`): 1.1.0 refuses a device whose
@@ -46,6 +54,30 @@ device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`
   (the old one now redirects).
 - Floating Ball badge on 1.1.0: found by its new element and drawn without an injected style
   (the page's security policy blocks it).
+- Device › Status › Benchmark runs: the "TTFT ms" column showed the tokens per second; it now
+  shows the time to the first token (`ttft_ms`, "—" for decision and embedding runs).
+- Device window header: it always said "Tiiny Pocket" (it read fields nobody sent). The engine now
+  reads the device's name from `device.json` (port 39218, no auth key sent) once and after each
+  outage, and `m3:device:state` carries it as `device.name`.
+- Device › Power › Outages said "last 30 days" but listed only this session's outages (memory, 20 at
+  most, empty after a restart). Outage records and their restore steps now stay 30 days in
+  `care-log.jsonl` (other entries still 7) and the table is read from there.
+- Device › Usage, Models and Power said "device-care engine not available in this build" for any
+  failure. They now give the real reason: engine missing, the device's HTTP status with the
+  endpoint (`HTTP 500 on /api/v1/statistics/week_usage`), or no answer from the device.
+- Device › Status KPI row: a failed read left the old numbers in place (the error branch only ran
+  for an error shape nothing produced) and, where it ran, showed a bare "✕". Each failed read now
+  shows "✕ no data" on its own cells (the glyph hidden from screen readers) and empties its meters.
+- Device › Connection: the "Add this line to /etc/hosts" box showed (empty) before any check;
+  its `display:flex` overrode the `hidden` attribute.
+- `docs/TEST_REPORT.md` claimed a CSV export of benchmark runs; there is none (runs are a table
+  kept for the session).
+
+### Removed
+- Device window controls that could never appear or did nothing: Skip and "Load anyway" in
+  Power › Restore in progress (the engine has no per-model skip), the Pause / Cancel verbs and the
+  download / benchmark rows in Status › Tasks (the engine only makes restore and update tasks), and
+  the "0 downloads" part of the Right now line.
 
 ## [0.4.0] — 2026-11-20
 

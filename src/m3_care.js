@@ -15,6 +15,7 @@
  *     would evict something else is reported "not restored · needs …", never
  *     evicted
  *   * ac_power get/set (POST is docs-only: set re-reads the GET after)
+ *   * device name from device.json (discovery, no auth) for the window header
  *   * updates: journal-driven and resumable — unload (if loaded) → DELETE →
  *     download (watched) → reload (if loaded); the journal is written before
  *     each step, on app start and after every outage it resumes from it;
@@ -27,7 +28,7 @@
  * timer only runs inside the app.
  */
 'use strict';
-const { BASE, jget, jpost, jdelete } = require('./m3_device');
+const { BASE, jget, jpost, jdelete, deviceInfo } = require('./m3_device');
 const { mpath, shortName, fitPlan, ensureLoaded, ensureUnloaded, runningIds } = require('./m3_models');
 const { createStore } = require('./m3_care_store');
 const lock = require('./m3_lock');
@@ -60,7 +61,8 @@ const S = {
   pending: [],        // last good instances.pending[]
   snapshot: [],       // [{ id, t }] load order, oldest first
   outage: null,       // open outage record (back = 0 until it closes)
-  outages: [],        // closed outages, newest first (in memory, capped)
+  outages: [],        // closed outages of this session, newest first (capped;
+                      // the 30-day history is read from the log: outageHistory)
   tasks: new Map(),   // taskId -> task (CareState.tasks shape)
   taskSeq: 0,
   restore: null,      // active restore task or null
@@ -69,6 +71,8 @@ const S = {
   coldRestore: false,  // cold-start restore deferred behind an update
   ownRecent: new Map(),// model id -> expiry ms: this PC's own load/unload (for log attribution)
   acPower: null,      // null = unknown (unreachable or read failed)
+  device: null,       // { name } from device.json; null until read (the header label)
+  deviceTriedAt: 0,   // ms of the last device.json attempt
   lastPush: 0,
 };
 
@@ -109,9 +113,9 @@ function touchSnapshot(ids) {
 
 /* ---------- activity log ---------- */
 
-// { t, event, detail, by: "pc"|"device" }; 'device' = this PC did not ask.
-const logEvent = (event, detail = '', by = 'pc') =>
-  S.store && S.owner ? S.store.log(event, detail, by) : null;
+// { t, event, detail, by: "pc"|"device", data? }; 'device' = this PC did not ask.
+const logEvent = (event, detail = '', by = 'pc', data) =>
+  S.store && S.owner ? S.store.log(event, detail, by, data) : null;
 
 // Own actions (this PC asked for the load/unload) are marked with a short
 // window: the device reports asynchronously, so the next poll's diff must
@@ -150,8 +154,11 @@ function closeOutage(now, ids) {
   o.back = now;
   o.backIds = [...ids];
   const gap = Math.round((now - o.lost) / 1000);
+  // data makes the record survive a restart: the Power tab's 30-day history
+  // is read back from the log (store.readOutages), not from this process.
   logEvent('outage',
-    `no answer for ${gap} s · link back · ${ids.length} model(s) in memory`, 'device');
+    `no answer for ${gap} s · link back · ${ids.length} model(s) in memory`, 'device',
+    { lost: o.lost, back: o.back, beforeIds: o.beforeIds, backIds: o.backIds });
   S.outages.unshift(o);
   if (S.outages.length > 20) S.outages.length = 20;
   S.outage = null;
@@ -229,10 +236,24 @@ async function pollOnce() {
     S.acPower = !!a.ac_power;
   } catch { S.acPower = null; } // unknown: the read failed, do not guess
 
+  // The device name for the window header: read once, and again after an
+  // outage (a different Pocket may be plugged in). A failed read keeps the
+  // last name (the header keeps its default label) and is retried at most
+  // once a minute, so a silent port 39218 never slows the 5 s poll down.
+  if ((!S.device && now - S.deviceTriedAt > 60000) || closedOutage) {
+    S.deviceTriedAt = now;
+    try { S.device = await deviceInfo(); } catch { /* best effort */ }
+  }
+
   pushIfChanged();
 }
 
 /* ---------- restore ---------- */
+
+// Log data that ties a restore step to its outage (by its back time), so the
+// persisted history can show what came back. null for a cold-start restore.
+const ofOutage = (outage, id, reason) =>
+  outage ? { outage: outage.back, id, ...(reason ? { reason: String(reason) } : {}) } : undefined;
 
 // After an outage: load what the policy wants and the device does not have,
 // one at a time, in load order. Never unloads anything: a model that would
@@ -284,7 +305,7 @@ async function startRestore(outage) {
     if (plan && !plan.fits) {
       const why = `needs ${Math.round(plan.npuRequired)} NPU, ${Math.round(plan.npuAvailable)} free — would unload ${plan.evicts.map(shortName).join(', ')}`;
       if (outage) outage.notRestored.push({ id, reason: why });
-      logEvent('not-restored', `${shortName(id)} · ${why}`);
+      logEvent('not-restored', `${shortName(id)} · ${why}`, 'pc', ofOutage(outage, id, why));
       task.note = why;
       pushIfChanged();
       continue; // never evict
@@ -295,12 +316,12 @@ async function startRestore(outage) {
         if (p != null) { task.progress = p / 100; pushIfChanged(); }
       }, { timeoutMs: LOAD_TIMEOUT_MS, pollMs: LOAD_POLL_MS });
       if (outage) outage.restored.push(id);
-      logEvent('restored', shortName(id));
+      logEvent('restored', shortName(id), 'pc', ofOutage(outage, id));
       done++;
       task.progress = done / missing.length;
     } catch (e) {
       if (outage) outage.notRestored.push({ id, reason: e.message });
-      logEvent('restore-failed', `${shortName(id)} · ${e.message}`);
+      logEvent('restore-failed', `${shortName(id)} · ${e.message}`, 'pc', ofOutage(outage, id, e.message));
       task.note = e.message;
       if (!task.stopRequested) { task.state = 'failed'; break; }
     } finally {
@@ -645,6 +666,22 @@ function currentTask() {
 
 /* ---------- CareState ---------- */
 
+// Outages of the last 30 days, newest first. The log is the record (it
+// survives restarts; only the engine owner writes it); this session's own
+// records win for the same outage while a restore is still adding to them,
+// and one the store could not write stays visible.
+function outageHistory() {
+  if (!S.store) return S.outages;
+  let saved;
+  try { saved = S.store.readOutages(); } catch { return S.outages; }
+  if (!S.owner) return saved;
+  const mine = new Map(S.outages.map((o) => [o.back, o]));
+  const out = saved.map((o) => mine.get(o.back) || o);
+  const seen = new Set(saved.map((o) => o.back));
+  for (const o of S.outages) if (!seen.has(o.back)) out.push(o);
+  return out.sort((a, b) => b.back - a.back);
+}
+
 function state() {
   const care = S.store ? S.store.care() : { policy: { reload: 'off' }, kept: [] };
   return {
@@ -663,7 +700,8 @@ function state() {
     policy: care.policy,
     kept: care.kept,
     acPower: S.acPower,
-    outages: S.outages,
+    device: S.device,
+    outages: outageHistory(),
     lastSnapshot: S.store ? S.store.care().lastSnapshot : null,
     engine: { owner: S.owner, holder: S.holder ? { pid: S.holder.pid, tool: S.holder.tool } : null },
   };
@@ -744,7 +782,7 @@ function _reset() {
   S.snapshot = []; S.outage = null; S.outages = [];
   S.tasks = new Map(); S.taskSeq = 0; S.restore = null;
   S.restoreQueued = null; S.updateTask = null; S.coldRestore = false;
-  S.ownRecent = new Map(); S.acPower = null; S.lastPush = 0;
+  S.ownRecent = new Map(); S.acPower = null; S.device = null; S.deviceTriedAt = 0; S.lastPush = 0;
   OUTAGE_MS = 15000; STALE_MS = 60000; LOAD_POLL_MS = 1500;
 }
 
