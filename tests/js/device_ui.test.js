@@ -297,3 +297,16 @@ test('powerView: an outage without model lists shows unknown counts, not zero', 
   const v = H.powerView({ outages: [{ lost: 1000, back: 50000, beforeIds: null, backIds: null, restored: [], notRestored: [] }] }, []);
   assert.deepEqual([v.outages[0].noAnswerSec, v.outages[0].inMemoryBefore, v.outages[0].backOnItsOwn], [49, null, null]);
 });
+
+test('ipcReason tells a missing engine from a device error and keeps the endpoint', () => {
+  const pre = "Error invoking remote method 'm3:device:usage': Error: ";
+  assert.deepEqual(H.ipcReason(new Error(pre + "No handler registered for 'm3:device:usage'")),
+    { kind: 'engine', text: 'the device-care engine is not available in this build' });
+  assert.deepEqual(H.ipcReason(pre + 'HTTP 404 http://api.tiiny/api/v1/statistics/week_usage?start_date=2026-11-23'),
+    { kind: 'device', text: 'the device answered HTTP 404 on /api/v1/statistics/week_usage' });
+  assert.deepEqual(H.ipcReason('HTTP 409 {"detail":"not enough NPU"}'),
+    { kind: 'device', text: 'the device answered HTTP 409 · {"detail":"not enough NPU"}' });
+  assert.equal(H.ipcReason(new Error(pre + 'fetch failed')).text, 'no answer from the device (fetch failed)');
+  assert.equal(H.ipcReason('something odd').kind, 'other');
+  assert.equal(H.ipcReason(null).text, 'unknown error');
+});

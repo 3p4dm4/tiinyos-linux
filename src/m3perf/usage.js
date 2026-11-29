@@ -9,9 +9,9 @@
  *   · By model    — per-model table (top 10) with a color swatch.
  *   · By app      — per-app table with a column per top model.
  *
- * Data comes from m3:device:usage ({weekStart}) and FAILS SOFT: the engine is not
- * wired yet, so this build shows the "read failed / engine not available"
- * state. No fake usage numbers are ever shown. The chart only draws when the
+ * Data comes from m3:device:usage ({weekStart}) and FAILS SOFT: a failed read
+ * says why (engine missing, device HTTP error with its endpoint, no answer;
+ * h.ipcReason). No fake usage numbers are ever shown. The chart only draws when the
  * tab is visible (a hidden panel has zero width) and on resize.
  */
 window.M3 = window.M3 || {};
@@ -165,7 +165,7 @@ M3.usage = (function () {
   function renderByModel() {
     R.bmB.textContent = ''; R.bmF.textContent = '';
     var u = last.usage;
-    if (!u) { R.bmB.appendChild(emptyRow(7, 'no usage data (device-care engine not available in this build)')); return; }
+    if (!u) { R.bmB.appendChild(emptyRow(7, noData())); return; }
     var byModel = h.usageByModel(u.days);
     var s = seriesOf(byModel);
     var map = {}; s.all.forEach(function (m) { map[m.id] = m; });
@@ -202,7 +202,7 @@ M3.usage = (function () {
   function renderByApp() {
     R.baT.textContent = ''; R.baB.textContent = ''; R.baF.textContent = '';
     var u = last.usage;
-    if (!u) { R.baB.appendChild(emptyRow(3, 'no usage data (device-care engine not available in this build)')); R.baT.appendChild(thead([{ t: 'App' }, { t: 'Tokens', right: 1 }, { t: 'Share', right: 1 }])); return; }
+    if (!u) { R.baB.appendChild(emptyRow(3, noData())); R.baT.appendChild(thead([{ t: 'App' }, { t: 'Tokens', right: 1 }, { t: 'Share', right: 1 }])); return; }
     var byModel = h.usageByModel(u.days);
     var cols = byModel.slice(0, 8);
     var apps = h.usageByApp(u.apps || {});
@@ -229,6 +229,7 @@ M3.usage = (function () {
     cols.forEach(function (m) { var sum = 0; apps.forEach(function (a) { sum += (a.models && a.models[m.id]) || 0; }); ft.appendChild(el('td', 'right num', C.fmtInt(sum))); });
     R.baF.appendChild(ft);
   }
+  function noData() { return last.error ? 'no usage data (' + h.ipcReason(last.error).text + ')' : 'no usage data yet'; }
   function emptyRow(colspan, text) {
     var tr = document.createElement('tr');
     var td = el('td', 'note'); td.setAttribute('colspan', colspan); td.textContent = text;
@@ -248,7 +249,7 @@ M3.usage = (function () {
     R.svg.textContent = ''; R.legend.textContent = '';
     var s = el('p', 'note'); s.id = 'usage-state';
     s.textContent = last.error
-      ? String(last.error).replace(/^HTTP \d+ /, '') + ' — usage counters are kept by the device-care engine, which is not available in this build' + (last.readAt ? ' · last read ' + h.fmtTime(last.readAt) : '')
+      ? 'Usage not available: ' + h.ipcReason(last.error).text + (last.readAt ? ' · last read ' + h.fmtTime(last.readAt) : '')
       : 'Loading the week…';
     R.svg.parentNode.appendChild(s);
   }
