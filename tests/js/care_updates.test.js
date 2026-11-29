@@ -289,6 +289,6 @@ test('installedModels: inventory with inMemory, kept and need_update flags', asy
   assert.equal(emb.inMemory, true);
   assert.equal(emb.kept, true);
   assert.equal(emb.need_update, false);
-  assert.equal(emb.version_label, 'v0.9.0');
+  assert.equal(emb.version_label, '0.9.0');
   ctl.stop();
 });

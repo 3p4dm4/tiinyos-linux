@@ -76,45 +76,47 @@ NPU_BUDGET = 100.0
 
 # Full catalog: the set of models the device knows about. ``installed`` state is
 # layered on top per model by the scenario. ``new_*`` is what a download brings.
+# As on a real Pocket (read 2026-11-29): ``version`` is the installed release and
+# ``version_label`` the latest one the store offers (equal when up to date).
 _CATALOG = [
     {"id": "tiiny/cogito-mini", "display_name": "Cogito Mini", "type": "chat",
      "npu_usage": 60.0, "total_size": 2_400_000_000, "version": "1.3.0",
-     "version_label": "v1.3.0", "capabilities": ["main"], "supports_chat": True,
+     "version_label": "1.4.0", "capabilities": ["main"], "supports_chat": True,
      "supports_vision": False, "context_window": 8192,
      "aliases": ["cogito-mini"],
-     "new_version": "1.4.0", "new_version_label": "v1.4.0",
+     "new_version": "1.4.0", "new_version_label": "1.4.0",
      "update_title": "Cogito Mini 1.4",
      "update_desc": "Improved instruction following and ~12% faster decode; "
                     "fixes truncated answers on long prompts."},
     {"id": "tiiny/general-7b", "display_name": "General 7B", "type": "chat",
      "npu_usage": 80.0, "total_size": 4_600_000_000, "version": "2.0.0",
-     "version_label": "v2.0.0", "capabilities": ["main"], "supports_chat": True,
+     "version_label": "2.1.0", "capabilities": ["main"], "supports_chat": True,
      "supports_vision": False, "context_window": 16384,
      "aliases": ["general-7b", "g7b"],
-     "new_version": "2.1.0", "new_version_label": "v2.1.0",
+     "new_version": "2.1.0", "new_version_label": "2.1.0",
      "update_title": "General 7B 2.1",
      "update_desc": "Requantized to Q4_K_M: ~30% smaller at equal quality and adds "
                     "function-calling support."},
     {"id": "tiiny/embed-small", "display_name": "Embed Small", "type": "embedding",
      "npu_usage": 15.0, "total_size": 420_000_000, "version": "0.9.0",
-     "version_label": "v0.9.0", "capabilities": ["embedding"], "supports_chat": False,
+     "version_label": "0.9.0", "capabilities": ["embedding"], "supports_chat": False,
      "supports_vision": False, "context_window": 2048,
      "aliases": ["embed-small"],
-     "new_version": "0.9.0", "new_version_label": "v0.9.0",
+     "new_version": "0.9.0", "new_version_label": "0.9.0",
      "update_title": "", "update_desc": ""},
     {"id": "tiiny/classifier-x", "display_name": "Classifier X", "type": "classification",
      "npu_usage": 20.0, "total_size": 560_000_000, "version": "1.1.0",
-     "version_label": "v1.1.0", "capabilities": ["systemone"], "supports_chat": False,
+     "version_label": "1.1.0", "capabilities": ["systemone"], "supports_chat": False,
      "supports_vision": False, "context_window": 4096,
      "aliases": ["classifier-x"],
-     "new_version": "1.1.0", "new_version_label": "v1.1.0",
+     "new_version": "1.1.0", "new_version_label": "1.1.0",
      "update_title": "", "update_desc": ""},
     {"id": "tiiny/vision-lite", "display_name": "Vision Lite", "type": "vision",
      "npu_usage": 45.0, "total_size": 2_900_000_000, "version": "1.0.0",
-     "version_label": "v1.0.0", "capabilities": ["main"], "supports_chat": True,
+     "version_label": "1.0.0", "capabilities": ["main"], "supports_chat": True,
      "supports_vision": True, "context_window": 8192,
      "aliases": ["vision-lite"],
-     "new_version": "1.0.0", "new_version_label": "v1.0.0",
+     "new_version": "1.0.0", "new_version_label": "1.0.0",
      "update_title": "", "update_desc": ""},
 ]
 
