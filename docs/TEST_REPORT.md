@@ -44,8 +44,8 @@ Linux machine, exactly as a new community user would follow the README.
    `leak: pid=… threads=1714 > 1500 -> restart`, app reconnecting ~45 s later.
 7. **Feature use over days on the production clone** (same artifacts):
    chat replies (~6 s on the device 35B model), Performance benchmark window
-   with CSV export, embedded Control Panel from tray, device reconnect after
-   shim restart.
+   (runs table, kept for the session; there is no CSV export), embedded Control
+   Panel from tray, device reconnect after shim restart.
 8. **Launcher + window-frame recovery** (added 2026-11-17 evening): the
    desktop icon runs `<clone>/launch.sh`. Live on GNOME 46 / XWayland: icon →
    pre-flight checks pass → app starts → tray Control Panel and Performance
