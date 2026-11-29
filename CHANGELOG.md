@@ -13,6 +13,9 @@ Support for **TiinyOS 1.1.0**, the rewritten desktop app Tiiny released on 2026-
 device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`).
 
 ### Added
+- Device window: "Open in Control Panel" next to what this window does not do — new models
+  (store, download, import) in Models, firmware and backups in Power, Wi-Fi in Connection. One new
+  IPC channel, `m3:device:openControlPanel`, runs the same `m3_cp.open()` as the tray item.
 - `build_clone.sh --version 1.1.0|1.0.3` (default 1.1.0): downloads the matching official
   bundle and the Electron it was built with (45.2.2 for 1.1.0, 37.4.0 for 1.0.3).
 - `src/m3_logfiles.js`: the log and state store that 1.1.0 needs at startup. Tiiny ships it

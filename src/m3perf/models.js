@@ -47,6 +47,7 @@ M3.models = (function () {
     sh.appendChild(el('span', 'spacer'));
     var ua = el('button', null, 'Update all'); ua.type = 'button'; ua.id = 'update-all'; ua.hidden = true; sh.appendChild(ua);
     s2.appendChild(sh);
+    s2.appendChild(M3.cp.hint('New models (store, download, import)'));
     var mn = el('p', 'note'); mn.id = 'models-note'; mn.setAttribute('aria-live', 'polite'); s2.appendChild(mn);
     var t2 = el('table'); t2.setAttribute('aria-labelledby', 'h-inst');
     t2.appendChild(thead([{ t: 'Model' }, { t: 'Size', right: 1 }, { t: 'Use' }, { t: 'Version' }, { t: 'Status' }, { t: '', right: 1 }]));
