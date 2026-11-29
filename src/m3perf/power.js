@@ -96,7 +96,7 @@ M3.power = (function () {
     var stop = el('button', null, 'Stop'); stop.type = 'button'; stop.id = 'restore-stop'; stop.disabled = true; rh.appendChild(stop);
     s3.appendChild(rh);
     var rt = el('table'); rt.setAttribute('aria-labelledby', 'h-restore');
-    rt.appendChild(thead([{ t: 'Model' }, { t: 'Size', right: 1 }, { t: 'State' }, { t: '', right: 1 }]));
+    rt.appendChild(thead([{ t: 'Model' }, { t: 'Size', right: 1 }, { t: 'State' }]));
     rt.appendChild(el('tbody'));
     s3.appendChild(rt); p.appendChild(s3);
 
@@ -187,17 +187,13 @@ M3.power = (function () {
         st.appendChild(el('span', 'st ' + (m.stateCls || 'idle'), m.state || ''));
         if (m.note) st.appendChild(el('span', 'note', ' ' + m.note));
         tr.appendChild(st);
-        var act = el('td', 'right');
-        if (m.canSkip) { var b = el('button', null, 'Skip'); b.type = 'button'; b.addEventListener('click', function () { fire('m3:device:stopTask', { taskId: m.taskId, skip: m.id }); }); act.appendChild(b); }
-        if (m.canForce) { var fb = el('button', null, 'Load anyway'); fb.type = 'button'; fb.className = 'primary'; fb.addEventListener('click', function () { fire('m3:device:load', { id: m.id }); }); act.appendChild(fb); }
-        tr.appendChild(act);
         R.restoreB.appendChild(tr);
       });
     } else {
       R.restoreStop.disabled = true;
       if (pw.available) R.restoreNote.textContent = 'no restore in progress right now';
       else R.restoreNote.textContent = 'a restore would appear here (device-care engine not available in this build)';
-      R.restoreB.appendChild(emptyRow(4, R.restoreNote.textContent));
+      R.restoreB.appendChild(emptyRow(3, R.restoreNote.textContent));
     }
   }
 
