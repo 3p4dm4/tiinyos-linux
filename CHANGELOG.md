@@ -68,6 +68,8 @@ device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`
 - Device › Status KPI row: a failed read left the old numbers in place (the error branch only ran
   for an error shape nothing produced) and, where it ran, showed a bare "✕". Each failed read now
   shows "✕ no data" on its own cells (the glyph hidden from screen readers) and empties its meters.
+- Device › Connection: the "Add this line to /etc/hosts" box showed (empty) before any check;
+  its `display:flex` overrode the `hidden` attribute.
 - `docs/TEST_REPORT.md` claimed a CSV export of benchmark runs; there is none (runs are a table
   kept for the session).
 

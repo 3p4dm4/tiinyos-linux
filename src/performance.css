@@ -195,6 +195,7 @@ dialog p + p, dialog blockquote + p, dialog p + blockquote{margin-top:var(--sp-2
 .seg.s-1{fill:var(--series-1)}.seg.s-2{fill:var(--series-2)}.seg.s-3{fill:var(--series-3)}.seg.s-4{fill:var(--series-4)}.seg.s-5{fill:var(--series-5)}.seg.s-6{fill:var(--series-6)}.seg.s-7{fill:var(--series-7)}.seg.s-8{fill:var(--series-8)}.seg.s-other{fill:var(--series-other)}
 
 /* ---- connection check (Connection tab) ---- */
+.conn-fix[hidden]{display:none}
 .conn-fix{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin-top:var(--sp-3)}
 .conn-fix p{flex-basis:100%}
 .conn-fix code{flex:1;min-width:0;overflow-wrap:anywhere;padding:var(--sp-1) var(--sp-2);

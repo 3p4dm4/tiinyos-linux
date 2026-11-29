@@ -487,3 +487,9 @@ test('Open in Control Panel: a failure is said next to the link', async function
   assert.equal(b.disabled, false);
   assert.equal(b.parentNode.children[2].textContent, 'did not open: not available in this build');
 });
+
+test('performance.css: the /etc/hosts fix line stays hidden until a check finds a missing name', function () {
+  // .conn-fix sets display:flex, which beats the hidden attribute unless [hidden] is restated
+  const css = fs.readFileSync(path.join(M3, '..', 'performance.css'), 'utf8');
+  assert.match(css, /\.conn-fix\[hidden\]\{display:none\}/);
+});
