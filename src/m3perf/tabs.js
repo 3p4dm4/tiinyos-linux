@@ -25,7 +25,7 @@ M3.bus = (function () {
 /* ---- persistent strip: reach + the one request + the one running task ---- */
 M3.strip = (function () {
   var h = M3.h;
-  var DETAILS_TAB = { restore: 'tab-power', update: 'tab-models', download: 'tab-status', benchmark: 'tab-status' };
+  var DETAILS_TAB = { restore: 'tab-power', update: 'tab-models' };
   return {
     render: function (s) {
       s = s || {};

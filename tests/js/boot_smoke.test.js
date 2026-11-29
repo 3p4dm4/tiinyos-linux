@@ -327,3 +327,29 @@ test('Header: without a device name the default label stays', async function () 
   await tick();
   assert.equal(document.getElementById('dev-ver').textContent, 'Tiiny Pocket');
 });
+
+test('Tasks: every task gets Stop (no Pause/Cancel for kinds the engine never makes); summary names no downloads', async function () {
+  const tasks = [
+    { id: 't1', kind: 'update', label: 'd3-flash', where: 'pc', state: 'running', progress: 0.5, step: 3, steps: 4, startedAt: Date.now(), note: '' },
+    { id: 't2', kind: 'download', label: 'x', where: 'device', state: 'running', progress: 0.1, step: 0, steps: 0, startedAt: Date.now(), note: '' },
+  ];
+  const { document } = bootAll({ 'm3:device:state': () => Promise.resolve(careState({ tasks: tasks })) });
+  await tick();
+  const verbs = document.getElementById('tasks').querySelectorAll('button')
+    .filter(function (b) { return b.textContent !== 'Details'; }).map(function (b) { return b.textContent; });
+  assert.deepEqual(verbs, ['Stop', 'Stop']);
+  assert.ok(!/download/.test(document.getElementById('now-summary').textContent), document.getElementById('now-summary').textContent);
+});
+
+test('Power: the restore table has no empty action column (Skip / Load anyway were never wired)', async function () {
+  const care = careState({ policy: { reload: 'all' },
+    tasks: [{ id: 't1', kind: 'restore', label: 'a/k', where: 'pc', state: 'running', progress: 0.4, step: 1, steps: 2, startedAt: Date.now(), note: '' }],
+    outages: [{ lost: 1, back: 2, beforeIds: ['a/k'], backIds: [], restored: [], notRestored: [{ id: 'a/z', reason: 'needs 60 NPU' }] }] });
+  const { document } = bootAll({ 'm3:device:state': () => Promise.resolve(care) });
+  await tick();
+  const t = document.getElementById('h-restore').parentNode.parentNode.querySelector('table');
+  assert.equal(t.querySelectorAll('th').length, 3);
+  const rows = t.querySelector('tbody').querySelectorAll('tr');
+  assert.equal(rows.length, 2, 'not restored + loading');
+  rows.forEach(function (r) { assert.equal(r.children.length, 3); assert.equal(r.querySelectorAll('button').length, 0); });
+});

@@ -55,6 +55,12 @@ device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`
   most, empty after a restart). Outage records and their restore steps now stay 30 days in
   `care-log.jsonl` (other entries still 7) and the table is read from there.
 
+### Removed
+- Device window controls that could never appear or did nothing: Skip and "Load anyway" in
+  Power › Restore in progress (the engine has no per-model skip), the Pause / Cancel verbs and the
+  download / benchmark rows in Status › Tasks (the engine only makes restore and update tasks), and
+  the "0 downloads" part of the Right now line.
+
 ## [0.4.0] — 2026-11-20
 
 Device care: the Performance window becomes the **Device** window, with an engine that keeps the

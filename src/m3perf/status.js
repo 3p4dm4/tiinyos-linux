@@ -269,7 +269,7 @@ M3.status = (function () {
   }
   function stopModel(care, id) {
     if (!care) return;
-    var task = (care.tasks || []).find(function (x) { return (x.kind === 'restore' || x.kind === 'update' || x.kind === 'download') && x.label === id; });
+    var task = (care.tasks || []).find(function (x) { return (x.kind === 'restore' || x.kind === 'update') && x.label === id; });
     if (task) invoke('m3:device:stopTask', { taskId: task.id });
     else invoke('m3:device:unload', { id: id });
   }
@@ -278,22 +278,18 @@ M3.status = (function () {
     window.m3.invoke(ch, args).catch(function (e) { console.warn('[M3]', ch, e.message || e); });
   }
 
-  /* ---------- Tasks ---------- */
-  var KIND_LABEL = { restore: 'Restore', update: 'Update', download: 'Download', benchmark: 'Benchmark' };
+  /* ---------- Tasks ----------
+   * The engine creates restore and update tasks only (m3_care.js newTask);
+   * any other kind would show under its own name with the same Stop. */
+  var KIND_LABEL = { restore: 'Restore', update: 'Update' };
   function taskProgress(t) {
     var s = el('span');
-    if (t.kind === 'benchmark') {
-      s.appendChild(st(t.state === 'running' ? 'Running' : 'Waiting', 'warn'));
-      s.appendChild(el('span', 'note', (t.note || '') ? ' ' + t.note : ' · one request at a time'));
-      return s;
-    }
     var word = t.state === 'running' ? 'Running' : (t.state === 'waiting' ? 'Waiting' : (t.state === 'queued' ? 'Queued' : (t.state || 'Running').replace(/\b\w/g, function (c) { return c.toUpperCase(); })));
     s.appendChild(st(word, t.state === 'running' ? 'warn' : 'idle'));
     // the model name is already in the Task column
     if (t.kind === 'restore' && t.steps) s.appendChild(document.createTextNode(' ' + Math.round((t.progress || 0) * 100) + '% · ' + t.step + ' of ' + t.steps + ' to load'));
     else if (typeof t.progress === 'number') { s.appendChild(meterBar(t.progress * 100, 'warn')); s.appendChild(document.createTextNode(' ' + Math.round(t.progress * 100) + '%')); }
     if (t.kind === 'update' && t.steps) s.appendChild(document.createTextNode(' · step ' + (t.step || 1) + ' of ' + t.steps + (typeof t.progress === 'number' ? ' · downloading' : '')));
-    if (t.kind === 'download' && t.note) s.appendChild(el('span', 'note', ' · ' + t.note));
     return s;
   }
   function renderTasks(care) {
@@ -310,8 +306,7 @@ M3.status = (function () {
       row.appendChild(el('td', 'num', t.startedAt ? h.fmtTime(t.startedAt) : '—'));
       row.appendChild(el('td', 'right num', /~|\d+ (min|s|h)\b/.test(t.note || '') ? t.note : '—'));
       var act = el('td', 'right');
-      var verb = t.kind === 'benchmark' ? 'Cancel' : (t.kind === 'download' ? 'Pause' : 'Stop');
-      var b = el('button', null, verb); b.type = 'button';
+      var b = el('button', null, 'Stop'); b.type = 'button';
       if (t.state !== 'running' && t.state !== 'waiting') b.disabled = true;
       b.addEventListener('click', function () { invoke('m3:device:stopTask', { taskId: t.id }); });
       act.appendChild(b);
@@ -375,13 +370,10 @@ M3.status = (function () {
     var running = care.running || [], tasks = care.tasks || [];
     var reqs = 0; running.forEach(function (r) { reqs += r.activeRequests || 0; });
     var loads = running.filter(function (r) { return r.status === 'loading' && (r.progress || 0) < 100; }).length;
-    var dls = tasks.filter(function (t) { return t.kind === 'download'; }).length;
-    var bens = tasks.filter(function (t) { return t.kind === 'benchmark'; }).length;
     var rest = tasks.find(function (t) { return t.kind === 'restore'; });
     var parts = [reqs + ' request' + (reqs === 1 ? '' : 's') + ' in flight',
-      loads + ' load' + (loads === 1 ? '' : 's'), dls + ' download' + (dls === 1 ? '' : 's')];
+      loads + ' load' + (loads === 1 ? '' : 's')];
     if (rest && rest.steps) parts.push('restore ' + (rest.step || 1) + ' of ' + rest.steps);
-    if (bens) parts.push(bens + ' benchmark');
     parts.push('one request at a time on the device');
     n.textContent = parts.join(' · ');
   }
