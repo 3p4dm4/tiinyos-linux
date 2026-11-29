@@ -25,7 +25,7 @@ All payloads are plain JSON. Times are epoch milliseconds; the UI formats them (
 | `m3:device:state` | — | `CareState` (below) |
 | `m3:device:models` | — | `{ models: [InstalledModel] }` |
 | `m3:device:usage` | `{ weekStart: "YYYY-MM-DD" }` (Monday) | `{ weekStart, days: { "YYYY-MM-DD": { "<model id>": { prompt, completion, total, requests } } }, apps: { "<app>": { total, models: { "<model id>": tokens } } }, readAt }` |
-| `m3:device:log` | `{ since?: ms }` | `{ entries: [ { t, event, detail, by: "pc"|"device" } ] }` newest first, 7 days kept |
+| `m3:device:log` | `{ since?: ms }` | `{ entries: [ { t, event, detail, by: "pc"|"device", data? } ] }` newest first, 7 days kept |
 | `m3:device:setAcPower` | `{ on: bool }` | `{ acPower: bool }` (re-read from the device after the POST) |
 | `m3:device:setPolicy` | `{ reload: "off"|"kept"|"all" }` | `{ reload }` |
 | `m3:device:keep` | `{ id, on: bool }` | `{ kept: [id] }` |
@@ -33,6 +33,8 @@ All payloads are plain JSON. Times are epoch milliseconds; the UI formats them (
 | `m3:device:update` | `{ id }` | `{ taskId }` (async; progress via state) |
 | `m3:device:updateAll` | — | `{ taskIds: [] }` |
 | `m3:device:stopTask` | `{ taskId }` | `{ ok: true }` (stops after the current step) |
+| `m3:device:netcheck` | — | the Connection check (`src/m3_netcheck.js`), registered by `m3_performance.js` |
+| `m3:device:openControlPanel` | — | `{ ok: true }` once the Control Panel window is open; the same `m3_cp.open()` as the tray item, registered by `m3_performance.js` |
 
 Push (main → renderer, `window.m3.on`): `m3:device:changed` with a fresh `CareState` whenever it changes
 (at most once per second). The renderer may also poll `m3:device:state` every 5 s.

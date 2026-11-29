@@ -463,3 +463,27 @@ test('performance.html: five tabs, each with its panel, only the first in the ta
   const scripts = [...html.matchAll(/<script src="m3perf\/([a-z]+\.js)"><\/script>/g)].map((m) => m[1]);
   assert.deepEqual(scripts, ORDER);
 });
+
+test('Open in Control Panel: Models (store), Power (firmware, backup) and Connection (Wi-Fi) call the one opener', async function () {
+  let calls = 0;
+  const { document } = bootAll({ 'm3:device:openControlPanel': () => { calls++; return Promise.resolve({ ok: true }); } });
+  await tick();
+  ['p-models', 'p-power', 'p-conn'].forEach(function (id) {
+    const b = document.getElementById(id).querySelectorAll('button.link');
+    assert.equal(b.length, 1, id);
+    assert.equal(b[0].textContent, 'Open in Control Panel');
+    b[0]._listeners.click[0]();
+  });
+  await tick();
+  assert.equal(calls, 3);
+});
+
+test('Open in Control Panel: a failure is said next to the link', async function () {
+  const { document } = bootAll();   // default stub: no handler for m3:device:*
+  await tick();
+  const b = document.getElementById('p-conn').querySelector('button.link');
+  b._listeners.click[0]();
+  await tick();
+  assert.equal(b.disabled, false);
+  assert.equal(b.parentNode.children[2].textContent, 'did not open: not available in this build');
+});

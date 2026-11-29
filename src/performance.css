@@ -136,6 +136,9 @@ button:disabled{opacity:.5;cursor:default}
 button[aria-busy="true"]::before{content:"";display:inline-block;width:var(--sp-3);height:var(--sp-3);margin-right:var(--sp-2);
   vertical-align:-2px;border-radius:50%;border:2px solid var(--muted);border-top-color:transparent}
 button[aria-pressed="true"]{background:var(--surface-2);border-color:var(--line-strong)}
+/* "Open in Control Panel": an action that reads as a link (opens the Control Panel window) */
+button.link{background:none;border-color:transparent;color:var(--accent);text-decoration:underline;padding:var(--sp-1)}
+.cp-hint{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1)}
 .filters{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
 .filters button{border-color:var(--line);color:var(--muted)}
 .filters button[aria-pressed="true"]{color:var(--text)}

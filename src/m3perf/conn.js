@@ -50,6 +50,7 @@ M3.conn = (function () {
     fix.appendChild(copy);
     sec.appendChild(fix);
     p.appendChild(sec);
+    p.appendChild(M3.cp.hint('Wi-Fi setup'));
     built = true;
     return p;
   }

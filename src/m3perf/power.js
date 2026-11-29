@@ -114,6 +114,9 @@ M3.power = (function () {
     ot.appendChild(el('tbody'));
     s4.appendChild(ot); p.appendChild(s4);
 
+    // what this window does not do about the device itself
+    p.appendChild(M3.cp.hint('Firmware updates and backups'));
+
     // fail-soft note (shown when the engine is absent)
     var note = el('p', 'note'); note.id = 'power-note'; note.hidden = true; p.appendChild(note);
 
