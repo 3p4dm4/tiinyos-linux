@@ -27,6 +27,7 @@ M3.status = (function () {
     return e;
   }
   function st(word, cls) { return el('span', 'st ' + (cls || 'idle'), word); }
+  function glyph(g) { var s = el('span', null, g + ' '); s.setAttribute('aria-hidden', 'true'); return s; }
   function meterBar(p, warn) {
     var m = el('div', 'meter' + (warn === 'bad' ? ' bad' : warn === 'warn' ? ' warn' : ''));
     m.setAttribute('aria-hidden', 'true');
@@ -156,34 +157,43 @@ M3.status = (function () {
       bar.querySelector('i').style.width = Math.max(0, Math.min(100, isNaN(num) ? 0 : num)) + '%';
     }
   }
+  // glyph + word: the ✕ is hidden from screen readers, "no data" is read and seen
+  function noData(id, why) {
+    var dd = document.getElementById(id); dd.textContent = ''; dd.className = 'bad';
+    dd.appendChild(glyph('✕')); dd.appendChild(el('span', null, 'no data' + (why ? ' · ' + short(why) : '')));
+    var bar = document.getElementById('m-' + id);
+    if (bar) { bar.className = 'meter'; bar.querySelector('i').style.width = '0%'; }
+  }
   function renderKpi() {
     var m = last.metrics;
-    if (!m || m.error) {
-      ['k-cpu', 'k-ram', 'k-npuload', 'k-npumem', 'k-disk'].forEach(function (id) {
-        var dd = document.getElementById(id); dd.textContent = '✕'; dd.className = 'bad';
-      });
-      var ns = document.getElementById('k-npustate');
-      ns.className = 'bad'; ns.textContent = (m && m.error) ? '✕ ' + short(m.error) : '—';
-      return;
-    }
+    if (!m) return; // first read not back yet: the cells keep their "—"
+    // m3:sysstatus feeds the five meters, m3:npustatus the NPU state; each
+    // failed read is {error} (data.js pollMetrics)
+    var sysErr = m.error || (m.sys && m.sys.error), npuErr = m.error || (m.npu && m.npu.error);
+    if (sysErr) ['k-cpu', 'k-ram', 'k-npuload', 'k-npumem', 'k-disk'].forEach(function (id) { noData(id); });
+    if (npuErr) noData('k-npustate', npuErr);
+    if (sysErr && npuErr) return;
     var sys = m.sys || {}, npu = m.npu || {}, n0 = (sys.npus && sys.npus[0]) || {};
-    setKpi('k-cpu', h.pct(sys.cpu && sys.cpu.total_percent),
-      sys.cpu ? (sys.cpu.cores || (sys.cpu.per_core_percent || []).length || '?') + ' cores' : '');
-    setKpi('k-ram', h.pct(sys.memory && sys.memory.usage_percent),
-      sys.memory ? h.fmtBytes(sys.memory.used_bytes) + ' / ' + h.fmtBytes(sys.memory.total_bytes) : '');
-    setKpi('k-npuload', h.pct(n0.utilization_percent), 'inference');
-    var mu = n0.memory_used_mb, mt = n0.memory_total_mb;
-    var mp = mt ? (mu / mt) * 100 : 0;
-    var MB = 1048576;
-    setKpi('k-npumem', h.pct(mp),
-      mu ? h.fmtBytes(mu * MB) + ' / ' + h.fmtBytes(mt * MB) + (mt - mu > 0 ? ' · ' + h.fmtBytes((mt - mu) * MB) + ' free' : '') : '',
-      mp >= 95 ? 'bad' : mp >= 85 ? 'warn' : null);
-    var d = sys.disk || {};
-    if (d.total_bytes) {
-      var dp = (d.used_bytes / d.total_bytes) * 100;
-      setKpi('k-disk', Math.round(dp) + '%',
-        h.fmtBytes(d.used_bytes) + ' / ' + h.fmtBytes(d.total_bytes) + (M3.storeBytes ? ' · models ' + h.fmtBytes(M3.storeBytes) : ''));
-    } else setKpi('k-disk', '—', '');
+    if (!sysErr) {
+      setKpi('k-cpu', h.pct(sys.cpu && sys.cpu.total_percent),
+        sys.cpu ? (sys.cpu.cores || (sys.cpu.per_core_percent || []).length || '?') + ' cores' : '');
+      setKpi('k-ram', h.pct(sys.memory && sys.memory.usage_percent),
+        sys.memory ? h.fmtBytes(sys.memory.used_bytes) + ' / ' + h.fmtBytes(sys.memory.total_bytes) : '');
+      setKpi('k-npuload', h.pct(n0.utilization_percent), 'inference');
+      var mu = n0.memory_used_mb, mt = n0.memory_total_mb;
+      var mp = mt ? (mu / mt) * 100 : 0;
+      var MB = 1048576;
+      setKpi('k-npumem', h.pct(mp),
+        mu ? h.fmtBytes(mu * MB) + ' / ' + h.fmtBytes(mt * MB) + (mt - mu > 0 ? ' · ' + h.fmtBytes((mt - mu) * MB) + ' free' : '') : '',
+        mp >= 95 ? 'bad' : mp >= 85 ? 'warn' : null);
+      var d = sys.disk || {};
+      if (d.total_bytes) {
+        var dp = (d.used_bytes / d.total_bytes) * 100;
+        setKpi('k-disk', Math.round(dp) + '%',
+          h.fmtBytes(d.used_bytes) + ' / ' + h.fmtBytes(d.total_bytes) + (M3.storeBytes ? ' · models ' + h.fmtBytes(M3.storeBytes) : ''));
+      } else setKpi('k-disk', '—', '');
+    }
+    if (npuErr) return;
     var status = (npu.npu && npu.npu.status) || '?';
     var ns = document.getElementById('k-npustate');
     ns.className = '';

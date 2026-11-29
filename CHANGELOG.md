@@ -57,6 +57,9 @@ device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`
 - Device › Usage, Models and Power said "device-care engine not available in this build" for any
   failure. They now give the real reason: engine missing, the device's HTTP status with the
   endpoint (`HTTP 500 on /api/v1/statistics/week_usage`), or no answer from the device.
+- Device › Status KPI row: a failed read left the old numbers in place (the error branch only ran
+  for an error shape nothing produced) and, where it ran, showed a bare "✕". Each failed read now
+  shows "✕ no data" on its own cells (the glyph hidden from screen readers) and empties its meters.
 
 ### Removed
 - Device window controls that could never appear or did nothing: Skip and "Load anyway" in
