@@ -233,6 +233,29 @@ fn handle_connection(stream: TcpStream, cfg: &Config, device: &Device, registry:
     }
 }
 
+/// Proxied connections in flight, capped at `proxy::MAX_PROXIED`.
+static PROXIED: AtomicUsize = AtomicUsize::new(0);
+
+/// One of the `proxy::MAX_PROXIED` proxy slots, given back on drop.
+struct ProxySlot;
+
+impl ProxySlot {
+    fn take() -> Option<ProxySlot> {
+        let prev = PROXIED.fetch_add(1, Ordering::SeqCst);
+        if prev >= proxy::MAX_PROXIED {
+            PROXIED.fetch_sub(1, Ordering::SeqCst);
+            return None;
+        }
+        Some(ProxySlot)
+    }
+}
+
+impl Drop for ProxySlot {
+    fn drop(&mut self) {
+        PROXIED.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
 fn serve_proxy(
     mut conn: Conn,
     req: &Request,
@@ -255,6 +278,14 @@ fn serve_proxy(
         let _ = conn.write_all(&proxy::preflight_response(req));
         return;
     }
+    let Some(_slot) = ProxySlot::take() else {
+        return reply(
+            &mut conn,
+            503,
+            "Service Unavailable",
+            "too many proxied requests",
+        );
+    };
     let st = device.state();
     if !st.reachable {
         return reply(&mut conn, 502, "Bad Gateway", "device unreachable");
@@ -267,12 +298,20 @@ fn serve_proxy(
             }
         }
     }
+    let websocket = proxy::is_upgrade(req);
     let head = proxy::upstream_head(req, &t);
     let early = conn.peek().to_vec();
     let stream = conn.into_stream();
     let err_out = stream.try_clone().ok();
     let ip = device.config().device_ip.clone();
-    if let Err(e) = proxy::forward(stream, &head, &early, &ip, proxy::DEVICE_HTTP_PORT) {
+    if let Err(e) = proxy::forward(
+        stream,
+        &head,
+        &early,
+        &ip,
+        proxy::DEVICE_HTTP_PORT,
+        websocket,
+    ) {
         // forward fails only before the device answered: the client has
         // received nothing yet, so a clean 502 is still possible
         log::global().log(&format!("  -> proxy {} failed: {}", t.service, e));
@@ -462,6 +501,17 @@ fn reason(code: u16) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn proxied_requests_are_capped_and_slots_come_back() {
+        let slots: Vec<_> = (0..proxy::MAX_PROXIED)
+            .map(|_| ProxySlot::take().expect("slot"))
+            .collect();
+        assert!(ProxySlot::take().is_none());
+        drop(slots);
+        assert!(ProxySlot::take().is_some());
+        assert_eq!(PROXIED.load(Ordering::SeqCst), 0);
+    }
 
     fn post(path: &str, body: &str) -> Request {
         Request {

@@ -34,6 +34,10 @@ device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`
   the matching patches; the desktop icon comes from the bundle in use.
 - The PC service reports a USB device as local (`local: true`): 1.1.0 refuses a device whose
   local and USB flags disagree ("Unable to reach Tiiny PC Service").
+- Device proxy limits: at most 64 proxied requests at once (503 beyond), so they can never
+  take every connection from the app; path segments are checked after percent-decoding
+  (`..%2f`, `%252e%252e`, `%5c`, `%00` are refused); websockets are closed after one hour of
+  silence instead of ten minutes.
 
 ### Fixed
 - Device › Status on device OS 0.1.58, which dropped `GET /api/v1/sys/status`: CPU, RAM, NPU
