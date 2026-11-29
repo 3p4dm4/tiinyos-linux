@@ -107,5 +107,45 @@ class TestPatchSkipTaskbar(PatchToolCase):
         self.assertNotIn("M3-SKIPTB", open(path).read())
 
 
+
+# TiinyOS 1.1.0 (dist/main/index.js): one tool, five sites. The fixture holds
+# each anchor in the 1.1.0 text (tabs and newlines included) the right number
+# of times; the log-files load appears three times in the real bundle.
+V11_LOG = '(0, node_path.join)(__dirname, "local-log-files.node")'
+V11_ANCHORS = (
+    "\t\ttray.setToolTip(applicationName);\n"
+    + "\t\tif (platform === \"darwin\") {\n\t\t\treplacement.on(\"menu-will-show\", onTrayPopupShow);"
+    + "\twindow.once(\"ready-to-show\", onReady);\n\twindow.loadURL(options.floatingEntry);"
+    + "\tcaptureReadiness(window);\n"
+    + (V11_LOG + ";\n") * 3
+)
+
+
+class TestPatchV11(PatchToolCase):
+    tool = "patch_v11.py"
+    anchor = V11_ANCHORS
+
+    def test_sites_wired(self):
+        path = self._fixture("x=1;" + self.anchor + "y=2;")
+        r = run_tool(self.tool, path)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        s = open(path).read()
+        self.assertTrue(s.startswith("/*M3-V11*/globalThis.__m3SkipTb="))
+        self.assertIn('require("./m3_tray").extend(replacement)', s)
+        self.assertIn('require("./m3_activity").start(globalThis.__m3Tray)', s)
+        self.assertIn("globalThis.__m3Ball = window;", s)
+        self.assertEqual(s.count('process.platform === "linux" ? "m3_logfiles.js" : "local-log-files.node"'), 3)
+        self.assertNotIn(V11_LOG, s)
+        # the tray items go in before the menu reaches the tray
+        self.assertLess(s.index("m3_tray"), s.index('if (platform === "darwin")'))
+
+    def test_wrong_log_count_is_drift(self):
+        path = self._fixture(V11_ANCHORS.replace(V11_LOG + ";\n", "", 1))
+        r = run_tool(self.tool, path)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("drift", r.stdout + r.stderr)
+        self.assertNotIn("M3-V11", open(path).read())
+
+
 if __name__ == "__main__":
     unittest.main()

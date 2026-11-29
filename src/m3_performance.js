@@ -55,7 +55,7 @@ function wire() {
       supports_chat: !!x.supports_chat, supports_vision: !!x.supports_vision,
     }));
   });
-  ipcMain.handle('m3:sysstatus', () => jget(`${P8800}/api/v1/sys/status`));
+  ipcMain.handle('m3:sysstatus', () => require('./m3_device').sysStatus());
   ipcMain.handle('m3:npustatus', () => jget(`${P8800}/api/v1/npu/status`));
   ipcMain.handle('m3:store', async () => {
     const m = await jget(`${BASE}/api/v1/models/`);

@@ -19,6 +19,7 @@ pub mod device;
 pub mod http;
 pub mod json;
 pub mod log;
+pub mod proxy;
 pub mod server;
 pub mod sha1;
 pub mod ws;

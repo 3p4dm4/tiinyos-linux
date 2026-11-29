@@ -85,6 +85,37 @@ impl Device {
 
     pub fn set_selected(&self, on: bool) {
         self.selected.store(on, Ordering::SeqCst);
+        self.remember(on);
+    }
+
+    /// Persist the selection (device id) or forget it; best effort.
+    fn remember(&self, on: bool) {
+        if self.cfg.selection_path.is_empty() {
+            return;
+        }
+        let path = std::path::Path::new(&self.cfg.selection_path);
+        if on {
+            let id = self.state.read().unwrap().identity.device_id.clone();
+            if id.is_empty() {
+                return;
+            }
+            let tmp = path.with_extension("tmp");
+            if std::fs::write(&tmp, id.as_bytes()).is_ok() {
+                let _ = std::fs::rename(&tmp, path);
+            }
+        } else {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+
+    /// The device id remembered by a previous run, if any.
+    fn remembered(&self) -> Option<String> {
+        if self.cfg.selection_path.is_empty() {
+            return None;
+        }
+        let id = std::fs::read_to_string(&self.cfg.selection_path).ok()?;
+        let id = id.trim().to_string();
+        (!id.is_empty() && id.len() <= 256).then_some(id)
     }
 
     /// The URL probed for reachability (also reported in the snapshot).
@@ -103,10 +134,18 @@ impl Device {
         match fetch_device_json(&self.cfg.device_ip, self.cfg.device_port, timeout) {
             Ok(doc) => {
                 let identity = identity_from(&doc, &self.cfg);
-                let mut st = self.state.write().unwrap();
-                st.reachable = true;
-                if identity != st.identity {
-                    st.identity = identity;
+                let restore = !self.selected.load(Ordering::SeqCst)
+                    && self.remembered().as_deref() == Some(identity.device_id.as_str());
+                {
+                    let mut st = self.state.write().unwrap();
+                    st.reachable = true;
+                    if identity != st.identity {
+                        st.identity = identity;
+                    }
+                }
+                if restore {
+                    // the same device the app selected before a restart
+                    self.selected.store(true, Ordering::SeqCst);
                 }
                 true
             }
@@ -149,7 +188,10 @@ impl Device {
             ("device_name", json::s(st.identity.device_name.clone())),
             ("serial_number", json::s(st.identity.serial_number.clone())),
             ("device_ip", json::s(ip)),
-            ("local", json::b(false)),
+            // USB cable = "local" path. TiinyOS 1.1.0 drops a device whose `local`
+            // and `usb` disagree (conflictingPath) and then reports the PC service
+            // as unreachable; 1.0.3 treats either flag as cable (isCableDevice).
+            ("local", json::b(true)),
             ("usb", json::b(true)),
             ("reachable", json::b(st.reachable)),
             ("connection_type", json::s("usb")),
@@ -220,17 +262,69 @@ impl Device {
         ]))
     }
 
-    /// `POST /select_device` reply. Byte-for-byte the Python shape: `ok` is
-    /// always true and `selected_device` always carries the presented id —
-    /// the accept/reject result is visible in the *next* snapshot, not here.
-    pub fn select_payload(&self) -> String {
+    /// `POST /select_device` reply. The Python shape (`ok` always true,
+    /// `selected_device` = presented id, result visible in the next snapshot)
+    /// for 1.0.3, plus the official SelectDeviceResp fields TiinyOS 1.1.0
+    /// requires (`status` "ok" = business success, `error_code`, `local`,
+    /// `auto_selected`, `msg`). `ok_result` is false only when a device_id was
+    /// given and is not ours.
+    pub fn select_payload(&self, ok_result: bool) -> String {
         let st = self.state();
         let presented = st.identity.device_id.clone();
         json::to_json(&json::obj(vec![
             ("ok", json::b(true)),
+            ("status", json::s(if ok_result { "ok" } else { "error" })),
+            ("error_code", json::i(if ok_result { 0 } else { 1 })),
+            (
+                "msg",
+                json::s(if ok_result { "" } else { "unknown device" }),
+            ),
+            ("selected_device_id", json::s(presented.clone())),
+            ("device_ip", json::s(self.cfg.device_ip.as_str())),
+            ("device_name", json::s(st.identity.device_name.clone())),
+            ("local", json::b(true)),
             ("selected_device", json::s(presented)),
             ("auto_selected", json::b(false)),
             ("devices", json::arr(vec![self.snapshot_with(&st)])),
+        ]))
+    }
+
+    /// Official SelectedDevice: the USB device, reachable or not.
+    fn selected_value(&self, st: &DeviceState) -> Value {
+        json::obj(vec![
+            ("device_id", json::s(st.identity.device_id.clone())),
+            ("device_ip", json::s(self.cfg.device_ip.as_str())),
+            ("device_name", json::s(st.identity.device_name.clone())),
+            ("local", json::b(true)),
+            ("reachable", json::b(st.reachable)),
+        ])
+    }
+
+    /// `GET /devices_list` (official DevicesListResp, TiinyOS 1.1.0): the
+    /// list plus `selected_device` and `effective_device` (the device in use).
+    /// 1.1.0 checks after selecting that `effective_device` names the device,
+    /// on the same path, and is reachable.
+    pub fn devices_list_payload(&self) -> String {
+        let st = self.state();
+        let list: Vec<Value> = if st.reachable {
+            vec![self.snapshot_with(&st)]
+        } else {
+            Vec::new()
+        };
+        let chosen = if st.selected {
+            self.selected_value(&st)
+        } else {
+            json::n()
+        };
+        json::to_json(&json::obj(vec![
+            ("status", json::s("ok")),
+            ("error_code", json::i(0)),
+            ("msg", json::s("")),
+            ("device_count", json::i(list.len() as i64)),
+            ("devices", json::arr(list.clone())),
+            ("local_devices", json::arr(list)),
+            ("selected_device", chosen.clone()),
+            ("effective_device", chosen),
         ]))
     }
 
@@ -247,6 +341,43 @@ impl Device {
             ("platform", json::s("linux")),
             ("version", json::s(SHIM_VERSION)),
             ("device_count", json::i(self.device_list().len() as i64)),
+            // TiinyOS 1.1.0 refuses a PC service without these (LoginError
+            // "pc-service-update"); both are served by `proxy`
+            (
+                "api_capabilities",
+                json::arr(
+                    crate::proxy::CAPABILITIES
+                        .iter()
+                        .map(|c| json::s(*c))
+                        .collect(),
+                ),
+            ),
+        ]))
+    }
+
+    /// `GET /version` (TiinyOS 1.1.0 asks it before selecting a device).
+    pub fn version_payload(&self) -> String {
+        json::to_json(&json::obj(vec![
+            ("ok", json::b(true)),
+            ("status", json::s("ok")),
+            ("version", json::s(SHIM_VERSION)),
+            ("build_time", json::s("")),
+            ("git_commit", json::s("")),
+            ("go_version", json::s("")),
+            (
+                "implementation",
+                json::s(concat!("pcsvr-rs ", env!("CARGO_PKG_VERSION"))),
+            ),
+            ("platform", json::s("linux")),
+            (
+                "api_capabilities",
+                json::arr(
+                    crate::proxy::CAPABILITIES
+                        .iter()
+                        .map(|c| json::s(*c))
+                        .collect(),
+                ),
+            ),
         ]))
     }
 }
@@ -549,9 +680,100 @@ mod tests {
         } else {
             panic!("snapshot not an object");
         }
+        // a USB device is a "local" (cable) path: TiinyOS 1.1.0 rejects the whole
+        // discovery message when `local` and `usb` disagree
+        assert_eq!(snap.get("local"), Some(&Value::Bool(true)));
+        assert_eq!(snap.get("local"), snap.get("usb"));
         let payload = dev.connection_payload();
         assert!(payload.starts_with("{\"event\": \"connection\", \"data\": {\"devices\": [{"));
         assert!(payload.contains("\"selected_device\": null"));
+    }
+
+    /// The checks TiinyOS 1.1.0 runs (index.js select / verifyEffectiveDevice /
+    /// businessSuccess / parseSelected): official DevicesListResp keys, no
+    /// effective device before selecting, then the selected device on the
+    /// cable path and reachable; select replies status "ok", release too.
+    #[test]
+    fn devices_list_and_select_meet_tiinyos_1_1() {
+        let doc = r#"{"device_id":"TESTUUID00000000000000000000000f","name":"Test Pocket","device_ip":"10.0.0.9","serial_number":"TESTSN000000000001"}"#.to_string();
+        let (port, _h) = fake_device(doc, "200 OK".to_string());
+        let dev = Device::new(cfg_with("127.0.0.1", port));
+        assert!(dev.probe());
+        let parse = |s: String| json::parse(&s).unwrap();
+
+        let before = parse(dev.devices_list_payload());
+        for k in [
+            "effective_device",
+            "status",
+            "error_code",
+            "device_count",
+            "selected_device",
+            "local_devices",
+            "devices",
+            "msg",
+        ] {
+            assert!(before.get(k).is_some(), "missing {k}");
+        }
+        assert_eq!(before.get_str("status"), Some("ok"));
+        assert_eq!(before.get("effective_device"), Some(&Value::Null));
+
+        dev.set_selected(true);
+        let sel = parse(dev.select_payload(true));
+        assert_eq!(sel.get_str("status"), Some("ok"));
+        assert_eq!(sel.get("error_code"), Some(&json::i(0)));
+        assert!(sel.get("device_id").is_none()); // checkTarget: absent is fine
+        let after = parse(dev.devices_list_payload());
+        let eff = after.get("effective_device").unwrap();
+        assert_eq!(eff.get_str("device_id"), Some("TESTSN000000000001"));
+        assert_eq!(eff.get("local"), Some(&Value::Bool(true)));
+        assert_eq!(eff.get("reachable"), Some(&Value::Bool(true)));
+
+        let rejected = parse(dev.select_payload(false));
+        assert_eq!(rejected.get_str("status"), Some("error"));
+        assert_eq!(rejected.get("ok"), Some(&Value::Bool(true))); // 1.0.3 shape kept
+    }
+
+    /// The selection survives a service restart, only for the same device,
+    /// and a release forgets it.
+    #[test]
+    fn selection_survives_restart() {
+        let dir = std::env::temp_dir().join(format!("pcsvr-sel-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("pcsvr-rs.selected");
+        let _ = std::fs::remove_file(&file);
+        let doc = r#"{"device_id":"U","name":"P","serial_number":"SN-A"}"#.to_string();
+        let (port, _h) = fake_device(doc.clone(), "200 OK".to_string());
+        let mut cfg = cfg_with("127.0.0.1", port);
+        cfg.selection_path = file.to_string_lossy().into_owned();
+
+        let first = Device::new(cfg.clone());
+        assert!(first.probe());
+        first.set_selected(true);
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "SN-A");
+
+        let (port2, _h2) = fake_device(doc, "200 OK".to_string());
+        let mut cfg2 = cfg.clone();
+        cfg2.device_port = port2;
+        let second = Device::new(cfg2.clone()); // "restart"
+        assert!(!second.is_selected());
+        assert!(second.probe());
+        assert!(second.is_selected());
+
+        second.set_selected(false); // release
+        assert!(!file.exists());
+
+        // a different device is never auto-selected
+        std::fs::write(&file, "SN-OTHER").unwrap();
+        let (port3, _h3) = fake_device(
+            r#"{"device_id":"U","serial_number":"SN-A"}"#.to_string(),
+            "200 OK".to_string(),
+        );
+        let mut cfg3 = cfg2.clone();
+        cfg3.device_port = port3;
+        let third = Device::new(cfg3);
+        assert!(third.probe());
+        assert!(!third.is_selected());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
