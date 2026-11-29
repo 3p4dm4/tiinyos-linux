@@ -50,6 +50,47 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 /// Idle limit on either direction. Long enough for a model to think before
 /// the first streamed token; a stuck peer still releases the threads.
 const IDLE_TIMEOUT: Duration = Duration::from_secs(600);
+/// Idle limit for a spliced websocket: quiet sessions are normal there, so it
+/// matches the app's own websocket lifetime cap (`server.rs`).
+const WS_IDLE_TIMEOUT: Duration = Duration::from_secs(3600);
+/// Proxied connections at the same time. Below `max_connections`, so slow or
+/// stuck proxied requests cannot take every slot from the app's own requests.
+pub const MAX_PROXIED: usize = 64;
+
+/// Percent-decode until stable (a few rounds: `%252e` -> `%2e` -> `.`).
+/// Invalid escapes stay as they are.
+fn decode_fully(seg: &str) -> String {
+    let mut cur = seg.to_string();
+    for _ in 0..4 {
+        let b = cur.as_bytes();
+        let mut out = Vec::with_capacity(b.len());
+        let mut i = 0;
+        while i < b.len() {
+            if b[i] == b'%' && i + 2 < b.len() {
+                let hex = std::str::from_utf8(&b[i + 1..i + 3]).ok();
+                if let Some(v) = hex.and_then(|h| u8::from_str_radix(h, 16).ok()) {
+                    out.push(v);
+                    i += 3;
+                    continue;
+                }
+            }
+            out.push(b[i]);
+            i += 1;
+        }
+        let next = String::from_utf8_lossy(&out).into_owned();
+        if next == cur {
+            break;
+        }
+        cur = next;
+    }
+    cur
+}
+
+/// A path segment that would leave its directory once the device decodes it.
+fn unsafe_segment(seg: &str) -> bool {
+    let d = decode_fully(seg);
+    d == "." || d == ".." || d.contains('/') || d.contains('\\') || d.contains('\0')
+}
 
 /// A request the proxy will forward.
 #[derive(Debug, PartialEq, Eq)]
@@ -79,14 +120,7 @@ pub fn target(path: &str, query: &str) -> Option<Result<Target, &'static str>> {
     let Some(&(service, host)) = ROUTES.iter().find(|(s, _)| *s == svc) else {
         return Some(Err("unknown service"));
     };
-    let bad = tail.contains("//")
-        || tail.contains('\\')
-        || tail.split('/').any(|seg| {
-            seg == "."
-                || seg == ".."
-                || seg.eq_ignore_ascii_case("%2e")
-                || seg.eq_ignore_ascii_case("%2e%2e")
-        });
+    let bad = tail.contains("//") || tail.contains('\\') || tail.split('/').any(unsafe_segment);
     if bad {
         return Some(Err("invalid path"));
     }
@@ -103,7 +137,7 @@ pub fn target(path: &str, query: &str) -> Option<Result<Target, &'static str>> {
     }))
 }
 
-fn is_upgrade(req: &Request) -> bool {
+pub fn is_upgrade(req: &Request) -> bool {
     req.header("upgrade").is_some()
         && req
             .header("connection")
@@ -208,12 +242,18 @@ pub fn forward(
     early: &[u8],
     device_ip: &str,
     port: u16,
+    websocket: bool,
 ) -> std::io::Result<()> {
+    let idle = if websocket {
+        WS_IDLE_TIMEOUT
+    } else {
+        IDLE_TIMEOUT
+    };
     let upstream = connect(device_ip, port)?;
-    upstream.set_read_timeout(Some(IDLE_TIMEOUT))?;
-    upstream.set_write_timeout(Some(IDLE_TIMEOUT))?;
-    client.set_read_timeout(Some(IDLE_TIMEOUT))?;
-    client.set_write_timeout(Some(IDLE_TIMEOUT))?;
+    upstream.set_read_timeout(Some(idle))?;
+    upstream.set_write_timeout(Some(idle))?;
+    client.set_read_timeout(Some(idle))?;
+    client.set_write_timeout(Some(idle))?;
     {
         let mut u = &upstream;
         u.write_all(head)?;
@@ -281,6 +321,24 @@ mod tests {
             target("/services/api/%2E%2E/x", ""),
             Some(Err("invalid path"))
         );
+    }
+
+    #[test]
+    fn encoded_traversal_refused_after_decoding() {
+        // found by the local-model review: each segment is checked decoded
+        for p in [
+            "/services/api/..%2f..%2fetc%2fpasswd",
+            "/services/api/%252e%252e/x",
+            "/services/api/a%5c..%5cb",
+            "/services/api/%2e%2E/x",
+            "/services/api/x%00y",
+        ] {
+            assert_eq!(target(p, ""), Some(Err("invalid path")), "{p}");
+        }
+        // ordinary escapes and dots inside a name still pass
+        let t = target("/services/api/api/v1/models/a%20b/v1.2..3", "").unwrap();
+        assert_eq!(t.unwrap().path, "/api/v1/models/a%20b/v1.2..3");
+        assert!(target("/services/api/x%zz", "").unwrap().is_ok());
     }
 
     #[test]
@@ -385,6 +443,7 @@ mod tests {
             &raw[end..],
             "127.0.0.1",
             dev_port,
+            false,
         )
         .unwrap();
 
@@ -405,6 +464,6 @@ mod tests {
         let fp = front.local_addr().unwrap().port();
         let _c = TcpStream::connect(("127.0.0.1", fp)).unwrap();
         let (s, _) = front.accept().unwrap();
-        assert!(forward(s, b"GET / HTTP/1.1\r\n\r\n", b"", "127.0.0.1", port).is_err());
+        assert!(forward(s, b"GET / HTTP/1.1\r\n\r\n", b"", "127.0.0.1", port, false).is_err());
     }
 }

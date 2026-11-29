@@ -14,7 +14,13 @@
  * "dev:ino:size:mtimeNs:ctimeNs". A write is refused when the file on disk no
  * longer matches the identity the caller last saw. State writes go through a
  * temporary file, fsync and rename. Linux only (directory fds resolve through
- * /proc/self/fd). */
+ * /proc/self/fd).
+ *
+ * Known limit: the native module works on the directory fd itself (openat);
+ * here the fd becomes a path, then each operation checks and opens by path.
+ * A process of the same user that swaps a file between the check and the open
+ * can get past the identity check. Writes stay capped in size and are checked
+ * again after writing; the files live in the user's own config folder. */
 'use strict';
 const fs = require('fs');
 const path = require('path');
