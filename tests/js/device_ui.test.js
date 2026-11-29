@@ -292,3 +292,8 @@ test('powerView reads the contract CareState (policy.reload, outages, restore ta
   assert.deepEqual(v.restore.models.map((r) => r.state), ['Restored', 'Loading']);
   assert.equal(H.powerView(null, null).available, false);
 });
+
+test('powerView: an outage without model lists shows unknown counts, not zero', () => {
+  const v = H.powerView({ outages: [{ lost: 1000, back: 50000, beforeIds: null, backIds: null, restored: [], notRestored: [] }] }, []);
+  assert.deepEqual([v.outages[0].noAnswerSec, v.outages[0].inMemoryBefore, v.outages[0].backOnItsOwn], [49, null, null]);
+});

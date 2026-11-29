@@ -61,7 +61,8 @@ const S = {
   pending: [],        // last good instances.pending[]
   snapshot: [],       // [{ id, t }] load order, oldest first
   outage: null,       // open outage record (back = 0 until it closes)
-  outages: [],        // closed outages, newest first (in memory, capped)
+  outages: [],        // closed outages of this session, newest first (capped;
+                      // the 30-day history is read from the log: outageHistory)
   tasks: new Map(),   // taskId -> task (CareState.tasks shape)
   taskSeq: 0,
   restore: null,      // active restore task or null
@@ -112,9 +113,9 @@ function touchSnapshot(ids) {
 
 /* ---------- activity log ---------- */
 
-// { t, event, detail, by: "pc"|"device" }; 'device' = this PC did not ask.
-const logEvent = (event, detail = '', by = 'pc') =>
-  S.store && S.owner ? S.store.log(event, detail, by) : null;
+// { t, event, detail, by: "pc"|"device", data? }; 'device' = this PC did not ask.
+const logEvent = (event, detail = '', by = 'pc', data) =>
+  S.store && S.owner ? S.store.log(event, detail, by, data) : null;
 
 // Own actions (this PC asked for the load/unload) are marked with a short
 // window: the device reports asynchronously, so the next poll's diff must
@@ -153,8 +154,11 @@ function closeOutage(now, ids) {
   o.back = now;
   o.backIds = [...ids];
   const gap = Math.round((now - o.lost) / 1000);
+  // data makes the record survive a restart: the Power tab's 30-day history
+  // is read back from the log (store.readOutages), not from this process.
   logEvent('outage',
-    `no answer for ${gap} s · link back · ${ids.length} model(s) in memory`, 'device');
+    `no answer for ${gap} s · link back · ${ids.length} model(s) in memory`, 'device',
+    { lost: o.lost, back: o.back, beforeIds: o.beforeIds, backIds: o.backIds });
   S.outages.unshift(o);
   if (S.outages.length > 20) S.outages.length = 20;
   S.outage = null;
@@ -246,6 +250,11 @@ async function pollOnce() {
 
 /* ---------- restore ---------- */
 
+// Log data that ties a restore step to its outage (by its back time), so the
+// persisted history can show what came back. null for a cold-start restore.
+const ofOutage = (outage, id, reason) =>
+  outage ? { outage: outage.back, id, ...(reason ? { reason: String(reason) } : {}) } : undefined;
+
 // After an outage: load what the policy wants and the device does not have,
 // one at a time, in load order. Never unloads anything: a model that would
 // evict another is reported and skipped.
@@ -296,7 +305,7 @@ async function startRestore(outage) {
     if (plan && !plan.fits) {
       const why = `needs ${Math.round(plan.npuRequired)} NPU, ${Math.round(plan.npuAvailable)} free — would unload ${plan.evicts.map(shortName).join(', ')}`;
       if (outage) outage.notRestored.push({ id, reason: why });
-      logEvent('not-restored', `${shortName(id)} · ${why}`);
+      logEvent('not-restored', `${shortName(id)} · ${why}`, 'pc', ofOutage(outage, id, why));
       task.note = why;
       pushIfChanged();
       continue; // never evict
@@ -307,12 +316,12 @@ async function startRestore(outage) {
         if (p != null) { task.progress = p / 100; pushIfChanged(); }
       }, { timeoutMs: LOAD_TIMEOUT_MS, pollMs: LOAD_POLL_MS });
       if (outage) outage.restored.push(id);
-      logEvent('restored', shortName(id));
+      logEvent('restored', shortName(id), 'pc', ofOutage(outage, id));
       done++;
       task.progress = done / missing.length;
     } catch (e) {
       if (outage) outage.notRestored.push({ id, reason: e.message });
-      logEvent('restore-failed', `${shortName(id)} · ${e.message}`);
+      logEvent('restore-failed', `${shortName(id)} · ${e.message}`, 'pc', ofOutage(outage, id, e.message));
       task.note = e.message;
       if (!task.stopRequested) { task.state = 'failed'; break; }
     } finally {
@@ -657,6 +666,22 @@ function currentTask() {
 
 /* ---------- CareState ---------- */
 
+// Outages of the last 30 days, newest first. The log is the record (it
+// survives restarts; only the engine owner writes it); this session's own
+// records win for the same outage while a restore is still adding to them,
+// and one the store could not write stays visible.
+function outageHistory() {
+  if (!S.store) return S.outages;
+  let saved;
+  try { saved = S.store.readOutages(); } catch { return S.outages; }
+  if (!S.owner) return saved;
+  const mine = new Map(S.outages.map((o) => [o.back, o]));
+  const out = saved.map((o) => mine.get(o.back) || o);
+  const seen = new Set(saved.map((o) => o.back));
+  for (const o of S.outages) if (!seen.has(o.back)) out.push(o);
+  return out.sort((a, b) => b.back - a.back);
+}
+
 function state() {
   const care = S.store ? S.store.care() : { policy: { reload: 'off' }, kept: [] };
   return {
@@ -676,7 +701,7 @@ function state() {
     kept: care.kept,
     acPower: S.acPower,
     device: S.device,
-    outages: S.outages,
+    outages: outageHistory(),
     lastSnapshot: S.store ? S.store.care().lastSnapshot : null,
     engine: { owner: S.owner, holder: S.holder ? { pid: S.holder.pid, tool: S.holder.tool } : null },
   };
