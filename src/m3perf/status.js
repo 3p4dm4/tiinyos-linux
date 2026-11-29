@@ -358,7 +358,7 @@ M3.status = (function () {
       row.appendChild(el('td', 'num', h.fmtTime(r.at)));
       row.appendChild(el('td', 'name', r.model));
       row.appendChild(el('td', null, r.kind || ''));
-      row.appendChild(el('td', 'right num', r.tok_per_s == null ? '—' : h.fmtInt(r.tok_per_s)));
+      row.appendChild(el('td', 'right num', r.ttft_ms == null ? '—' : h.fmtInt(r.ttft_ms)));
       row.appendChild(el('td', 'right num', r.total_ms == null ? '—' : h.fmtInt(r.total_ms)));
       row.appendChild(el('td', 'right num', r.tok_per_s == null ? '—' : h.fmtInt(r.tok_per_s)));
       row.appendChild(el('td', r.ok ? 'note' : 'bad', r.ok ? (r.summary || '') : (r.error || 'failed')));

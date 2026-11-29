@@ -167,12 +167,14 @@ const NETCHECK = {
   ],
 };
 
-function buildWindow() {
+// over: optional { '<channel>': (arg) => Promise } that answers before the defaults
+function buildWindow(over) {
   const doc = buildDocument();
   buildStatic(doc);
   const window = {
     m3: {
-      invoke(ch) {
+      invoke(ch, arg) {
+        if (over && over[ch]) return over[ch](arg);
         if (ch === 'm3:sysstatus') return Promise.resolve(SYS);
         if (ch === 'm3:npustatus') return Promise.resolve(NPU);
         if (ch === 'm3:models') return Promise.resolve(MODELS);
@@ -214,8 +216,8 @@ function tick(n) { let p = Promise.resolve(); for (let i = 0; i < (n || 6); i++)
 
 const ORDER = ['helpers.js', 'tabs.js', 'bench.js', 'status.js', 'models.js', 'chart.js', 'usage.js', 'power.js', 'data.js', 'main.js'];
 
-function bootAll() {
-  const { window, document } = buildWindow();
+function bootAll(over) {
+  const { window, document } = buildWindow(over);
   const sandbox = Object.assign({}, window, { document, console: window.console });
   sandbox.globalThis = sandbox;
   const context = vm.createContext(sandbox);
@@ -291,4 +293,18 @@ test('Connection check: the button fills the table and the /etc/hosts line', asy
   assert.equal(document.getElementById('conn-fix').hidden, false);
   assert.equal(document.getElementById('conn-line').textContent, '10.9.9.2 tts.api.tiiny');
   assert.equal(document.getElementById('conn-run').disabled, false, 'button enabled again');
+});
+
+test('Benchmark runs: the TTFT column shows ttft_ms, Tok/s shows tok_per_s', async function () {
+  const { document, context } = bootAll({
+    'm3:benchmark': () => Promise.resolve({ model: 'tiel-coder-35b', kind: 'chat', ttft_ms: 130, total_ms: 2700, tok_per_s: 95, summary: '256 tok' }),
+  });
+  await tick();
+  await vm.runInContext('M3.bench.run("tiel-coder-35b", "chat")', context);
+  await tick();
+  const row = document.getElementById('benchr').querySelectorAll('tr')[0];
+  const cells = row.children.map(function (c) { return c.textContent; });
+  assert.equal(cells[3], '130', 'TTFT ms: ' + cells.join(' | '));
+  assert.equal(cells[4], '2,700', 'Total ms');
+  assert.equal(cells[5], '95', 'Tok/s');
 });
