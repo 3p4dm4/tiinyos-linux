@@ -71,6 +71,7 @@ const S = {
   ownRecent: new Map(),// model id -> expiry ms: this PC's own load/unload (for log attribution)
   acPower: null,      // null = unknown (unreachable or read failed)
   device: null,       // { name } from device.json; null until read (the header label)
+  deviceTriedAt: 0,   // ms of the last device.json attempt
   lastPush: 0,
 };
 
@@ -233,8 +234,10 @@ async function pollOnce() {
 
   // The device name for the window header: read once, and again after an
   // outage (a different Pocket may be plugged in). A failed read keeps the
-  // last name; the header then keeps its default label.
-  if (!S.device || closedOutage) {
+  // last name (the header keeps its default label) and is retried at most
+  // once a minute, so a silent port 39218 never slows the 5 s poll down.
+  if ((!S.device && now - S.deviceTriedAt > 60000) || closedOutage) {
+    S.deviceTriedAt = now;
     try { S.device = await deviceInfo(); } catch { /* best effort */ }
   }
 
@@ -754,7 +757,7 @@ function _reset() {
   S.snapshot = []; S.outage = null; S.outages = [];
   S.tasks = new Map(); S.taskSeq = 0; S.restore = null;
   S.restoreQueued = null; S.updateTask = null; S.coldRestore = false;
-  S.ownRecent = new Map(); S.acPower = null; S.device = null; S.lastPush = 0;
+  S.ownRecent = new Map(); S.acPower = null; S.device = null; S.deviceTriedAt = 0; S.lastPush = 0;
   OUTAGE_MS = 15000; STALE_MS = 60000; LOAD_POLL_MS = 1500;
 }
 
