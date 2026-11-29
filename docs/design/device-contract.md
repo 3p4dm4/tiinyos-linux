@@ -51,13 +51,15 @@ Push (main → renderer, `window.m3.on`): `m3:device:changed` with a fresh `Care
   "policy": { "reload": "off|kept|all" },
   "kept": [ "model id" ],
   "acPower": true,
+  "device": { "name": "" },
   "outages": [ { "lost": 0, "back": 0, "beforeIds": [], "backIds": [],
                  "restored": [], "notRestored": [ { "id": "", "reason": "" } ] } ],
   "lastSnapshot": { "t": 0, "ids": [] }
 }
 ```
 
-`acPower` is `null` when unknown (device unreachable or the read failed).
+`acPower` is `null` when unknown (device unreachable or the read failed). `device` is `null` until
+`device.json` (port 39218, no auth) has been read once; `name` is its `device_name`.
 
 ### InstalledModel
 

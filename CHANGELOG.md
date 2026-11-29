@@ -48,6 +48,9 @@ device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`
   (the page's security policy blocks it).
 - Device › Status › Benchmark runs: the "TTFT ms" column showed the tokens per second; it now
   shows the time to the first token (`ttft_ms`, "—" for decision and embedding runs).
+- Device window header: it always said "Tiiny Pocket" (it read fields nobody sent). The engine now
+  reads the device's name from `device.json` (port 39218, no auth key sent) once and after each
+  outage, and `m3:device:state` carries it as `device.name`.
 
 ## [0.4.0] — 2026-11-20
 

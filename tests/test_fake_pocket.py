@@ -93,6 +93,11 @@ class TestAuth(Base):
 
 
 class TestEndpoints(Base):
+    def test_device_json_needs_no_auth(self):
+        code, body = self.get("/device.json", auth=False)
+        self.assertEqual(code, 200)
+        self.assertEqual(body["device_name"], "Fake Pocket")
+
     def test_in_memory_models_shape(self):
         code, body = self.get("/v1/models")
         self.assertEqual(code, 200)

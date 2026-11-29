@@ -15,6 +15,7 @@
  *     would evict something else is reported "not restored · needs …", never
  *     evicted
  *   * ac_power get/set (POST is docs-only: set re-reads the GET after)
+ *   * device name from device.json (discovery, no auth) for the window header
  *   * updates: journal-driven and resumable — unload (if loaded) → DELETE →
  *     download (watched) → reload (if loaded); the journal is written before
  *     each step, on app start and after every outage it resumes from it;
@@ -27,7 +28,7 @@
  * timer only runs inside the app.
  */
 'use strict';
-const { BASE, jget, jpost, jdelete } = require('./m3_device');
+const { BASE, jget, jpost, jdelete, deviceInfo } = require('./m3_device');
 const { mpath, shortName, fitPlan, ensureLoaded, ensureUnloaded, runningIds } = require('./m3_models');
 const { createStore } = require('./m3_care_store');
 const lock = require('./m3_lock');
@@ -69,6 +70,7 @@ const S = {
   coldRestore: false,  // cold-start restore deferred behind an update
   ownRecent: new Map(),// model id -> expiry ms: this PC's own load/unload (for log attribution)
   acPower: null,      // null = unknown (unreachable or read failed)
+  device: null,       // { name } from device.json; null until read (the header label)
   lastPush: 0,
 };
 
@@ -228,6 +230,13 @@ async function pollOnce() {
     const a = await jget(`${BASE}/api/v1/sys/ac_power`, 8000);
     S.acPower = !!a.ac_power;
   } catch { S.acPower = null; } // unknown: the read failed, do not guess
+
+  // The device name for the window header: read once, and again after an
+  // outage (a different Pocket may be plugged in). A failed read keeps the
+  // last name; the header then keeps its default label.
+  if (!S.device || closedOutage) {
+    try { S.device = await deviceInfo(); } catch { /* best effort */ }
+  }
 
   pushIfChanged();
 }
@@ -663,6 +672,7 @@ function state() {
     policy: care.policy,
     kept: care.kept,
     acPower: S.acPower,
+    device: S.device,
     outages: S.outages,
     lastSnapshot: S.store ? S.store.care().lastSnapshot : null,
     engine: { owner: S.owner, holder: S.holder ? { pid: S.holder.pid, tool: S.holder.tool } : null },
@@ -744,7 +754,7 @@ function _reset() {
   S.snapshot = []; S.outage = null; S.outages = [];
   S.tasks = new Map(); S.taskSeq = 0; S.restore = null;
   S.restoreQueued = null; S.updateTask = null; S.coldRestore = false;
-  S.ownRecent = new Map(); S.acPower = null; S.lastPush = 0;
+  S.ownRecent = new Map(); S.acPower = null; S.device = null; S.lastPush = 0;
   OUTAGE_MS = 15000; STALE_MS = 60000; LOAD_POLL_MS = 1500;
 }
 

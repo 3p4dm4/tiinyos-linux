@@ -308,3 +308,22 @@ test('Benchmark runs: the TTFT column shows ttft_ms, Tok/s shows tok_per_s', asy
   assert.equal(cells[4], '2,700', 'Total ms');
   assert.equal(cells[5], '95', 'Tok/s');
 });
+
+// A minimal CareState (docs/design/device-contract.md) for tests that need the engine present.
+function careState(extra) {
+  return Object.assign({ reach: { state: 'reachable', lastRead: Date.now(), since: 0, everyMs: 5000 },
+    running: [], pending: [], tasks: [], policy: { reload: 'off' }, kept: [], acPower: false,
+    device: null, outages: [], lastSnapshot: null }, extra || {});
+}
+
+test('Header: the label shows the device name the engine read (device.json)', async function () {
+  const { document } = bootAll({ 'm3:device:state': () => Promise.resolve(careState({ device: { name: 'My Pocket' } })) });
+  await tick();
+  assert.equal(document.getElementById('dev-ver').textContent, 'My Pocket');
+});
+
+test('Header: without a device name the default label stays', async function () {
+  const { document } = bootAll({ 'm3:device:state': () => Promise.resolve(careState()) });
+  await tick();
+  assert.equal(document.getElementById('dev-ver').textContent, 'Tiiny Pocket');
+});
