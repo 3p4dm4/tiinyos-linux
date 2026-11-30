@@ -147,9 +147,11 @@ Tests that read process-wide counters take a lock so they never overlap.
 
 `install.sh` runs `tools/build_pcsvr.sh` (needs `cargo`) and puts the binary at
 `<clone>/electron/resources/pcsvr/linux/pcsvr`; if no `pcsvr-api.yaml` is there
-it copies the example. The app itself spawns `pcsvr -f <dir>/pcsvr-api.yaml`
-(cwd = that dir, detached) whenever nothing answers on port 60000 — no
-watchdog, no unit file. `install.sh` also disables and removes the old
+it copies the example. TiinyOS 1.0.3 spawns `pcsvr -f <dir>/pcsvr-api.yaml`
+(cwd = that dir, detached) whenever nothing answers on port 60000; TiinyOS 1.1
+never does, so `launch.sh` (the desktop icon) starts it the same way through
+`tools/pcsvr_start.sh`, with `TIINY_DEVICE_IP` from the `/etc/hosts` line of
+the device names — no watchdog, no unit file. `install.sh` also disables and removes the old
 `pcsvr-watchdog` timer, which only existed to restart the leaking Python shim,
 and keeps that shim as `pcsvr.before-install` for `--uninstall`.
 
@@ -158,7 +160,7 @@ Switching a running machine over:
 ```bash
 ./install.sh                                    # build + install, retires the watchdog
 pkill -xf 'python3 ./pcsvr -f pcsvr-api.yaml'   # stop the old shim
-# restart the app: it starts the new pcsvr; check with
+# quit the app and start it from the desktop icon (launch.sh starts the new pcsvr); check with
 curl -s localhost:60000/status
 ```
 
