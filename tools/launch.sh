@@ -122,7 +122,8 @@ elif [[ $(head -c2 "$PCSVR") == '#!' ]]; then warn "Old Python pcsvr in place (i
 else
   log "pcsvr ok ($("$PCSVR" --version 2>/dev/null))"
   # TiinyOS 1.1 never starts it (1.0.3 did): start it here, with the device address
-  if MSG=$("$CLONE/tools/pcsvr_start.sh" "$RES/pcsvr/linux" "$DEV"); then log "$MSG"; else warn "$MSG"; fi
+  if [[ ! -x $CLONE/tools/pcsvr_start.sh ]]; then warn "tools/pcsvr_start.sh missing: re-run ./install.sh (TiinyOS 1.1 will not see the device)."
+  elif MSG=$("$CLONE/tools/pcsvr_start.sh" "$RES/pcsvr/linux" "$DEV"); then log "$MSG"; else warn "$MSG"; fi
 fi
 
 # 6. detached launch + real visibility verification

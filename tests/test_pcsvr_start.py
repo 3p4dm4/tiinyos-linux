@@ -8,7 +8,9 @@ import socket
 import stat
 import subprocess
 import tempfile
+import threading
 import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import unittest
 from pathlib import Path
 
@@ -21,6 +23,7 @@ open("pid.txt", "w").write(str(os.getpid()))
 open("started.txt", "w").write(os.environ.get("TIINY_DEVICE_IP", "") + "|" + " ".join(sys.argv[1:]))
 if os.environ.get("FAKE_SILENT"):
     time.sleep(30); sys.exit(0)
+time.sleep(float(os.environ.get("FAKE_DELAY", "0")))
 s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 s.bind(("127.0.0.1", int(os.environ["PCSVR_PORT"]))); s.listen(4)
 deadline = time.time() + 20
@@ -35,6 +38,23 @@ def free_port():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
+
+
+def serve_version(port, body):
+    """A listener on `port` answering every GET with `body` (stands for a running service)."""
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self):
+            data = body.encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *a):
+            pass
+    srv = HTTPServer(("127.0.0.1", port), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
 
 
 class PcsvrStart(unittest.TestCase):
@@ -53,8 +73,9 @@ class PcsvrStart(unittest.TestCase):
                 os.kill(int(pid.read_text()), 15)
             except (ProcessLookupError, ValueError):
                 pass
-        for s in self.listeners:
-            s.close()
+        for srv in self.listeners:
+            srv.shutdown()
+            srv.server_close()
         self.tmp.cleanup()
 
     def fake(self):
@@ -89,16 +110,29 @@ class PcsvrStart(unittest.TestCase):
 
     def test_leaves_a_running_service_alone(self):
         self.fake()
-        s = socket.socket()
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        s.bind(("127.0.0.1", self.port))
-        s.listen(4)
-        self.listeners.append(s)
+        self.listeners.append(serve_version(self.port, '{"ok": true, "implementation": "pcsvr-rs 1.0.0"}'))
         r = self.run_script("172.23.6.165")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("already running", r.stdout)
         time.sleep(0.3)
         self.assertFalse((self.dir / "started.txt").exists(), "a second service was started")
+
+    def test_another_program_on_the_port_is_reported(self):
+        # the old Python shim, or anything else: not ours, so say so instead of "running"
+        self.fake()
+        self.listeners.append(serve_version(self.port, '{"ok": true, "version": "0.1.36-shim"}'))
+        r = self.run_script("172.23.6.165")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("something else answers", r.stdout)
+        time.sleep(0.3)
+        self.assertFalse((self.dir / "started.txt").exists(), "started a service on a port already taken")
+
+    def test_waits_for_a_slow_start(self):
+        self.fake()
+        env = {**self.env, "FAKE_DELAY": "1.5", "PCSVR_WAIT": "5"}
+        r = self.run_script("172.23.6.165", env=env)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("pcsvr started", r.stdout)
 
     def test_missing_binary_fails(self):
         r = self.run_script("172.23.6.165")
