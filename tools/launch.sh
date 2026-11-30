@@ -119,7 +119,12 @@ command -v wmctrl >/dev/null || warn "wmctrl missing (sudo apt install wmctrl): 
 PCSVR="$RES/pcsvr/linux/pcsvr"
 if [[ ! -x $PCSVR ]]; then warn "Linux PC service missing ($PCSVR): the app will not see the device. Re-run ./install.sh (needs cargo)."
 elif [[ $(head -c2 "$PCSVR") == '#!' ]]; then warn "Old Python pcsvr in place (it leaks threads): re-run ./install.sh to get the Rust one."
-else log "pcsvr ok ($("$PCSVR" --version 2>/dev/null))"; fi
+else
+  log "pcsvr ok ($("$PCSVR" --version 2>/dev/null))"
+  # TiinyOS 1.1 never starts it (1.0.3 did): start it here, with the device address
+  if [[ ! -x $CLONE/tools/pcsvr_start.sh ]]; then warn "tools/pcsvr_start.sh missing: re-run ./install.sh (TiinyOS 1.1 will not see the device)."
+  elif MSG=$("$CLONE/tools/pcsvr_start.sh" "$RES/pcsvr/linux" "$DEV"); then log "$MSG"; else warn "$MSG"; fi
+fi
 
 # 6. detached launch + real visibility verification
 [[ -f "$APPLOG" ]] && mv -f "$APPLOG" "$APPLOG.1"
