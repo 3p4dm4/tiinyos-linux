@@ -48,6 +48,11 @@ device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`
   silence instead of ten minutes.
 
 ### Fixed
+- TiinyOS 1.1.0 never starts the Linux PC service (1.0.3 did), so after a reboot the app could
+  not see the device. `launch.sh` now starts it when nothing answers on port 60000
+  (`tools/pcsvr_start.sh`), with the device address from the `/etc/hosts` line
+  (`TIINY_DEVICE_IP`) instead of the sample address in `pcsvr-api.yaml`.
+- `pcsvr-rs/README.md` named the device-address variable `PCSVR_DEVICE_IP`; it is `TIINY_DEVICE_IP`.
 - Device › Status on device OS 0.1.58, which dropped `GET /api/v1/sys/status`: CPU, RAM, NPU
   and disk now come from the endpoints that replaced it.
 - Power-on-after-a-cut setting on device OS 0.1.58: the address without the trailing slash

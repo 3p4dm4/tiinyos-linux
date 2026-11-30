@@ -47,7 +47,7 @@ if [[ $ACTION == uninstall ]]; then
   # standalone Device entry: added in both the applications dir and the Desktop,
   # so --uninstall removes both (existing entries' behaviour left as before)
   run rm -f "$HOME/Desktop/Tiiny Device.desktop" "$HOME/.local/share/applications/tiiny-device.desktop"
-  run rm -f "$CLONE/launch.sh"
+  run rm -f "$CLONE/launch.sh" "$CLONE/tools/pcsvr_start.sh"
   # the Linux PC service is not part of the pristine bundle: put back what was there before
   PCS="$RES/pcsvr/linux"
   if [[ -f "$PCS/pcsvr.before-install" ]]; then run mv -f "$PCS/pcsvr.before-install" "$PCS/pcsvr"
@@ -190,10 +190,12 @@ EOF
 fi
 
 # 7b. launcher + Linux PC service (pcsvr-rs, built from this repo)
-#     The app spawns <resources>/pcsvr/linux/pcsvr -f pcsvr-api.yaml when nothing
-#     answers on 127.0.0.1:60000; Tiiny ships no Linux build, so we build ours.
+#     TiinyOS 1.0.3 spawns <resources>/pcsvr/linux/pcsvr -f pcsvr-api.yaml when nothing
+#     answers on 127.0.0.1:60000, 1.1 never does: launch.sh starts it (tools/pcsvr_start.sh).
+#     Tiiny ships no Linux build, so we build ours.
 #     Needs cargo (rustup.rs); without it everything else still installs.
 run install -m 0755 "$HERE/tools/launch.sh" "$CLONE/launch.sh"
+run install -D -m 0755 "$HERE/tools/pcsvr_start.sh" "$CLONE/tools/pcsvr_start.sh"
 PCS="$RES/pcsvr/linux"
 PCSVR_NEW=0
 if command -v cargo >/dev/null 2>&1; then
