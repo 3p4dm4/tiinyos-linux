@@ -28,7 +28,7 @@ cd pcsvr-rs && cargo build --release && ./target/release/pcsvr --help
 
 ```bash
 ./pcsvr -f pcsvr-api.yaml            # exactly how TiinyOS starts the shim
-PCSVR_DEVICE_IP=172.20.31.109 ./pcsvr --port 60000
+TIINY_DEVICE_IP=172.20.31.109 ./pcsvr --port 60000
 ```
 
 The device identity is **never hardcoded**: at startup and every
