@@ -13,6 +13,10 @@ Support for **TiinyOS 1.1.0**, the rewritten desktop app Tiiny released on 2026-
 device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`).
 
 ### Added
+- TiinyOS 1.1.1 and 1.1.2: `build_clone.sh --version 1.1.1|1.1.2`, and 1.1.2 is now the default.
+  Both use Electron 45.2.2 and match every anchor of `tools/patch_v11.py`; 1.1.2 was built,
+  installed and run against a Pocket. Its new network check logs
+  `network-risk-observer-unavailable` once on Linux and the app goes on.
 - Device window: "Open in Control Panel" next to what this window does not do — new models
   (store, download, import) in Models, firmware and backups in Power, Wi-Fi in Connection. One new
   IPC channel, `m3:device:openControlPanel`, runs the same `m3_cp.open()` as the tray item.
