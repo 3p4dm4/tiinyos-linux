@@ -841,6 +841,13 @@ function wire(win) {
     await ensureLoaded(id);
     return { ok: true };
   });
+  // What loading a model would do, asked before the Load click goes ahead:
+  // fits as is, or which in-memory models the Pocket would unload.
+  once('m3:device:fit')(async (_e, arg) => {
+    const id = String((arg && arg.id) || '');
+    if (!id) throw new Error('no model id');
+    return fitPlan(id);
+  });
   once('m3:device:unload')(async (_e, arg) => {
     const id = String((arg && arg.id) || '');
     markOwn(id);

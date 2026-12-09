@@ -48,6 +48,7 @@ function makeEl(tag, ns) {
   el.appendChild = function (c) { if (c.parentNode) c.parentNode.removeChild(c); c.parentNode = this; c._detached = false; this.children.push(c); return c; };
   el.removeChild = function (c) { this.children = this.children.filter(x => x !== c); if (c) { c.parentNode = null; c._detached = true; } return c; };
   el.remove = function () { if (this.parentNode) this.parentNode.removeChild(this); };
+  el.replaceChild = function (n, o) { var i = this.children.indexOf(o); if (i < 0) return this.appendChild(n); if (n.parentNode) n.parentNode.removeChild(n); n.parentNode = this; this.children[i] = n; o.parentNode = null; return o; };
   el.addEventListener = function (t, fn) { (el._listeners[t] = el._listeners[t] || []).push(fn); };
   el.match = function (s) { return matchSel(el, s); };
   el.matches = function (s) { return matchSel(el, s); };
@@ -523,43 +524,109 @@ function storeWindow(extra) {
   return Object.assign(w, { sent });
 }
 
-test('Models › Model store: what is not on the Pocket, downloading first, Download and Cancel', async function () {
+test('Models › Store: what is not on the Pocket, downloading first, most downloaded next; headers sort', async function () {
   const { document, sent } = storeWindow();
   await tick(12);
+  const names = () => document.getElementById('store-m').querySelectorAll('tr').map((r) => nameOf(r.querySelector('td.name')));
+  assert.deepEqual(names(), ['Busy', 'Kokoro-82M', 'Qwen3-4B-Instruct-2507'], 'installed hidden; downloading first, then by downloads');
+  assert.equal(document.getElementById('msub-store-n').textContent, '3', 'the Store sub-tab counts what is not on the Pocket');
   const rows = document.getElementById('store-m').querySelectorAll('tr');
-  const names = rows.map((r) => nameOf(r.querySelector('td.name')));
-  assert.deepEqual(names, ['Busy', 'Qwen3-4B-Instruct-2507', 'Kokoro-82M'], 'installed hidden; downloading, then trending, then downloads');
-  assert.equal(document.getElementById('h-store').textContent, 'Model store (3 not on the Pocket)');
-  assert.match(document.getElementById('store-disk').textContent, /free on the Pocket/);
   assert.equal(rows[0].querySelector('.st').textContent, 'Downloading');
   const bar = rows[0].querySelector('.meter');
   assert.equal(bar.getAttribute('role'), 'progressbar');
   assert.equal(bar.getAttribute('aria-valuenow'), '43');
-  assert.equal(rows[0].querySelector('.prog').querySelector('.num').textContent, '43%');
   assert.equal(rows[0].querySelector('button').textContent, 'Cancel');
-  const dl = rows[2].querySelector('button');
+  assert.notEqual(rows[0].querySelector('button').className, 'danger', 'no red button in a list row');
+  const head = document.getElementById('store-t').querySelector('thead');
+  assert.equal(head.querySelector('th[aria-sort]').querySelector('button').textContent, 'Downloads', 'the active sort column is marked');
+  head.querySelector('[data-k="sort:size"]')._listeners.click[0]();
+  assert.deepEqual(names(), ['Busy', 'Qwen3-4B-Instruct-2507', 'Kokoro-82M'], 'Size sorts largest first; the download stays on top');
+  assert.equal(document.getElementById('store-t').querySelector('th[aria-sort]').getAttribute('aria-sort'), 'descending');
+  const dl = document.getElementById('store-m').querySelectorAll('tr')[2].querySelector('button');
   assert.equal(dl.textContent, 'Download');
   dl._listeners.click[0]();
   await tick();
   assert.deepEqual(sent, [['download', 'hexgrad/Kokoro-82M']]);
 });
 
-test('Models › Installed: Delete asks first, and a model in memory has no Delete', async function () {
+function modelsRow(document, n) {
+  return document.getElementById('inst-m').querySelectorAll('tr').filter((r) => r.querySelector('td.name') && nameOf(r.querySelector('td.name')) === n)[0];
+}
+function openMenu(document, n) {
+  modelsRow(document, n).querySelector('button.more')._listeners.click[0]({ stopPropagation() {} });
+  return modelsRow(document, n).querySelector('.menu');
+}
+
+test('Models › On the Pocket: In memory first with Unload; Delete is in the ··· menu and asks first', async function () {
   const { document, sent } = storeWindow();
   await tick(12);
-  const rows = document.getElementById('inst-m').querySelectorAll('tr');
-  const row = (n) => rows.filter((r) => r.querySelector('td.name') && nameOf(r.querySelector('td.name')) === n)[0];
-  assert.equal(row('TIEL Coder 35B').querySelectorAll('button.del').length, 0, 'in memory: no Delete');
-  const del = row('Qwen 3.8 27B MTP').querySelector('button.del');
-  assert.equal(del.textContent, 'Delete');
-  del._listeners.click[0]();
-  const dlg = document.getElementById('store-dialog');
-  assert.equal(dlg.open, true);
+  const groups = document.getElementById('inst-m').querySelectorAll('tr.grp').map((g) => g.querySelector('th').textContent);
+  assert.deepEqual(groups, ['In memory · 1', 'On disk · 1']);
+  assert.equal(modelsRow(document, 'TIEL Coder 35B').querySelector('td.acts button').textContent, 'Unload');
+  const mm = openMenu(document, 'TIEL Coder 35B');
+  const del0 = mm.querySelectorAll('button').filter((b) => b.textContent === 'Delete…')[0];
+  assert.equal(del0.disabled, true, 'a model in memory cannot be deleted');
+  assert.equal(del0.title, 'Unload it first');
+  assert.equal(modelsRow(document, 'Qwen 3.8 27B MTP').querySelector('td.acts button').textContent, 'Load');
+  const m = openMenu(document, 'Qwen 3.8 27B MTP');
+  assert.equal(m.getAttribute('role'), 'menu');
+  const del = m.querySelectorAll('button').filter((b) => b.textContent === 'Delete…')[0];
+  del._listeners.click[0]({ stopPropagation() {} });
+  assert.equal(document.getElementById('store-dialog').open, true);
   assert.equal(document.getElementById('store-dialog-title').textContent, 'Delete Qwen 3.8 27B MTP from the Pocket?');
   assert.deepEqual(sent, [], 'nothing deleted before the confirmation');
   document.getElementById('store-dialog-ok').onclick();
   await tick();
   assert.deepEqual(sent, [['remove', 'qwen3.8-27b-mtp']]);
+});
+
+function loadWindow(fit, load) {
+  const sent = [];
+  const w = storeWindow({
+    'm3:device:fit': (a) => { sent.push(['fit', a.id]); return Promise.resolve(fit); },
+    'm3:device:unload': (a) => { sent.push(['unload', a.id]); return Promise.resolve({ ok: true }); },
+    'm3:device:load': (a) => { sent.push(['load', a.id]); return load ? load() : Promise.resolve({ ok: true }); },
+  });
+  const d = w.document.getElementById('room-dialog');
+  d.showModal = function () { this.open = true; }; d.close = function () { this.open = false; if (this.onclose) this.onclose(); };
+  return Object.assign(w, { calls: sent });
+}
+
+test('Models › Load: a model that fits loads at once, without a dialog', async function () {
+  const { document, calls } = loadWindow({ fits: true, evicts: [], npuRequired: 20, npuAvailable: 60 });
+  await tick(12);
+  modelsRow(document, 'Qwen 3.8 27B MTP').querySelector('td.acts button')._listeners.click[0]();
+  await tick(12);
+  assert.equal(document.getElementById('room-dialog').open, undefined);
+  assert.deepEqual(calls, [['fit', 'qwen3.8-27b-mtp'], ['load', 'qwen3.8-27b-mtp']]);
+});
+
+test('Models › Load: when something must leave memory, the dialog names it; confirm unloads it, then loads', async function () {
+  const { document, calls } = loadWindow({ fits: false, evicts: ['tiel-coder-35b'], npuRequired: 40, npuAvailable: 20 });
+  await tick(12);
+  modelsRow(document, 'Qwen 3.8 27B MTP').querySelector('td.acts button')._listeners.click[0]();
+  await tick(12);
+  assert.equal(document.getElementById('room-dialog').open, true);
+  assert.equal(document.getElementById('room-title').textContent, 'Make room for Qwen 3.8 27B MTP?');
+  const body = document.getElementById('room-body');
+  assert.equal(body.querySelector('td.name').textContent, 'TIEL Coder 35B');
+  assert.equal(document.getElementById('room-ok').className, 'primary', 'reversible: blue, not red');
+  assert.deepEqual(calls, [['fit', 'qwen3.8-27b-mtp']], 'nothing unloaded before the confirmation');
+  document.getElementById('room-ok').onclick();
+  await tick(20);
+  assert.deepEqual(calls, [['fit', 'qwen3.8-27b-mtp'], ['unload', 'tiel-coder-35b'], ['load', 'qwen3.8-27b-mtp']]);
+});
+
+test('Models › Load: a refusal stays on the row with the reason and Try again', async function () {
+  const { document } = loadWindow({ fits: true, evicts: [] },
+    () => Promise.reject(new Error("Error invoking remote method 'm3:device:load': Error: the Pocket could not load qwen3.8-27b-mtp: failed")));
+  await tick(12);
+  modelsRow(document, 'Qwen 3.8 27B MTP').querySelector('td.acts button')._listeners.click[0]();
+  await tick(20);
+  const r = modelsRow(document, 'Qwen 3.8 27B MTP');
+  assert.equal(r.querySelector('.st').textContent, 'Failed');
+  assert.match(r.querySelector('.reason').textContent, /^Could not load: .*could not load/);
+  assert.equal(r.querySelector('td.acts button').textContent, 'Try again');
 });
 
 test('Models › Import: the device reason is shown, with the base model to download first', async function () {

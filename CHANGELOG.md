@@ -10,6 +10,16 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 ## [Unreleased]
 
 ### Added
+- **Device › Models redesigned** (design proposals from Fable, halogen-flashnext and qwen4-35b-a3b,
+  merged into one): an NPU memory and disk bar always in view, with the model under the cursor previewed;
+  three sub-tabs (On the Pocket, Store, Import) with counts; installed models In memory first, with a
+  **Memory** column (what each needs once loaded: the Pocket counts it in percent, shown in GB) and
+  *fits* / *needs room*; sortable columns in both tables (remembered); filter, show and type choices.
+  **Load** and **Unload** on the row (the TiinyOS app was the only way to load before): Load asks the
+  Pocket first (`m3:device:fit`, its `unload_candidate`) and, when something must leave memory, a dialog
+  names it with the memory each frees; progress and failures stay on the row. Update, Benchmark and
+  Delete move to a ··· menu. Verified on a real Pocket: a model loaded in 8 s and unloaded again, the
+  make-room dialog with the Pocket's own answer.
 - Test: the Device › Connection `/etc/hosts` channels refuse anything that is not a plain IPv4 address
   before the script runs, and Remove reaches the real `tools/setup_hosts.sh` (on a temporary file, no sudo).
 - **User guide with screenshots** (`docs/guide/`): one page per screen (Device › Status, Models,

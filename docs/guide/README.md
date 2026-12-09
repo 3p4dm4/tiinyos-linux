@@ -11,7 +11,7 @@ start from **Device › Status**.
 | Page | What it is for |
 |---|---|
 | [Device › Status](device-status.md) | Is the Pocket answering, how busy is it, what is in memory, how fast is a model |
-| [Device › Models](device-models.md) | What is on the device disk; Tiiny's model store; delete; import from Hugging Face |
+| [Device › Models](device-models.md) | Load and unload with the memory each model needs; sort and filter; updates and delete; Tiiny's model store; import from Hugging Face |
 | [Device › Usage](device-usage.md) | Tokens per day, per model and per app |
 | [Device › Power](device-power.md) | What happens after a power cut: power on by itself, which models come back |
 | [Device › Connection](device-connection.md) | The device names in `/etc/hosts`, managed from the app, and a check of every name |
