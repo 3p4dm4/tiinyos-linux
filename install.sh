@@ -79,7 +79,9 @@ say "TiinyOS on Linux $VERSION"
 ASAR_BIN="${ASAR_BIN:-}"
 if [[ -z "$ASAR_BIN" ]]; then
   if [[ -x "$CLONE/tools/node_modules/.bin/asar" ]]; then ASAR_BIN="$CLONE/tools/node_modules/.bin/asar"
-  else need npx; ASAR_BIN="npx --yes @electron/asar"; fi
+  # pinned: @electron/asar 4.x needs Node >= 22.12, Ubuntu 24.04 ships Node 18
+  # (found on a clean machine: SyntaxError on 'with'); 3.4.1 needs Node >= 10.12
+  else need npx; ASAR_BIN="npx --yes @electron/asar@3.4.1"; fi
 fi
 
 # 1. pristine backup (once; every apply starts from it, never chains)

@@ -58,6 +58,10 @@ device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`
   silence instead of ten minutes.
 
 ### Fixed
+- `install.sh` failed on every Ubuntu 24.04 with its own Node (18): `npx @electron/asar` took the
+  latest release, which needs Node 22.12 ("SyntaxError: Unexpected token 'with'"). It is now
+  pinned to `@electron/asar@3.4.1` (Node 10.12+); a 1.1.2 clone packed with it passes the header
+  check and starts with the extras.
 - `setup.sh` on a clean Ubuntu 24.04: with sudo but no terminal, the `/etc/hosts` step reported
   "no sudo/pkexec" and stopped the whole install. `setup_hosts.sh` now tries `sudo -n`, then sudo
   on a terminal, then pkexec on a desktop, and writes with `tee` (owner and mode kept); `setup.sh`
