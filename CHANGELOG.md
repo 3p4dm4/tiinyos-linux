@@ -13,6 +13,7 @@ Support for **TiinyOS 1.1.0**, the rewritten desktop app Tiiny released on 2026-
 device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`).
 
 ### Added
+- `docs/FEATURES.md` (what each feature is for, candidate features) and `docs/DEMO.md` (booth script).
 - `setup.sh`: one command from a fresh clone (`git clone … && ./setup.sh`) — checks the tools,
   builds the clone, writes the device names, fetches the Control Panel, installs. Options
   `--version`, `--dest`, `--ip` (Wi-Fi), `--no-control-panel`.
