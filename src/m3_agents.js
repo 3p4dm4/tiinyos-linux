@@ -165,21 +165,53 @@ function externalAllowed(url) {
 const esc = (s) => String(s).replace(/[&<>"']/g,
   (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/* Local page shown instead of an app that does not answer. Text is escaped:
- * names come from the device. The Retry link points at the app URL, which our
- * will-navigate handler lets through (same origin), so it needs no IPC. */
-function fallbackPage({ name, id, url, state }) {
-  const msg = state === 'unresolved'
-    ? `The name ${id}.agent.tiiny.local is not set on this PC: open Device › Connection and Apply.`
-    : `${name} is not running on the Pocket. Start it from the agent store, then Retry.`;
+/* Local pages shown instead of an app that does not answer. Text is escaped:
+ * names and device messages come from the device. The buttons are plain links
+ * to the app URL, which our will-navigate handler sees (same origin), so no IPC
+ * or preload is needed: the bare URL is Retry, URL + START_HASH asks the
+ * Pocket to start the app (src/m3_webapps.js).
+ *   state 'down'        installed but not running: Start + Retry
+ *   state 'unresolved'  the name is not in /etc/hosts on this PC: Retry
+ *   state 'starting'    the Pocket is starting it (no buttons, auto-continues)
+ *   state 'failed'      the start did not work: the reason + Start + Retry */
+const START_HASH = '#m3-start';
+function fallbackPage({ name, id, url, state, detail }) {
+  const msg = {
+    unresolved: `The name ${id}.agent.tiiny.local is not set on this PC: open Device › Connection and Apply.`,
+    starting: `Starting ${name} on the Pocket… this can take up to a minute and a half.`,
+    failed: `${name} did not start: ${detail || 'no reason given'}`,
+  }[state] || `${name} is installed on the Pocket but not running.`;
+  const btn = (href, text, primary) => '<a href="' + esc(href) + '" style="display:inline-block;'
+    + 'margin-right:.75rem;padding:.5rem 1rem;border-radius:8px;text-decoration:none;'
+    + (primary ? 'background:#2f6feb;color:#fff' : 'border:1px solid #6b7484;color:#e6e6e6') + '">' + esc(text) + '</a>';
+  let buttons = '';
+  if (state === 'down' || state === 'failed') buttons = btn(url + START_HASH, `Start ${name}`, true) + btn(url, 'Retry');
+  else if (state === 'unresolved') buttons = btn(url, 'Retry', true);
   const html = '<!doctype html><html><head><meta charset="utf-8"><title>' + esc(name)
     + '</title></head><body style="font:16px/1.6 system-ui,sans-serif;background:#0f1115;'
     + 'color:#e6e6e6;margin:0;height:100vh;display:flex;align-items:center;justify-content:center">'
-    + '<div style="max-width:34rem;padding:1.5rem"><p style="margin:0 0 1.25rem">' + esc(msg)
-    + '</p><a href="' + esc(url) + '" style="display:inline-block;padding:.5rem 1rem;'
-    + 'border-radius:8px;background:#2f6feb;color:#fff;text-decoration:none">Retry</a>'
-    + '</div></body></html>';
+    + '<div style="max-width:34rem;padding:1.5rem"><p style="margin:0 0 1.25rem" role="status">' + esc(msg)
+    + '</p>' + buttons + '</div></body></html>';
   return 'data:text/html;charset=utf-8,' + encodeURIComponent(html);
+}
+
+/* Ask the Pocket to start the app, show progress in the window, then open it
+ * (or say why not). deps.start(id) injects m3_webapps.start for tests. */
+async function startInWindow(win, { id, name, url }, deps = {}) {
+  const startApp = deps.start || ((x) => require('./m3_webapps').start(x));
+  if (win.isDestroyed()) return 'closed';
+  win.loadURL(fallbackPage({ name, id, url, state: 'starting' }));
+  try {
+    await startApp(id);
+  } catch (e) {
+    if (!win.isDestroyed()) win.loadURL(fallbackPage({ name, id, url, state: 'failed', detail: String(e && e.message || e).slice(0, 300) }));
+    return 'failed';
+  }
+  refresh().catch(() => {}); // the tray shows it running now
+  const state = await (deps.probe || probeApp)(url);
+  if (win.isDestroyed()) return 'closed';
+  win.loadURL(state === 'ok' ? url : fallbackPage({ name, id, url, state }));
+  return state;
 }
 
 /* 'ok' (serves something), 'down' (502/503/504 or no answer) or 'unresolved'
@@ -241,6 +273,11 @@ async function open(id) {
   // Replace that guard on THIS window only.
   win.webContents.removeAllListeners('will-navigate');
   win.webContents.on('will-navigate', (e, target) => {
+    if (target === url + START_HASH) { // Start button of the "not running" page
+      e.preventDefault();
+      startInWindow(win, { id, name, url }).catch((err) => console.error('[M3-agents] start:', err));
+      return;
+    }
     if (isSameOrigin(target, url)) return; // stays inside the app window
     e.preventDefault();
     if (externalAllowed(target)) shell.openExternal(target).catch(() => {});
@@ -262,4 +299,5 @@ module.exports = {
   AGENT_SERVICES, VALID_AGENT_ID, NO_APPS, AGENTS_ITEM_ID,
   list, refresh, start, menuItems, setTrayMenu, rebuildMenu, open,
   urlFor, isSameOrigin, externalAllowed, fallbackPage, probeApp, displayName,
+  startInWindow, START_HASH,
 };
