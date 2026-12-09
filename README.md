@@ -59,6 +59,11 @@ step-by-step script for someone who has never seen the project.
 
 ## Tested
 
+**On a clean machine** (2026-12-09): a fresh Ubuntu 24.04 with only what a desktop
+install has (no git, curl, 7z, Node or Rust), following this README and nothing
+else, reached the Pocket's sign-in screen. Anyone can repeat it with
+`tools/cleanroom/run.sh --ip <pocket>` — see [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md).
+
 The full chain (build → install → launch → uninstall → pristine restored
 and runnable) was verified end to end on SlimbookOS 24.0 with a Tiiny Pocket
 (2026-11-17) — see [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md) for the

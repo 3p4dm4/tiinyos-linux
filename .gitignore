@@ -7,3 +7,6 @@ clone/
 # Rust build artifacts (pcsvr-rs)
 pcsvr-rs/target/
 dist/
+
+# clean-machine test evidence (tools/cleanroom/run.sh --out default)
+cleanroom-out/

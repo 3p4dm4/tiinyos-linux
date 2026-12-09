@@ -45,7 +45,9 @@ jobs:
       - name: shell syntax gate (install/deploy scripts)
         run: |
           # Loop, not glob: `bash -n a.sh b.sh` only checks the first file.
-          for f in setup.sh install.sh update.sh build_clone.sh fetch_control_panel.sh tools/setup_hosts.sh tools/launch.sh tools/build_pcsvr.sh standalone/launch.sh; do bash -n "$f"; done
+          # cleanroom/run.sh is syntax-checked only: the test itself needs a Pocket and a
+          # container engine, so CI never runs it.
+          for f in setup.sh install.sh update.sh build_clone.sh fetch_control_panel.sh tools/setup_hosts.sh tools/launch.sh tools/build_pcsvr.sh standalone/launch.sh tools/cleanroom/run.sh tools/cleanroom/in_container.sh; do bash -n "$f"; done
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: python compile (tools + tests)

@@ -255,6 +255,7 @@ window shows them applied. In short:
   JWT-like tokens, private key blocks, credentials in URLs; findings are
   reported as file:line, the content is never echoed).
 - `main` is protected and this workflow is the required check.
+- Before a release, run `tools/cleanroom/run.sh --ip <pocket>` (see docs/TEST_REPORT.md).
 
 ## 9. Review checklist (maintainers tick, contributors pre-check)
 
