@@ -20,7 +20,7 @@ Use your Tiiny Pocket from Linux — the official TiinyOS app, patched to run on
 
 ```bash
 # 1. Download the official bundle + Electron (one time, ~1 GB).
-#    TiinyOS 1.1.0 by default; --version 1.0.3 for the previous app.
+#    TiinyOS 1.1.2 by default; --version 1.1.1, 1.1.0 or 1.0.3 for an older app.
 ~/.local/tiinyos-clone/build_clone.sh
 
 # 2. Point the device names at your Pocket: copy the /etc/hosts lines from
@@ -51,6 +51,15 @@ logs in and stays connected across restarts of the PC service (checked
 extras (tray items, Floating Ball badge) is installed and running and is
 waiting for the visual check that 1.0.3 had; the end-to-end test above was
 run on 1.0.3.
+
+**TiinyOS 1.1.2** (2026-12-04) and 1.1.1 (2026-11-28) use the same Electron
+(45.2.2) and the same code at every place the feature pack patches. On
+2026-12-09 a 1.1.2 clone was built, the pack installed, and the app started
+against a Tiiny Pocket over USB: signed in, chat history and the device's
+models shown, extras running (activity indicator, device care). 1.1.2 logs one
+harmless warning on Linux, `network-risk-observer-unavailable`: its new
+network check needs a helper Tiiny ships only for Windows and macOS, and the
+app starts without it.
 
 What this port covers: login, chat, model manager, and the extras in the
 table below. Pages of the official app not exercised by this port may still
