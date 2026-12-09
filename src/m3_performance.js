@@ -70,6 +70,14 @@ function wire() {
   ipcMain.handle('m3:benchmark', (_e, model) => runBenchmark(String(model || '')));
   // Connection check: /etc/hosts + one GET per device name (m3_netcheck.js)
   ipcMain.handle('m3:device:netcheck', () => check());
+  // The managed /etc/hosts block (m3_hosts.js → tools/setup_hosts.sh). The IP
+  // is validated again there; only strings pass.
+  const hosts = () => require('./m3_hosts');
+  const ipArg = (ip) => (typeof ip === 'string' && ip ? ip : '');
+  ipcMain.handle('m3:device:hosts:status', (_e, ip) => hosts().status(ipArg(ip)));
+  ipcMain.handle('m3:device:hosts:preview', (_e, ip) => hosts().preview(ipArg(ip)));
+  ipcMain.handle('m3:device:hosts:apply', (_e, ip) => hosts().apply(ipArg(ip)));
+  ipcMain.handle('m3:device:hosts:remove', () => hosts().remove());
   // "Open in Control Panel" links (model store, firmware, backup, Wi-Fi): the
   // same opener as the tray item, required on use (m3_cp.js is installed next
   // to this file; it starts the panel if needed and shows its own error window)

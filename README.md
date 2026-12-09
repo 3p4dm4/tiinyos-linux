@@ -1,5 +1,11 @@
 <div align="center">
 
+<img src="docs/assets/hero.png" alt="Tiiny on Linux: the white Tiiny Pocket with the project's penguin mascot — community port, unofficial" width="640"/>
+
+<sub>The "Tiiny" logo and the Tiiny Pocket image are Tiiny's, from their official app. The penguin,
+"on Linux" and the app icon were made for this project. Independent community port, not affiliated
+with Tiiny — <a href="#credits">credits</a>.</sub>
+
 [![CI](https://img.shields.io/github/actions/workflow/status/3p4dm4/tiinyos-linux/ci.yml?branch=main&label=CI)](https://github.com/3p4dm4/tiinyos-linux/actions)
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Platform](https://img.shields.io/badge/platform-Linux%20x86_64-lightgrey.svg)
@@ -50,7 +56,7 @@ option on your machine:
 # then the /etc/hosts lines from docs/network.md, with your device IP —
 # login fails without them. Device › Connection › Check connection tells you
 # if any name is missing.
-./fetch_control_panel.sh             # optional: the community Control Panel
+./fetch_control_panel.sh             # optional: the community Control Panel by 0xStian (tested version)
 ./install.sh --clone-dir <DEST>
 ```
 
@@ -102,7 +108,7 @@ What each feature is for, and what is verified, is in
 |---|---|
 | **Device window** | Tray › Device, or *Tiiny Device* on its own: live status, models in memory and on the device with safe **updates**, token **usage** per day/model/app, **power** settings, and a connection check for the `/etc/hosts` names |
 | **Device care** | After a power cut the Pocket comes back with nothing in memory: the engine reloads the models you chose, one at a time, never unloading anything to make room; updates resume where they stopped |
-| **Control Panel** | The device's management pages (models, network, power) as a native window — no browser needed |
+| **Control Panel** *(community, not ours)* | [Tiiny Control Panel](https://github.com/0xStian/tiiny-control-panel) by 0xStian (MIT) — models, network, power, chat — opened in its own window from the tray, no browser. This repo only downloads the tested version and opens it; [credits](#credits) |
 | **Floating Ball** | A draggable overlay with device status (RAM / NPU / models in memory); on Linux only the ball itself takes clicks, the transparent area around it lets them through |
 | **Activity indicator** | Shows whether the Pocket is working — downloading, loading a model, generating, idle — on the Floating Ball and in the tray tooltip; [details below](#activity-indicator) |
 | **Agent store** | Browse, install, and update AI agents straight from the Linux app |
@@ -112,7 +118,7 @@ What each feature is for, and what is verified, is in
 <table>
   <tr>
     <td align="center"><img src="docs/assets/performance-window.png" alt="Performance window" width="420"/><br/><sub>Performance window</sub></td>
-    <td align="center"><img src="docs/assets/control-panel.png" alt="Control Panel window, models page" width="420"/><br/><sub>Control Panel window</sub></td>
+    <td align="center"><img src="docs/assets/control-panel.png" alt="Control Panel window, models page" width="420"/><br/><sub>Control Panel window (community project by 0xStian)</sub></td>
   </tr>
 </table>
 
@@ -262,9 +268,25 @@ If you're an agent working in this repo: read the README first, then
 install.sh --uninstall → re-launch pristine`. Don't guess at the vendor bundle;
 verify against the live app with Electron DevTools or the CDP port.
 
+## Credits
+
+- **Tiiny Control Panel** — [github.com/0xStian/tiiny-control-panel](https://github.com/0xStian/tiiny-control-panel),
+  by 0xStian, MIT licence. A separate community project: it is not part of this
+  repository and not maintained here. `fetch_control_panel.sh` downloads the
+  version tested with this repo (`--latest` for their newest), and the tray opens
+  it in a window. Its issues and features belong to its own repository.
+- **TiinyOS** — the official app and device software are Tiiny's; this repo ships
+  only patches and extras (see License).
+- **Artwork** — the pixel "Tiiny" wordmark and the Tiiny Pocket render in
+  `docs/assets/hero.png` and `docs/assets/logo-*.png` are Tiiny's, taken from the
+  official app. The penguin, the "on Linux" lettering and the pixel cat-and-penguin
+  icon (`src/icons/tiinyos-linux.png`; the cat drawn after Tiiny's black-cat mascot)
+  were made for this project on a Tiiny Pocket with Z-Image-Turbo.
+
 ## License
 
-MIT for everything in this repository (see `LICENSE`). The official TiinyOS
+MIT for everything in this repository (see `LICENSE`), except Tiiny's artwork
+listed under [Credits](#credits), which stays Tiiny's. The official TiinyOS
 bundle remains Tiiny's property — this repo only ships the patches.
 
 ---

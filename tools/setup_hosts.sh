@@ -3,7 +3,7 @@
 # inside a marked block of /etc/hosts, so the change is idempotent and removable.
 #
 # Usage:
-#   tools/setup_hosts.sh [--ip ADDR] [--dry-run] [--remove] [--hosts-file PATH]
+#   tools/setup_hosts.sh [--ip ADDR] [--dry-run] [--remove] [--status] [--hosts-file PATH]
 #
 #   --ip ADDR      the Pocket's address. Without it the device is looked for on
 #                  the USB link: every interface holding a /30 is one, and the
@@ -14,6 +14,8 @@
 #                  Tiiny app (or your router) shows for the device.
 #   --dry-run      print a unified diff, change nothing
 #   --remove       drop the managed block, leave the rest of the file alone
+#   --status       print one JSON line (block, addresses, names present, hand-made
+#                  lines) and change nothing; used by Device › Connection
 #   --hosts-file   file to edit (default /etc/hosts; env TIINY_HOSTS_FILE)
 #   agent apps: names listed in ${TIINY_AGENT_HOSTS_FILE:-~/.config/tiinyos-linux/agent-hosts} (written by the Device window › Connection check after sign-in) add a third block line
 #
@@ -39,7 +41,7 @@ declare -A IS_NAME=()
 for n in "${NAMES[@]}"; do IS_NAME["$n"]=1; done
 
 usage() {
-  sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'
 }
 say() { printf '[setup_hosts] %s\n' "$*"; }
 die() { printf '[setup_hosts] %s\n' "$*" >&2; exit 1; }
@@ -48,12 +50,14 @@ die() { printf '[setup_hosts] %s\n' "$*" >&2; exit 1; }
 IP=""
 DRY=0
 REMOVE=0
+STATUS=0
 HOSTS_FILE="${TIINY_HOSTS_FILE:-/etc/hosts}"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --ip)         IP="${2:-}"; shift 2 ;;
     --dry-run)    DRY=1; shift ;;
     --remove)     REMOVE=1; shift ;;
+    --status)     STATUS=1; shift ;;
     --hosts-file) HOSTS_FILE="${2:-}"; shift 2 ;;
     -h|--help)    usage; exit 0 ;;
     *) printf 'unknown argument: %s\n\n' "$1" >&2; usage >&2; exit 1 ;;
@@ -106,6 +110,8 @@ trap 'rm -rf "$WORK"' EXIT
 
 if [[ -n "$IP" ]]; then
   valid_ipv4 "$IP" || die "not an IPv4 address: $IP (expected e.g. --ip 172.23.6.165)"
+elif (( STATUS == 1 )); then
+  IP="$(detect_device_ip)" || IP=""            # status: no device is an answer, not an error
 elif (( REMOVE == 0 )); then
   IP="$(detect_device_ip)" || {
     say "no Tiiny Pocket found on a USB /30 link."
@@ -122,6 +128,7 @@ fi
 declare -a CUR=()
 mapfile -t CUR < "$HOSTS_FILE"
 declare -a BODY=()          # every line outside a managed block
+declare -a INBLOCK=()       # the lines inside it
 INSERT=-1                   # where in BODY the block was (-1 = there was none)
 in_block=0
 for line in "${CUR[@]}"; do
@@ -134,7 +141,7 @@ for line in "${CUR[@]}"; do
     [[ "$line" == "# END tiinyos-linux api names"* ]] && continue   # stray END: dropped
     BODY+=("$line")
   else
-    [[ "$line" == "# END tiinyos-linux api names"* ]] && in_block=0
+    if [[ "$line" == "# END tiinyos-linux api names"* ]]; then in_block=0; else INBLOCK+=("$line"); fi
   fi
 done
 (( in_block == 1 )) && say "warning: BEGIN without END — the rest of the file is treated as our block and rewritten"
@@ -155,6 +162,45 @@ if [[ -f "$AGENT_HOSTS_FILE" ]]; then
   if (( ${#AGENT_NAMES[@]} > 0 )); then
     mapfile -t AGENT_NAMES < <(printf '%s\n' "${AGENT_NAMES[@]}" | sort -u)
   fi
+fi
+
+# ---- --status: one JSON line, nothing written -------------------------------
+if (( STATUS == 1 )); then
+  json_str() { local v="${1//\\/\\\\}"; v="${v//\"/\\\"}"; printf '"%s"' "$v"; }
+  block_ip=""
+  for line in "${INBLOCK[@]}"; do
+    read -r first _ <<< "${line%%#*}"
+    [[ -n "$first" ]] && { block_ip="$first"; break; }
+  done
+  # where each name resolves in this file: the first line naming it wins (glibc)
+  declare -A WHERE=()
+  for line in "${CUR[@]}"; do
+    line="${line%%#*}"
+    read -ra parts <<< "$line"
+    (( ${#parts[@]} > 1 )) || continue
+    for name in "${parts[@]:1}"; do [[ -n "${WHERE[${name,,}]:-}" ]] || WHERE["${name,,}"]="${parts[0]}"; done
+  done
+  target="${IP:-$block_ip}"
+  count_present() { local n c=0; for n in "$@"; do
+      if [[ -n "$target" ]]; then [[ "${WHERE[$n]:-}" == "$target" ]] && c=$((c + 1))
+      else [[ -n "${WHERE[$n]:-}" ]] && c=$((c + 1)); fi
+    done; echo "$c"; }
+  declare -A WATCH=()
+  for n in "${NAMES[@]}" "${AGENT_NAMES[@]}"; do WATCH["$n"]=1; done
+  hand=0
+  for line in "${BODY[@]}"; do
+    line="${line%%#*}"
+    read -ra parts <<< "$line"
+    (( ${#parts[@]} > 1 )) || continue
+    for name in "${parts[@]:1}"; do [[ -n "${WATCH[${name,,}]:-}" ]] && { hand=$((hand + 1)); break; }; done
+  done
+  printf '{"hostsFile":%s,"block":%s,"blockIp":%s,"deviceIp":%s,"names":{"total":%d,"present":%d},"agents":{"total":%d,"present":%d},"handLines":%d}\n' \
+    "$(json_str "$HOSTS_FILE")" "$( (( INSERT >= 0 )) && echo true || echo false )" \
+    "$( [[ -n "$block_ip" ]] && json_str "$block_ip" || echo null )" \
+    "$( [[ -n "$IP" ]] && json_str "$IP" || echo null )" \
+    "${#NAMES[@]}" "$(count_present "${NAMES[@]}")" \
+    "${#AGENT_NAMES[@]}" "$( (( ${#AGENT_NAMES[@]} )) && count_present "${AGENT_NAMES[@]}" || echo 0 )" "$hand"
+  exit 0
 fi
 
 # ---- names pinned by hand, outside the block --------------------------------

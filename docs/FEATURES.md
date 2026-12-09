@@ -19,7 +19,9 @@ script, see [DEMO.md](DEMO.md).
   Electron it was built with, writes the 14 device names into a marked block of
   `/etc/hosts`, fetches the community Control Panel and applies the feature
   pack. `tools/setup_hosts.sh` finds the Pocket on the USB link, or takes
-  `--ip` over Wi-Fi.
+  `--ip` over Wi-Fi. Afterwards the block is managed from the app: **Device ›
+  Connection › Device names in /etc/hosts** shows its state and has Preview,
+  Apply, Change IP and Remove (one password prompt, in the desktop's dialog).
 - **Value:** a new Linux machine goes from nothing to a running app without
   editing system files by hand. Demo moment: one command, then the app opens
   and signs in.
@@ -32,7 +34,11 @@ script, see [DEMO.md](DEMO.md).
   back as it was.
   `setup_hosts.sh` writes only inside its marked block and never touches a line
   outside it; `--remove` takes the block back out (README, docs/network.md).
-- **Where:** `setup.sh`, `tools/setup_hosts.sh`, docs/network.md.
+  The in-app section checked live 2026-12-09 against a copy of `/etc/hosts`:
+  status, Preview and Apply (block with the 14 names and 3 agent apps written,
+  hand-made lines untouched).
+- **Where:** `setup.sh`, `tools/setup_hosts.sh`, `src/m3_hosts.js`, Device ›
+  Connection, docs/network.md.
 
 ### 2. The official TiinyOS app on Linux
 
@@ -127,12 +133,16 @@ script, see [DEMO.md](DEMO.md).
 
 ### 8. Control Panel in its own window
 
-- **Problem:** the device's management pages (models, network, power) normally
-  open in a web browser.
-- **What it does:** opens the community Control Panel (by 0xStian, MIT) in a
-  native window from the tray, with no browser tab.
-- **Value:** the device's own pages inside the app. Demo moment: tray › Control
-  Panel opens a window, no browser.
+- **Not ours:** the [Tiiny Control Panel](https://github.com/0xStian/tiiny-control-panel)
+  is a separate community project by 0xStian (MIT). This repo only downloads the
+  version tested with it (`fetch_control_panel.sh`, pinned; `--latest` for their
+  newest) and opens it; its features and fixes belong to its repository.
+- **Problem:** that panel (chat, models, studio, device settings) normally opens in
+  a web browser.
+- **What it does:** opens it in a native window from the tray, signed in, with no
+  browser tab; the window title says whose it is.
+- **Value:** a rich community tool one click away. Demo moment: tray › Control
+  Panel opens a window, no browser — credit 0xStian when showing it.
 - **Status:** embedded Control Panel from the tray verified (docs/TEST_REPORT.md
   step 7). The panel itself is third-party; this repo only opens it.
 - **Where:** `src/m3_cp.js`, `fetch_control_panel.sh`, tray › Control Panel.
@@ -161,14 +171,24 @@ script, see [DEMO.md](DEMO.md).
   `tools/setup_hosts.sh` adds them to the same `/etc/hosts` block as a third
   line. The device already serves each app by name on port 80, so the name is
   the whole fix; an installed-but-stopped app is reported as "Not running", not
-  a fault.
+  a fault. On top of that, **tray › Agent apps** lists the installed apps with
+  their live status (from the device's services endpoint, refreshed every 60 s)
+  and opens the one you click in its own window — app name in the title, no
+  browser chrome, its own session per app, same-origin links stay in the window
+  and any other http(s) link goes to the default browser. An app that does not
+  answer gets a plain page saying why (not running / name not set) with Retry.
 - **Value:** the agent store's web apps open from the Linux port as from
-  macOS/Windows. Demo moment: open an installed web app in the browser.
+  macOS/Windows — as a browser tab or as a proper desktop window. Demo moment:
+  tray › Agent apps › a running app, a window with no browser around it.
 - **Status:** names and device behaviour observed on a real Pocket 2026-12-09
   (per-name answers on port 80: 502 stopped, 404 unknown); opening an app end to
-  end in the browser: not verified yet.
+  end (browser or window): not verified yet (no app was running). Checked live on
+  2026-12-09 with the real Pocket: the list of 3 installed apps, the tray submenu,
+  one window per app, and the two fallback pages (app stopped; name not set on
+  this PC). Rules covered by `tests/js/agents.test.js`.
 - **Where:** `src/m3_netcheck.js` (`agentNames`), `src/m3perf/conn.js`,
-  `tools/setup_hosts.sh`, docs/agent-store.md.
+  `src/m3_agents.js`, `tools/setup_hosts.sh`, tray › Agent apps,
+  docs/agent-store.md.
 
 ## Ideas for the official app
 
@@ -189,7 +209,7 @@ claims about this repo:
 | Feature | Problem today | Value | Effort | Evidence / status |
 |---|---|---|---|---|
 | Music Studio (open PR #6) | No music feature today. PR #6 is an idea → lyrics/prompt by a chat model → a track by a music model, and it manages which models are loaded. | A creative showcase on the device. | M (finish + test) | Open since 2026-11-18, not merged. |
-| Follow new TiinyOS releases automatically | A new TiinyOS release needs a repo update. `build_clone.sh` knows versions by name; patches fail loudly when the bundle drifts. | Fewer breakages between Tiiny releases. | M | Today a maintainer updates the repo by hand. |
+| Follow new TiinyOS releases automatically | `build_clone.sh --version latest` now takes the newest release and reads its Electron version; what is left is noticing a new release and re-running. Patches fail loudly when the bundle drifts. | Fewer breakages between Tiiny releases. | S | Partly done 2026-12-09 (`--version latest`). |
 | Wayland native | Runs on X11/XWayland only. | Native Wayland session. | L | Value medium. |
 | ARM64 | x86-64 only today. | Runs on ARM Linux machines. | L | Not started. |
 | Images in chat | The app uploads media to Tiiny's cloud and references the URL; it works only where that cloud upload works. Observed 2026-11-15 on 1.0.3: "no image parts after conversion". | Image input in chat on Linux. | M | Status on 1.1.x: not verified. |
