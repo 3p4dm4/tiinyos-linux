@@ -60,6 +60,9 @@ exec $DEST/electron/tiinyos --no-sandbox --ozone-platform=x11 "\$@" $DEST/electr
 EOF
 chmod +x run.sh
 
+# setup.sh does the remaining steps itself
+[[ -n "${TIINY_FROM_SETUP:-}" ]] && { echo "Clone assembled in $DEST."; exit 0; }
+
 cat <<'EOF'
 
 Clone assembled. Two manual steps remain (they need root / per-network knowledge):

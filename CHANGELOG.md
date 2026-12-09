@@ -13,6 +13,12 @@ Support for **TiinyOS 1.1.0**, the rewritten desktop app Tiiny released on 2026-
 device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`).
 
 ### Added
+- `setup.sh`: one command from a fresh clone (`git clone … && ./setup.sh`) — checks the tools,
+  builds the clone, writes the device names, fetches the Control Panel, installs. Options
+  `--version`, `--dest`, `--ip` (Wi-Fi), `--no-control-panel`.
+- `tools/setup_hosts.sh`: the 14 device names in a marked block of `/etc/hosts`, with the Pocket
+  found on the USB link (`--ip` over Wi-Fi); idempotent, `--dry-run`, `--remove`, and it never
+  edits a line outside its block.
 - Device window: "Open in Control Panel" next to what this window does not do — new models
   (store, download, import) in Models, firmware and backups in Power, Wi-Fi in Connection. One new
   IPC channel, `m3:device:openControlPanel`, runs the same `m3_cp.open()` as the tray item.
@@ -48,6 +54,8 @@ device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`
   silence instead of ten minutes.
 
 ### Fixed
+- README told people to run `uninstall.sh`, which does not exist: the command is
+  `./install.sh --uninstall` (plus `tools/setup_hosts.sh --remove` for `/etc/hosts`).
 - TiinyOS 1.1.0 never starts the Linux PC service (1.0.3 did), so after a reboot the app could
   not see the device. `launch.sh` now starts it when nothing answers on port 60000
   (`tools/pcsvr_start.sh`), with the device address from the `/etc/hosts` line
