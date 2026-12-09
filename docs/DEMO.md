@@ -54,6 +54,7 @@ all green. If a name is missing, see "If something goes wrong" below.
       boot and unlock its data before the models come back, so know how long it takes
       on this device and fill the wait with beat 4.
 - [ ] The Floating Ball is visible on screen.
+- [ ] If you will show an agent-store web app: Device › Connection › Check connection, and run `tools/setup_hosts.sh` if it lists missing app names.
 
 ## The 5-minute demo
 

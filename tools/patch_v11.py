@@ -18,6 +18,12 @@ anchors. What each one did, in 1.1.0 (observed 2026-11-27 on the 1.1.0 code):
 * Linux has no native `local-log-files.node` (Windows/macOS only) and 1.1.0
   refuses to start without it: its three loads point to src/m3_logfiles.js on
   Linux (two of them are Tiiny test-fixture paths, patched for consistency).
+* device key for the extras: after sign-in the app hands the device auth key
+  to the PC service (synchronize -> POST /account/update_auth_key, on every
+  reconnect). The same key is kept in memory for src/m3_device.js
+  (globalThis.__m3AuthKey), so the extras work with only the app signed in —
+  without it every device endpoint they use answers 401 unless the `tiiny`
+  CLI is also logged in. Never written to disk or logged.
 
 Idempotent (marker at the top); fails loudly if an anchor is not unique, so a
 future upstream release is reported, never half-patched.
@@ -38,6 +44,14 @@ SKIPTB = ('globalThis.__m3SkipTb=function(w){if(process.platform!=="linux"||!w)r
 LOGFILES_OLD = '(0, node_path.join)(__dirname, "local-log-files.node")'
 LOGFILES_NEW = ('(0, node_path.join)(__dirname, process.platform === "linux" '
                 '? "m3_logfiles.js" : "local-log-files.node")')
+
+SYNC_OLD = ('\t\tasync synchronize(session, signal) {\n\t\t\ttry {\n'
+            '\t\t\t\tconst result = await json("pc", "/account/update_auth_key", signal, {')
+SYNC_NEW = ('\t\tasync synchronize(session, signal) {\n'
+            '\t\t\ttry { if (typeof session?.authKey === "string" && session.authKey) '
+            'globalThis.__m3AuthKey = session.authKey; } catch {}\n'
+            '\t\t\ttry {\n'
+            '\t\t\t\tconst result = await json("pc", "/account/update_auth_key", signal, {')
 
 # (anchor, replacement, expected occurrences)
 SITES = [
@@ -61,6 +75,8 @@ SITES = [
     ('\tcaptureReadiness(window);\n',
      '\tcaptureReadiness(window);\n\tglobalThis.__m3SkipTb?.(window);\n', 1),
     (LOGFILES_OLD, LOGFILES_NEW, 3),
+    # device key handed to the PC service: keep it in memory for the extras
+    (SYNC_OLD, SYNC_NEW, 1),
 ]
 
 
@@ -87,7 +103,7 @@ def main():
         print("patch_v11: already patched")
         return
     open(F, "w").write(out)
-    print(f"patch_v11: applied ({len(SITES)} sites: tray items, activity, ball, panel, log files)")
+    print(f"patch_v11: applied ({len(SITES)} sites: tray items, activity, ball, panel, log files, device key)")
 
 
 if __name__ == "__main__":
