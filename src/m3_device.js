@@ -14,12 +14,20 @@ const P8800 = process.env.TIINY_BASE || 'http://p8800.api.tiiny';
 // (pcsvr-rs/README.md "device.json"); api.tiiny resolves to the device.
 const DISCOVERY = process.env.TIINY_BASE || 'http://api.tiiny:39218';
 
+/* Device auth key: the `tiiny` CLI's config if it is logged in, otherwise the
+ * key the signed-in TiinyOS 1.1 app handed to the PC service (kept in memory
+ * by tools/patch_v11.py as globalThis.__m3AuthKey — never on disk). Without
+ * either, every device endpoint the extras use answers 401: a machine with only
+ * the app (no CLI) used to show the Device window and the indicator as broken. */
 function authKey() {
   try {
     const cfg = JSON.parse(fs.readFileSync(
       path.join(os.homedir(), '.local/tiiny/config.json'), 'utf8'));
-    return (cfg.account && cfg.account.authKey) || '';
-  } catch { return ''; }
+    const k = cfg.account && cfg.account.authKey;
+    if (k) return k;
+  } catch { /* no CLI config: fall through to the app's key */ }
+  const fromApp = globalThis.__m3AuthKey;
+  return typeof fromApp === 'string' ? fromApp : '';
 }
 
 function hdr(k, json) {

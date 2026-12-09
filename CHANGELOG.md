@@ -9,6 +9,20 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 
 ## [Unreleased]
 
+### Added
+- Agent-store web apps open on Linux: the Connection check lists the agent apps installed on the Pocket and writes their names to `~/.config/tiinyos-linux/agent-hosts`, and `tools/setup_hosts.sh` adds them to the `/etc/hosts` block (a third line); an installed-but-stopped app shows "Not running", not a fault (`src/m3_netcheck.js`, `src/m3perf/conn.js`, `tools/setup_hosts.sh`). Names and device behaviour observed on a real Pocket 2026-12-09; opening an app end to end in the browser: not verified yet.
+- `build_clone.sh --version latest` takes the newest TiinyOS on Tiiny's server, and any `X.Y.Z` is
+  accepted (untested ones get a note; install.sh still stops on drift). The Electron version is read
+  from the bundle's `TiinyOS.exe`, so a new release needs no script edit (checked: 1.1.2 → 45.2.2,
+  1.0.3 → 37.4.0).
+
+### Fixed
+- On a machine with only the TiinyOS app signed in (no `tiiny` CLI logged in), every device
+  endpoint the extras use answered 401: Device window, activity indicator and device care saw
+  nothing. The key the app hands to the PC service after sign-in is now kept in memory for them
+  (`tools/patch_v11.py`, `src/m3_device.js`: CLI key first, then the app's; never on disk or in a
+  log). Checked on TiinyOS 1.1.2 in a HOME without CLI config: Device window live.
+
 ## [0.5.0] — 2026-12-09
 
 Support for **TiinyOS 1.1.x** (1.1.2 by default; 1.1.0 is the rewritten desktop app Tiiny released on

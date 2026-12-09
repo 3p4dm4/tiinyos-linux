@@ -151,6 +151,25 @@ script, see [DEMO.md](DEMO.md).
 - **Where:** `docs/framework/MANIFEST.md`, `examples/hello/`,
   `src/device.tool.json`.
 
+### 10. Agent-store web apps on Linux
+
+- **Problem:** the agent store's web apps (n8n, Open WebUI, OpenHands, Odysseus,
+  …) open at `<id>.agent.tiiny.local`, a name Linux cannot resolve on its own —
+  the browser shows "Server Not Found".
+- **What it does:** the Connection check lists the agent apps installed on the
+  Pocket and writes their names to `~/.config/tiinyos-linux/agent-hosts`;
+  `tools/setup_hosts.sh` adds them to the same `/etc/hosts` block as a third
+  line. The device already serves each app by name on port 80, so the name is
+  the whole fix; an installed-but-stopped app is reported as "Not running", not
+  a fault.
+- **Value:** the agent store's web apps open from the Linux port as from
+  macOS/Windows. Demo moment: open an installed web app in the browser.
+- **Status:** names and device behaviour observed on a real Pocket 2026-12-09
+  (per-name answers on port 80: 502 stopped, 404 unknown); opening an app end to
+  end in the browser: not verified yet.
+- **Where:** `src/m3_netcheck.js` (`agentNames`), `src/m3perf/conn.js`,
+  `tools/setup_hosts.sh`, docs/agent-store.md.
+
 ## Ideas for the official app
 
 These features are not Linux-specific. They would be suggestions to Tiiny, not
@@ -169,7 +188,6 @@ claims about this repo:
 
 | Feature | Problem today | Value | Effort | Evidence / status |
 |---|---|---|---|---|
-| Agent-store web apps open on Linux | The 8 web apps (n8n, Open WebUI, OpenHands, Odysseus, Tiiny Music, SillyTavern, AutoGPT, Dify — docs/agent-store.md) open at `<app>.agent.tiiny.local`. On Linux that name does not resolve. Checked 2026-12-09: mDNS gives no answer; a user of another Linux port reports "Server Not Found tiinyvisuals.agent.tiiny.local". | HIGH for a demo — the agent store is a headline feature. | M | Where the names come from (device app list?) is to verify. Fix idea: `setup_hosts.sh` or the PC service adds the installed apps' names. |
 | Music Studio (open PR #6) | No music feature today. PR #6 is an idea → lyrics/prompt by a chat model → a track by a music model, and it manages which models are loaded. | A creative showcase on the device. | M (finish + test) | Open since 2026-11-18, not merged. |
 | Follow new TiinyOS releases automatically | A new TiinyOS release needs a repo update. `build_clone.sh` knows versions by name; patches fail loudly when the bundle drifts. | Fewer breakages between Tiiny releases. | M | Today a maintainer updates the repo by hand. |
 | Wayland native | Runs on X11/XWayland only. | Native Wayland session. | L | Value medium. |
