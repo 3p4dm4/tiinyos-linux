@@ -48,6 +48,7 @@ device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`
   silence instead of ten minutes.
 
 ### Fixed
+- Control Panel window did not start when the app was launched without `TIINY_CP_PY` (autostart, desktop icon): the Python interpreter is now looked up as an absolute path (`TIINY_CP_PY`, common locations, then `PATH`).
 - TiinyOS 1.1.0 never starts the Linux PC service (1.0.3 did), so after a reboot the app could
   not see the device. `launch.sh` now starts it when nothing answers on port 60000
   (`tools/pcsvr_start.sh`), with the device address from the `/etc/hosts` line
