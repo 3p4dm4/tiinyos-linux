@@ -32,9 +32,9 @@ Panel and applies the feature pack. Then launch it:
 ```
 
 Options: `--ip <address>` when the Pocket is on Wi-Fi (the address the Tiiny app
-or your router shows — over USB it is found by itself), `--version 1.1.1|1.1.0|1.0.3` (default 1.1.2) for an
-previous app, `--dest DIR` for another clone location, `--no-control-panel` to
-skip the community panel. `./setup.sh --help` lists them; re-running setup.sh is
+or your router shows — over USB it is found by itself), `--version 1.1.1|1.1.0|1.0.3`
+for an older app (default 1.1.2), `--dest DIR` for another clone location,
+`--no-control-panel` to skip the community panel. `./setup.sh --help` lists them; re-running setup.sh is
 safe.
 
 ### Manual steps
