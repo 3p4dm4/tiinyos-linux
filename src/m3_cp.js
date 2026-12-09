@@ -10,7 +10,24 @@ const os = require('os');
 
 const CP_DIR = process.env.TIINY_CP_DIR
   || path.join(os.homedir(), '.local', 'share', 'tiinyos-linux', 'control-panel');
-const PY = process.env.TIINY_CP_PY || 'python3';
+// Resolve the python interpreter to an ABSOLUTE path. The old code used the bare
+// default 'python3' and guarded with fs.existsSync(PY): existsSync() on a bare
+// name checks the cwd, not PATH, so it was always false and ensure() threw on
+// every launch where TIINY_CP_PY was unset (autostart runs the electron binary
+// with a sparse env). Resolve to an existing absolute interpreter so the panel
+// starts regardless of the app's PATH or TIINY_CP_PY. RCA 2026-12-06.
+function resolvePython() {
+  const cand = [];
+  if (process.env.TIINY_CP_PY) cand.push(process.env.TIINY_CP_PY);
+  cand.push('/usr/bin/python3', '/usr/local/bin/python3', '/bin/python3', '/usr/bin/python');
+  const sep = process.platform === 'win32' ? ';' : ':';
+  for (const dir of (process.env.PATH || '').split(sep)) {
+    if (dir) cand.push(path.join(dir, 'python3'), path.join(dir, 'python'));
+  }
+  for (const c of cand) { try { if (fs.existsSync(c)) return c; } catch {} }
+  return null;
+}
+const PY = resolvePython();
 const PORT = Number(process.env.TIINY_CP_PORT || 8765);
 const URL = `http://127.0.0.1:${PORT}/`;
 const LOG = path.join(os.homedir(), '.cache', 'flowstate', 'tiiny-cp.log');
@@ -49,7 +66,7 @@ async function ensure() {
       if (!fs.existsSync(path.join(CP_DIR, 'tiiny_ui.py'))) {
         throw new Error(`CP not found at ${CP_DIR} (set TIINY_CP_DIR)`);
       }
-      if (!fs.existsSync(PY)) throw new Error(`python not found at ${PY} (set TIINY_CP_PY)`);
+      if (!PY) throw new Error('python not found (set TIINY_CP_PY to an absolute interpreter)');
       fs.mkdirSync(path.dirname(LOG), { recursive: true });
       const out = fs.openSync(LOG, 'a');
       const { spawn } = require('child_process');
