@@ -4,6 +4,22 @@ The TiinyOS client resolves a fixed set of hostnames to the Pocket's USB
 network address. The vendor's official client does this internally; in the
 Linux clone we point them at the device via `/etc/hosts`.
 
+## Automatic: `tools/setup_hosts.sh`
+
+```bash
+tools/setup_hosts.sh                      # finds the Pocket on the USB link
+tools/setup_hosts.sh --ip 172.23.6.165    # Wi-Fi: the IP the Tiiny app / router shows
+tools/setup_hosts.sh --dry-run            # show the diff, write nothing
+tools/setup_hosts.sh --remove             # take the block back out
+```
+
+It writes the lines below into a marked block (`# BEGIN tiinyos-linux api names`),
+so running it again replaces them and `--remove` deletes them; no line outside the
+block is ever edited, and names you pinned by hand are left alone. `setup.sh` runs
+it as step 3 and `install.sh --uninstall` undoes it.
+
+## Manual
+
 Find the device IP (interface created when you plug the Pocket in, usually
 `usb0`/`usb1` — run `ip addr` right after connecting):
 

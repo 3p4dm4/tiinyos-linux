@@ -13,6 +13,12 @@ Support for **TiinyOS 1.1.0**, the rewritten desktop app Tiiny released on 2026-
 device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`).
 
 ### Added
+- `setup.sh`: one command from a fresh clone (`git clone … && ./setup.sh`) — checks the tools,
+  builds the clone, writes the device names, fetches the Control Panel, installs. Options
+  `--version`, `--dest`, `--ip` (Wi-Fi), `--no-control-panel`.
+- `tools/setup_hosts.sh`: the 14 device names in a marked block of `/etc/hosts`, with the Pocket
+  found on the USB link (`--ip` over Wi-Fi); idempotent, `--dry-run`, `--remove`, and it never
+  edits a line outside its block.
 - TiinyOS 1.1.1 and 1.1.2: `build_clone.sh --version 1.1.1|1.1.2`, and 1.1.2 is now the default.
   Both use Electron 45.2.2 and match every anchor of `tools/patch_v11.py`; 1.1.2 was built,
   installed and run against a Pocket. Its new network check logs
@@ -52,6 +58,8 @@ device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`
   silence instead of ten minutes.
 
 ### Fixed
+- README told people to run `uninstall.sh`, which does not exist: the command is
+  `./install.sh --uninstall` (plus `tools/setup_hosts.sh --remove` for `/etc/hosts`).
 - Control Panel window did not start when the app was launched without `TIINY_CP_PY` (autostart, desktop icon): the Python interpreter is now looked up as an absolute path (`TIINY_CP_PY`, common locations, then `PATH`).
 - TiinyOS 1.1.0 never starts the Linux PC service (1.0.3 did), so after a reboot the app could
   not see the device. `launch.sh` now starts it when nothing answers on port 60000

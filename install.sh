@@ -52,6 +52,14 @@ if [[ $ACTION == uninstall ]]; then
   PCS="$RES/pcsvr/linux"
   if [[ -f "$PCS/pcsvr.before-install" ]]; then run mv -f "$PCS/pcsvr.before-install" "$PCS/pcsvr"
   elif [[ -f "$PCS/pcsvr" && $(head -c2 "$PCS/pcsvr") != '#!' ]]; then run rm -f "$PCS/pcsvr"; fi  # only ours (binary)
+  # the device names in /etc/hosts are ours to remove too. Non-fatal: writing
+  # /etc/hosts can need a password, and the app is already back to pristine.
+  if [[ $DRY == 1 ]]; then
+    echo "DRY: $HERE/tools/setup_hosts.sh --remove"
+  else
+    "$HERE/tools/setup_hosts.sh" --remove \
+      || say "could not remove the /etc/hosts block: run tools/setup_hosts.sh --remove yourself"
+  fi
   if [[ $PURGE == 1 ]]; then
     # our own state only: the clone, the device and your generated files are untouched
     run rm -rf "$HOME/.config/tiinyos-linux"
