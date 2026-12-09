@@ -78,6 +78,17 @@ function wire() {
   ipcMain.handle('m3:device:hosts:preview', (_e, ip) => hosts().preview(ipArg(ip)));
   ipcMain.handle('m3:device:hosts:apply', (_e, ip) => hosts().apply(ipArg(ip)));
   ipcMain.handle('m3:device:hosts:remove', () => hosts().remove());
+  // Model store, download, delete, Hugging Face import (m3_store.js). Ids and
+  // links are validated again there; only strings pass.
+  const store = () => require('./m3_store');
+  const str = (v) => (typeof v === 'string' ? v : '');
+  ipcMain.handle('m3:device:store:catalog', () => store().catalog());
+  ipcMain.handle('m3:device:store:download', (_e, id) => store().download(str(id)));
+  ipcMain.handle('m3:device:store:remove', (_e, id) => store().remove(str(id)));
+  ipcMain.handle('m3:device:store:inspect', (_e, url) => store().inspect(str(url)));
+  ipcMain.handle('m3:device:store:import', (_e, url) => store().importModel(str(url)));
+  ipcMain.handle('m3:device:store:jobs', () => store().jobs());
+  ipcMain.handle('m3:device:store:job', (_e, id, action) => store().jobControl(str(id), str(action)));
   // "Open in Control Panel" links (model store, firmware, backup, Wi-Fi): the
   // same opener as the tray item, required on use (m3_cp.js is installed next
   // to this file; it starts the panel if needed and shows its own error window)
