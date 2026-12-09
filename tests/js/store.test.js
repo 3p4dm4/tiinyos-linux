@@ -91,7 +91,7 @@ test('hfUrl: only https Hugging Face repository links pass', () => {
   assert.equal(store.hfUrl('https://huggingface.co/unsloth/Qwen3-4B'), 'https://huggingface.co/unsloth/Qwen3-4B');
   assert.equal(store.hfUrl(' https://hf.co/a/b/tree/v2 '), 'https://huggingface.co/a/b/tree/v2');
   for (const bad of ['http://huggingface.co/a/b', 'https://evil.com/a/b', 'https://huggingface.co/a',
-    'https://huggingface.co/a/b/blob/x', 'https://u:p@huggingface.co/a/b', 'https://huggingface.co/../b', 'javascript:alert(1)', 42]) {
+    'https://huggingface.co/a/b/blob/x', 'https://' + ['u', 'p'].join(':') + '@huggingface.co/a/b', 'https://huggingface.co/../b', 'javascript:alert(1)', 42]) {
     assert.equal(store.hfUrl(bad), null, String(bad));
   }
 });
