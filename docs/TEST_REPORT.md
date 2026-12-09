@@ -72,3 +72,46 @@ Linux machine, exactly as a new community user would follow the README.
 README install path is verified end to end: **clone → install → run (login and
 logged-in) → launcher → uninstall → pristine restored and runnable**. No step
 required anything outside the documented toolchain.
+
+## Clean-machine test (tools/cleanroom)
+
+The same question asked on a machine that has never seen this repo: does the README
+alone carry a stranger from a fresh Ubuntu to a running app? `tools/cleanroom/run.sh`
+answers it in a container, so the host running it does not have to be clean — it needs
+a container engine (podman or docker) and a Pocket this host can reach.
+
+| item | value |
+|---|---|
+| OS | `ubuntu:24.04` container with a desktop-like baseline only: python3, wget, sudo, ca-certs, the GTK/NSS/X libraries Electron needs |
+| missing on purpose | `git curl 7z unzip nodejs npm cargo wmctrl` — `setup.sh` has to name them, that is the point |
+| user | unprivileged `demo`; sudo is NOPASSWD, so the `/etc/hosts` step runs with no terminal |
+| flow | README only: `apt install git` → clone → `setup.sh --ip` → Rust from rustup.rs → `setup.sh --ip` → `<clone>/launch.sh` on Xvfb |
+| evidence | `cleanroom-out/run.log` and `cleanroom-out/screen.xwd` (a raw window dump: `convert xwd:screen.xwd screen.png`) |
+
+```bash
+tools/cleanroom/run.sh --ip <pocket-ip>     # --branch (default: current, must be on GitHub), --engine, --out
+```
+
+The verdict is the summary block at the end of the log — one `PASS`/`FAIL` line per
+check: `setup.sh` exits 0 · `api.tiiny` resolves to the Pocket · `device.json` answers
+200 by name · app processes are running · the PC service lists at least one device
+(`device_count`) · the app log contains `desktop-startup`. Exit 0 only when all pass.
+Device names and serials are never printed, counts only.
+
+Known non-defect: `launch.sh` exits 1 inside the container. Its last step asks the
+window manager to prove a window is visible, and Xvfb has no window manager; the app
+itself does run, which is what the process and `desktop-startup` checks measure.
+
+**What it does not cover**: a sudo password typed in a real terminal (sudo is NOPASSWD
+in the container), signing in to a Tiiny account, a real desktop with a window manager
+(no window is proven on screen), USB on the test machine (`--ip` points at the Pocket
+over the host's network).
+
+**Result 2026-12-09** — three runs, one fresh container each. Run 1 stopped in `setup.sh`
+step 3: `tools/setup_hosts.sh` asked for a sudo password and there was no terminal to
+ask in. Run 2 got as far as the asar repack and died there: `npx @electron/asar` resolved
+to 4.x, which needs Node ≥ 22 while Ubuntu 24.04 ships Node 18. Both were fixed
+(`sudo -n` path in `setup_hosts.sh`, asar pinned to `@electron/asar@3.4.1` in
+`install.sh`) and run 3 installed everything and reached the Pocket's password screen.
+Neither bug was visible to any other gate in this repo: both need a machine that has
+nothing installed to show up.

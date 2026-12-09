@@ -72,7 +72,9 @@ TIINY_FROM_SETUP=1 "$HERE/build_clone.sh" "${VERSION_ARGS[@]}" --dest "$DEST"
 
 # 3. the 14 device names in /etc/hosts (asks for your password once)
 step 3 "pointing the device names at the Pocket (/etc/hosts)"
-"$HERE/tools/setup_hosts.sh" "${IP_ARGS[@]}"
+# Not fatal: everything else still installs, and the summary says what is left.
+HOSTS_OK=1
+"$HERE/tools/setup_hosts.sh" "${IP_ARGS[@]}" || HOSTS_OK=0
 
 # 4. the community Control Panel, where install.sh expects it
 if (( CP == 1 )); then
@@ -96,3 +98,13 @@ Done.
   Later updates: ./update.sh
 
 EOF
+if (( HOSTS_OK == 0 )); then
+  cat <<EOF
+  STILL TO DO: the device names are not in /etc/hosts yet, and the app cannot
+  sign in without them. Fix what step 3 said above, then run:
+      $HERE/tools/setup_hosts.sh ${IP_ARGS[*]-}
+  (or add the lines from docs/network.md by hand). Then start the app.
+
+EOF
+  exit 2
+fi

@@ -19,6 +19,7 @@ Use your Tiiny Pocket from Linux — the official TiinyOS app, patched to run on
 ## Quick start
 
 ```bash
+sudo apt install git     # a fresh Ubuntu has no git; setup.sh names anything else missing
 git clone https://github.com/3p4dm4/tiinyos-linux && cd tiinyos-linux && ./setup.sh
 ```
 
@@ -51,7 +52,17 @@ option on your machine:
 ./install.sh --clone-dir <DEST>
 ```
 
+## Demo
+
+Running a demo at a booth or event? [`docs/DEMO.md`](docs/DEMO.md) is a
+step-by-step script for someone who has never seen the project.
+
 ## Tested
+
+**On a clean machine** (2026-12-09): a fresh Ubuntu 24.04 with only what a desktop
+install has (no git, curl, 7z, Node or Rust), following this README and nothing
+else, reached the Pocket's sign-in screen. Anyone can repeat it with
+`tools/cleanroom/run.sh --ip <pocket>` — see [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md).
 
 The full chain (build → install → launch → uninstall → pristine restored
 and runnable) was verified end to end on SlimbookOS 24.0 with a Tiiny Pocket
@@ -81,6 +92,9 @@ have rough edges on Linux — open an issue with the log from
 `~/.local/tiinyos-clone/logs/`.
 
 ## What you get
+
+What each feature is for, and what is verified, is in
+[`docs/FEATURES.md`](docs/FEATURES.md).
 
 | Feature | What it does |
 |---|---|

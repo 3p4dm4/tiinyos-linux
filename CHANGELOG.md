@@ -9,10 +9,14 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 
 ## [Unreleased]
 
-Support for **TiinyOS 1.1.0**, the rewritten desktop app Tiiny released on 2026-11-27, and for
-device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`).
+## [0.5.0] — 2026-12-09
+
+Support for **TiinyOS 1.1.x** (1.1.2 by default; 1.1.0 is the rewritten desktop app Tiiny released on
+2026-11-27) and for device OS 0.1.58, and a **one-command install** checked on a clean Ubuntu 24.04.
+TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`).
 
 ### Added
+- `docs/FEATURES.md` (what each feature is for, candidate features) and `docs/DEMO.md` (booth script).
 - `setup.sh`: one command from a fresh clone (`git clone … && ./setup.sh`) — checks the tools,
   builds the clone, writes the device names, fetches the Control Panel, installs. Options
   `--version`, `--dest`, `--ip` (Wi-Fi), `--no-control-panel`.
@@ -41,6 +45,9 @@ device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`
   `POST /account/update_auth_key` (the key is checked, never stored or logged).
 - The selected device is remembered across restarts of the PC service
   (`pcsvr-rs.selected` next to its log), so the app stays connected.
+- `tools/cleanroom/`: the clean-machine test. `tools/cleanroom/run.sh --ip <pocket>` starts a
+  fresh Ubuntu 24.04 container with nothing pre-installed, follows only the README against a
+  Pocket, and prints a `PASS`/`FAIL` summary (`docs/TEST_REPORT.md`).
 
 ### Changed
 - Device window: one *In memory* table instead of two. Status › Right now now has the context
@@ -58,6 +65,14 @@ device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`
   silence instead of ten minutes.
 
 ### Fixed
+- `install.sh` failed on every Ubuntu 24.04 with its own Node (18): `npx @electron/asar` took the
+  latest release, which needs Node 22.12 ("SyntaxError: Unexpected token 'with'"). It is now
+  pinned to `@electron/asar@3.4.1` (Node 10.12+); a 1.1.2 clone packed with it passes the header
+  check and starts with the extras.
+- `setup.sh` on a clean Ubuntu 24.04: with sudo but no terminal, the `/etc/hosts` step reported
+  "no sudo/pkexec" and stopped the whole install. `setup_hosts.sh` now tries `sudo -n`, then sudo
+  on a terminal, then pkexec on a desktop, and writes with `tee` (owner and mode kept); `setup.sh`
+  goes on without the names and its summary says what is left.
 - README told people to run `uninstall.sh`, which does not exist: the command is
   `./install.sh --uninstall` (plus `tools/setup_hosts.sh --remove` for `/etc/hosts`).
 - Control Panel window did not start when the app was launched without `TIINY_CP_PY` (autostart, desktop icon): the Python interpreter is now looked up as an absolute path (`TIINY_CP_PY`, common locations, then `PATH`).
@@ -201,7 +216,8 @@ framework: every tool also runs standalone, and other people can add tools.
 - Floating Ball dead on Linux (click-through, blur-hide), kept out of the taskbar; dock icon;
   the Control Panel no longer opens the browser (#1).
 
-[Unreleased]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.1.0...v0.2.0
