@@ -12,6 +12,12 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 ### Added
 - Test: the Device › Connection `/etc/hosts` channels refuse anything that is not a plain IPv4 address
   before the script runs, and Remove reaches the real `tools/setup_hosts.sh` (on a temporary file, no sudo).
+- **User guide with screenshots** (`docs/guide/`): one page per screen (Device › Status, Models,
+  Usage, Power, Connection; agent app windows; Control Panel; tray, activity indicator and Floating
+  Ball): what it shows, what each control does, why it helps, its limits. Screenshots from a real
+  Pocket, device name and serial masked. Drafted with a local model (halogen-flashnext), each page
+  checked against the code and the screen. README links it; the outdated Performance window
+  screenshot is replaced.
 - **Model management in Device › Models:** Tiiny's model store (search, type filter, free space,
   download with live progress and cancel), Delete for installed models (asks first; refused for a model
   in memory), and Import from Hugging Face (the Pocket checks the link and gives its reason or the base

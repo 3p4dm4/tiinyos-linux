@@ -69,6 +69,7 @@ real install (`setup.sh` always does).
 
 Running a demo at a booth or event? [`docs/DEMO.md`](docs/DEMO.md) is a
 step-by-step script for someone who has never seen the project.
+Every screen is explained, with screenshots, in [`docs/guide/`](docs/guide/README.md).
 
 ## Tested
 
@@ -122,12 +123,16 @@ What each feature is for, and what is verified, is in
 
 <table>
   <tr>
-    <td align="center"><img src="docs/assets/performance-window.png" alt="Performance window" width="420"/><br/><sub>Performance window</sub></td>
+    <td align="center"><img src="docs/assets/guide/device-models-store.png" alt="Device window, Models tab: Tiiny's model store with icons, sizes and Download buttons" width="420"/><br/><sub>Device window › Models (model store)</sub></td>
     <td align="center"><img src="docs/assets/control-panel.png" alt="Control Panel window, models page" width="420"/><br/><sub>Control Panel window (community project by 0xStian)</sub></td>
   </tr>
 </table>
 
 ## Managing models and the device
+
+**Step-by-step guide with screenshots, one page per screen:
+[docs/guide/](docs/guide/README.md)** (Status, Models, Usage, Power, Connection,
+agent apps, Control Panel, tray).
 
 Open **tray › Device** (or *Tiiny Device* from the applications menu, which
 works without the TiinyOS app running). A strip on top of every tab shows
