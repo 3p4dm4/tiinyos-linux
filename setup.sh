@@ -86,14 +86,14 @@ fi
 
 # 5. the feature pack itself
 step 5 "applying the feature pack to the clone (install.sh)"
-"$HERE/install.sh" --clone-dir "$DEST"
+"$HERE/install.sh" --clone-dir "$DEST" --desktop   # a real install, wherever DEST is
 
 cat <<EOF
 
 Done.
 
   Start it:      $DEST/launch.sh      (or the "TiinyOS" icon in your applications)
-  Undo it:       $HERE/install.sh --uninstall --clone-dir $DEST
+  Undo it:       $HERE/install.sh --uninstall --clone-dir $DEST --desktop
                  (also removes the /etc/hosts block; alone: $HERE/tools/setup_hosts.sh --remove)
   Later updates: ./update.sh
 

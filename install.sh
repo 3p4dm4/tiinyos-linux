@@ -8,7 +8,9 @@
 #   * Linux PC service (pcsvr, built from pcsvr-rs/ with cargo)
 #
 # Usage:
-#   ./install.sh [--clone-dir DIR] [--dry-run]
+#   ./install.sh [--clone-dir DIR] [--dry-run] [--desktop]
+#      --desktop: write the shared menu/desktop entries even for a clone outside
+#                 ~/.local/tiinyos-clone (setup.sh always passes it)
 #   ./install.sh --uninstall [--clone-dir DIR]
 #   ./install.sh --purge [--clone-dir DIR]   # --uninstall + delete our settings and logs
 #                                            # (~/.config/tiinyos-linux: restore policy, kept models,
@@ -21,19 +23,27 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CLONE="${TIINYOS_CLONE_DIR:-$HOME/.local/tiinyos-clone}"
-DRY=0; ACTION=install; PURGE=0
+DRY=0; ACTION=install; PURGE=0; DESKTOP=auto
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --clone-dir) CLONE="$2"; shift 2 ;;
     --dry-run)   DRY=1; shift ;;
+    --desktop)   DESKTOP=force; shift ;;
     --uninstall) ACTION=uninstall; shift ;;
     --purge)     ACTION=uninstall; PURGE=1; shift ;;
-    -h|--help)   sed -n '2,19p' "$0"; exit 0 ;;
+    -h|--help)   sed -n '2,21p' "$0"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 1 ;;
   esac
 done
 
 RES="$CLONE/electron/resources"
+# Desktop entries, the /etc/hosts block and the copies in ~/.local/share are
+# SHARED (one per user): they belong to the real install. A clone outside the
+# default location is taken as a test/throwaway clone: installing or
+# uninstalling it leaves them alone (incident 19/11: a /tmp test clone took over
+# ~/Desktop/TiinyOS.desktop and the icon died with the tmpfs). --desktop forces.
+SHARED=0
+if [[ "$(realpath -m "$CLONE")" == "$(realpath -m "$HOME/.local/tiinyos-clone")" || $DESKTOP == force ]]; then SHARED=1; fi
 UNP="$RES/app-unpacked"
 run() { if [[ $DRY == 1 ]]; then echo "DRY: $*"; else "$@"; fi }
 
@@ -43,26 +53,34 @@ say() { printf '[tiinyos-linux] %s\n' "$*"; }
 if [[ $ACTION == uninstall ]]; then
   [[ -f "$RES/app.asar.orig" ]] || { say "nothing to uninstall (no app.asar.orig)"; exit 0; }
   run cp "$RES/app.asar.orig" "$RES/app.asar"
-  run rm -f "$HOME/Desktop/TiinyOS.desktop" "$HOME/Desktop/Tiiny Control Panel.desktop"
-  # standalone Device entry: added in both the applications dir and the Desktop,
-  # so --uninstall removes both (existing entries' behaviour left as before)
-  run rm -f "$HOME/Desktop/Tiiny Device.desktop" "$HOME/.local/share/applications/tiiny-device.desktop"
+  if [[ $SHARED == 1 ]]; then
+    run rm -f "$HOME/Desktop/TiinyOS.desktop" "$HOME/Desktop/Tiiny Control Panel.desktop"
+    # standalone Device entry: added in both the applications dir and the Desktop,
+    # so --uninstall removes both (existing entries' behaviour left as before)
+    run rm -f "$HOME/Desktop/Tiiny Device.desktop" "$HOME/.local/share/applications/tiiny-device.desktop"
+  fi
   run rm -f "$CLONE/launch.sh" "$CLONE/tools/pcsvr_start.sh"
   # the Linux PC service is not part of the pristine bundle: put back what was there before
   PCS="$RES/pcsvr/linux"
   if [[ -f "$PCS/pcsvr.before-install" ]]; then run mv -f "$PCS/pcsvr.before-install" "$PCS/pcsvr"
   elif [[ -f "$PCS/pcsvr" && $(head -c2 "$PCS/pcsvr") != '#!' ]]; then run rm -f "$PCS/pcsvr"; fi  # only ours (binary)
-  # the device names in /etc/hosts are ours to remove too. Non-fatal: writing
-  # /etc/hosts can need a password, and the app is already back to pristine.
-  if [[ $DRY == 1 ]]; then
-    echo "DRY: $HERE/tools/setup_hosts.sh --remove"
+  if [[ $SHARED == 1 ]]; then
+    # the device names in /etc/hosts are ours to remove too. Non-fatal: writing
+    # /etc/hosts can need a password, and the app is already back to pristine.
+    if [[ $DRY == 1 ]]; then
+      echo "DRY: $HERE/tools/setup_hosts.sh --remove"
+    else
+      "$HERE/tools/setup_hosts.sh" --remove \
+        || say "could not remove the /etc/hosts block: run tools/setup_hosts.sh --remove yourself"
+    fi
+    # the copies the app used (Device › Connection script, project icon)
+    run rm -f "$HOME/.local/share/tiinyos-linux/setup_hosts.sh" "$HOME/.local/share/tiinyos-linux/tiinyos-linux.png"
   else
-    "$HERE/tools/setup_hosts.sh" --remove \
-      || say "could not remove the /etc/hosts block: run tools/setup_hosts.sh --remove yourself"
+    say "test clone: /etc/hosts block, menu entries and shared copies left to the real install (--desktop to include them)"
   fi
-  # the copies the app used (Device › Connection script, project icon)
-  run rm -f "$HOME/.local/share/tiinyos-linux/setup_hosts.sh" "$HOME/.local/share/tiinyos-linux/tiinyos-linux.png"
-  if [[ $PURGE == 1 ]]; then
+  if [[ $PURGE == 1 && $SHARED == 0 ]]; then
+    say "test clone: --purge leaves ~/.config/tiinyos-linux (the real install's settings) alone"
+  elif [[ $PURGE == 1 ]]; then
     # our own state only: the clone, the device and your generated files are untouched
     run rm -rf "$HOME/.config/tiinyos-linux"
     say "purged: ~/.config/tiinyos-linux removed"
@@ -152,8 +170,10 @@ print("[tiinyos-linux] verify: header OK")
 EOF
 fi
 
-# 7. desktop entries (app + control panel launcher)
-if [[ $DRY == 0 ]]; then
+# 7. desktop entries (app + control panel launcher) and the shared copies
+if [[ $SHARED == 0 ]]; then
+  say "skip: menu/desktop entries and shared copies (clone is not ~/.local/tiinyos-clone; --desktop to force)"
+elif [[ $DRY == 0 ]]; then
   mkdir -p "$HOME/.local/share/applications" "$HOME/Desktop" "$HOME/.local/share/tiinyos-linux"
   ICON="$HOME/.local/share/tiinyos-linux/tiinyos-linux.png"
   cp "$HERE/src/icons/tiinyos-linux.png" "$ICON"
