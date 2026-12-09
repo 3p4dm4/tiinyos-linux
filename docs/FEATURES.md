@@ -176,18 +176,20 @@ script, see [DEMO.md](DEMO.md).
   and opens the one you click in its own window — app name in the title, no
   browser chrome, its own session per app, same-origin links stay in the window
   and any other http(s) link goes to the default browser. An app that does not
-  answer gets a plain page saying why (not running / name not set) with Retry.
+  answer gets a plain page saying why: not running, with a **Start** button that
+  has the Pocket start it and then opens it; or name not set on this PC.
 - **Value:** the agent store's web apps open from the Linux port as from
   macOS/Windows — as a browser tab or as a proper desktop window. Demo moment:
   tray › Agent apps › a running app, a window with no browser around it.
 - **Status:** names and device behaviour observed on a real Pocket 2026-12-09
   (per-name answers on port 80: 502 stopped, 404 unknown); opening an app end to
-  end (browser or window): not verified yet (no app was running). Checked live on
-  2026-12-09 with the real Pocket: the list of 3 installed apps, the tray submenu,
-  one window per app, and the two fallback pages (app stopped; name not set on
-  this PC). Rules covered by `tests/js/agents.test.js`.
+  end verified 2026-12-09 in its own window: DeepSeek Harness, stopped →
+  **Start** → running in about 6 s → its interface in the window (then stopped
+  again). Also live: the list of 3 installed apps, the tray submenu, the "name
+  not set" page. In a browser tab: not tried. Rules covered by
+  `tests/js/agents.test.js` and `tests/js/webapps.test.js`.
 - **Where:** `src/m3_netcheck.js` (`agentNames`), `src/m3perf/conn.js`,
-  `src/m3_agents.js`, `tools/setup_hosts.sh`, tray › Agent apps,
+  `src/m3_agents.js`, `src/m3_webapps.js`, `tools/setup_hosts.sh`, tray › Agent apps,
   docs/agent-store.md.
 
 ## Ideas for the official app

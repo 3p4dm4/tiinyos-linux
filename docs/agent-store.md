@@ -84,8 +84,8 @@ third line (one password prompt). An installed-but-stopped app shows "Not
 running", not a fault.
 
 **Observed 2026-12-09.** Name resolution and the device's per-name answers
-(502 stopped / 404 unknown) were checked on a real Pocket; opening an app end to
-end in the browser was not verified yet.
+(502 stopped / 404 unknown) were checked on a real Pocket; an app opening end to
+end was verified in its own window (below); in a browser tab it was not tried.
 
 ## Opening an app as a desktop window
 
@@ -114,14 +114,20 @@ Inside the window, links to the same app stay in it; a link to anywhere else
 **When the app does not answer** the window shows a short local page instead of
 a raw error:
 
-- *"<Name> is not running on the Pocket. Start it from the agent store, then
-  Retry."* — the device answered 502/503/504 or did not answer at all.
+- *"<Name> is installed on the Pocket but not running."* with **Start <Name>**
+  and **Retry** — the device answered 502/503/504 or did not answer at all.
+  **Start** asks the Pocket to start the app (`src/m3_webapps.js`: POST
+  `/api/services/<id>/start/stream`, then it waits until the device reports it
+  running and its page answers — up to 90 s), shows *"Starting <Name> on the
+  Pocket…"* meanwhile, then opens the app. If the Pocket refuses, the page says
+  why, with Start and Retry again.
 - *"The name <id>.agent.tiiny.local is not set on this PC: open Device ›
   Connection and Apply."* — the name is missing from `/etc/hosts` (see above).
 
 **Retry** loads the app URL again.
 
-**Status.** The window, the list and the fallback page are covered by
-`tests/js/agents.test.js` (no device needed). Opening a real app end to end on a
-Pocket: not verified yet — the same unverified last step as the browser path
-above.
+**Status.** Verified live on 2026-12-09 with a real Pocket (device OS 0.1.58):
+DeepSeek Harness, stopped, opened on the "not running" page; **Start** had it
+running in about 6 s and its own interface loaded in the window. The window,
+the list, the pages and the start flow are covered by `tests/js/agents.test.js`,
+the start/stop protocol by `tests/js/webapps.test.js` (no device needed).

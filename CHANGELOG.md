@@ -10,6 +10,10 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 ## [Unreleased]
 
 ### Added
+- **Start button for agent apps:** a stopped app's window offers *Start <Name>*; the Pocket starts it
+  (`src/m3_webapps.js`, the start/stop client written 17/11 from the official app's protocol, with its
+  tests) and the window opens it when it answers. Verified live: DeepSeek Harness stopped → running in
+  about 6 s → its interface in the window.
 - **Device › Connection › Device names in /etc/hosts:** the managed block's state (address, device
   and agent-app names present, hand-made lines) with Preview change, Apply, Change IP… and Remove
   block; one password prompt in the desktop's dialog. `tools/setup_hosts.sh --status` prints the same
