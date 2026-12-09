@@ -10,6 +10,13 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 ## [Unreleased]
 
 ### Added
+- **Model management in Device › Models:** Tiiny's model store (search, type filter, free space,
+  download with live progress and cancel), Delete for installed models (asks first; refused for a model
+  in memory), and Import from Hugging Face (the Pocket checks the link and gives its reason or the base
+  model to download first; import jobs with pause/resume/cancel). `src/m3_store.js`,
+  `src/m3perf/store.js`, protocol as the official app uses it. Verified from the window on a real
+  Pocket: download, cancel and delete of a 263 MB model; the Hugging Face check in its three outcomes.
+  A full import was not run (tens of GB).
 - **Start button for agent apps:** a stopped app's window offers *Start <Name>*; the Pocket starts it
   (`src/m3_webapps.js`, the start/stop client written 17/11 from the official app's protocol, with its
   tests) and the window opens it when it answers. Verified live: DeepSeek Harness stopped → running in

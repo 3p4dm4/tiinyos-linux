@@ -6,6 +6,7 @@
     M3.tabs.init();
     M3.status.init();
     M3.models.init();
+    M3.store.init();
     M3.usage.init();
     M3.power.init();
     M3.conn.init();

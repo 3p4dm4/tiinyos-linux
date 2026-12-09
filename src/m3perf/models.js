@@ -39,7 +39,7 @@ M3.models = (function () {
     var p = document.getElementById('p-models');
     if (built) return p;
     p.textContent = '';
-    p.appendChild(el('p', 'note', 'What is on the device disk. The PC can update these models; what is in memory now (unload, benchmark) is in Status › Right now.'));
+    p.appendChild(el('p', 'note', 'What is on the device disk. From here the PC updates and deletes models, downloads new ones from the store and imports them from Hugging Face; what is in memory now (unload, benchmark) is in Status › Right now.'));
 
     var s2 = el('section');
     var sh = el('div', 'sec-head');
@@ -47,7 +47,6 @@ M3.models = (function () {
     sh.appendChild(el('span', 'spacer'));
     var ua = el('button', null, 'Update all'); ua.type = 'button'; ua.id = 'update-all'; ua.hidden = true; sh.appendChild(ua);
     s2.appendChild(sh);
-    s2.appendChild(M3.cp.hint('New models (store, download, import)'));
     var mn = el('p', 'note'); mn.id = 'models-note'; mn.setAttribute('aria-live', 'polite'); s2.appendChild(mn);
     var t2 = el('table'); t2.setAttribute('aria-labelledby', 'h-inst');
     t2.appendChild(thead([{ t: 'Model' }, { t: 'Size', right: 1 }, { t: 'Use' }, { t: 'Version' }, { t: 'Status' }, { t: '', right: 1 }]));
@@ -120,6 +119,12 @@ M3.models = (function () {
       } else status.appendChild(st(running ? 'In memory' : 'Installed', running ? 'ok' : 'idle'));
       tr.appendChild(status);
       var act = el('td', 'right');
+      if (!task && !downloading && !running && M3.store) {
+        var del = el('button', 'del', 'Delete'); del.type = 'button';
+        del.setAttribute('aria-label', 'Delete ' + (m.name || h.shortName(m.id)));
+        del.addEventListener('click', function () { M3.store.askDelete({ id: m.id, name: m.name || h.shortName(m.id), size: sz }, del); });
+        act.appendChild(del);
+      }
       if (a && a.need_update && !task) {
         var ub = el('button', null, 'Update'); ub.type = 'button'; ub.className = 'primary';
         ub.addEventListener('click', function () { askUpdate([a], running ? [a.id] : [], ub); });
@@ -128,6 +133,7 @@ M3.models = (function () {
       tr.appendChild(act);
       tb.appendChild(tr);
     });
+    if (base.some(function (m) { return m.status === 'running'; })) tb.appendChild(oneRow(tb, 6, 'A model in memory cannot be deleted: unload it first in Status › Right now.'));
     if (!care) tb.appendChild(oneRow(tb, 6, 'Versions and updates not available: ' + (last.careErr ? h.ipcReason(last.careErr).text : 'not read yet') + '.'));
   }
 
@@ -190,5 +196,5 @@ M3.models = (function () {
     M3.bus.on('tab', function (id) { if (id === 'tab-models') pollAll(); });
   }
 
-  return { init: init, _last: last };
+  return { init: init, refresh: pollAll, panel: build, _last: last };
 })();

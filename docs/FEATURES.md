@@ -90,7 +90,10 @@ script, see [DEMO.md](DEMO.md).
 - **Problem:** the official app does not show device health, per-app token
   usage, or a safe way to update models in one place.
 - **What it does:** a window with five tabs — Status (live CPU/RAM/NPU/disk,
-  models in memory, benchmark), Models (what is installed, safe **updates**),
+  models in memory, benchmark), Models (what is installed, safe **updates**,
+  **delete**; Tiiny's **model store** with search, download, live progress and
+  cancel; **import from Hugging Face**, where the Pocket checks the link first
+  and says why not or which base model to download),
   Usage (tokens per day and per app), Power (power-on-after-cut and which
   models to reload), Connection (checks the device names). It also runs on its
   own as *Tiiny Device*, without the app.
@@ -98,8 +101,14 @@ script, see [DEMO.md](DEMO.md).
   numbers, then a one-model benchmark in tokens/s.
 - **Status:** window verified on screen (docs/TEST_REPORT.md); engine and
   actions covered by automated tests against a fake device. Standalone launch
-  verified (CHANGELOG 0.4.0).
-- **Where:** `src/m3perf/`, `src/m3_performance.js`, tray › Device, or
+  verified (CHANGELOG 0.4.0). Store, download, cancel and delete verified from
+  the window on a real Pocket on 2026-12-09 (a 263 MB model downloaded, then
+  cancelled, then deleted; every delete and cancel asks first; a model in memory
+  has no Delete). The Hugging Face check is verified live (supported / base model
+  missing / not supported); a full import was not run, because it downloads
+  tens of gigabytes.
+- **Where:** `src/m3perf/` (`store.js` for the store and import),
+  `src/m3_performance.js`, `src/m3_store.js`, tray › Device, or
   *Tiiny Device* from the applications menu.
 
 ### 6. Activity indicator
