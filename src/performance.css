@@ -200,6 +200,13 @@ dialog p + p, dialog blockquote + p, dialog p + blockquote{margin-top:var(--sp-2
 .conn-fix p{flex-basis:100%}
 .conn-fix code{flex:1;min-width:0;overflow-wrap:anywhere;padding:var(--sp-1) var(--sp-2);
   background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-1)}
+/* managed /etc/hosts block (Device names in /etc/hosts) */
+#hosts-ip{font:var(--fs-3)/1 var(--mono);min-height:var(--target);padding:var(--sp-1) var(--sp-2);width:16ch;
+  background:var(--surface-2);color:var(--text);border:1px solid var(--line-strong);border-radius:var(--r-1)}
+#hosts-diff[hidden]{display:none}
+#hosts-diff{margin:var(--sp-2) 0 0;padding:var(--sp-2) var(--sp-3);overflow-x:auto;white-space:pre;
+  background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-1);font-size:var(--fs-2)}
+#hosts-stat p{margin:var(--sp-1) 0}
 
 @media (max-width: 900px){
   .kpi,.kpi.five{grid-template-columns:repeat(3,minmax(0,1fr))}

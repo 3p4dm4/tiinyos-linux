@@ -6,8 +6,10 @@
  * items are part of the menu the desktop shows from the start.
  *
  * The items go before the last separator (above Quit): separator, Device,
- * Control Panel. Idempotent per menu. 1.0.3 does not use this module: its
- * items are written into the minified bundle by tools/patch_main.py. */
+ * Control Panel, Agent apps (submenu, from src/m3_agents.js: the agent-store
+ * web apps installed on the Pocket). Idempotent per menu. 1.0.3 does not use
+ * this module: its items are written into the minified bundle by
+ * tools/patch_main.py. */
 'use strict';
 
 const ITEMS = [
@@ -25,6 +27,17 @@ function insertAt(items) {
   return items.length;
 }
 
+/* Submenu template for the agent-store web apps (src/m3_agents.js). Any error
+ * — module missing, device never queried — keeps the entry with a disabled
+ * placeholder instead of dropping it from the tray. */
+function agentsSubmenu() {
+  try {
+    const items = require('./m3_agents').menuItems();
+    if (Array.isArray(items) && items.length) return items;
+  } catch (e) { console.error('[M3] agent apps submenu:', e); }
+  return [{ id: 'm3-agent-none', label: 'No agent apps (sign in, then Refresh list)', enabled: false }];
+}
+
 function extend(menu, electron = require('electron')) {
   if (!menu || typeof menu.insert !== 'function') return false;
   if (menu.items.some((it) => it.id === ITEMS[0].id)) return false;
@@ -33,7 +46,15 @@ function extend(menu, electron = require('electron')) {
   for (const it of ITEMS) {
     menu.insert(at++, new electron.MenuItem({ id: it.id, label: it.label, click: () => open(it.module) }));
   }
+  menu.insert(at++, new electron.MenuItem({ id: 'm3-agents', label: 'Agent apps', submenu: agentsSubmenu() }));
+  // m3_agents rebuilds this menu when the app list changes, and keeps the list
+  // fresh on its own (60 s, unref'd). Both idempotent.
+  try {
+    const agents = require('./m3_agents');
+    agents.setTrayMenu(menu);
+    agents.start();
+  } catch (e) { console.error('[M3] agent apps:', e); }
   return true;
 }
 
-module.exports = { extend, ITEMS, insertAt };
+module.exports = { extend, ITEMS, insertAt, agentsSubmenu };

@@ -60,6 +60,8 @@ if [[ $ACTION == uninstall ]]; then
     "$HERE/tools/setup_hosts.sh" --remove \
       || say "could not remove the /etc/hosts block: run tools/setup_hosts.sh --remove yourself"
   fi
+  # the copies the app used (Device › Connection script, project icon)
+  run rm -f "$HOME/.local/share/tiinyos-linux/setup_hosts.sh" "$HOME/.local/share/tiinyos-linux/tiinyos-linux.png"
   if [[ $PURGE == 1 ]]; then
     # our own state only: the clone, the device and your generated files are untouched
     run rm -rf "$HOME/.config/tiinyos-linux"
@@ -111,7 +113,9 @@ say "bundle layout: $LAYOUT/ ($([[ $LAYOUT == dist ]] && echo 'TiinyOS 1.1' || e
 run cp "$HERE"/src/m3_performance.js "$HERE"/src/m3_device.js "$HERE"/src/m3_bench.js \
        "$HERE"/src/m3_preload.js "$HERE"/src/m3_cp.js "$HERE"/src/m3_activity.js "$HERE"/src/m3_ballshape.js \
        "$HERE"/src/m3_models.js "$HERE"/src/m3_care_store.js "$HERE"/src/m3_care.js "$HERE"/src/m3_lock.js "$HERE"/src/m3_netcheck.js \
-       "$HERE"/src/m3_tray.js "$HERE"/src/m3_logfiles.js "$MAIN/"
+       "$HERE"/src/m3_agents.js "$HERE"/src/m3_hosts.js "$HERE"/src/m3_tray.js "$HERE"/src/m3_logfiles.js "$MAIN/"
+# project icon: agent-app windows (m3_agents.appIcon) and the desktop entries below
+run cp "$HERE"/src/icons/tiinyos-linux.png "$MAIN/"
 run cp "$HERE"/src/performance.html "$HERE"/src/performance.css "$REND/"
 run rm -rf "$REND/m3perf"
 run cp -r "$HERE/src/m3perf" "$REND/m3perf"
@@ -141,7 +145,7 @@ import json, sys
 d = open(sys.argv[1], "rb").read()
 n = int.from_bytes(d[12:16], "little")
 h = json.dumps(json.loads(d[16:16 + n]))
-for f in ("performance.html", "m3_performance.js", "m3_bench.js", "m3_cp.js", "m3_activity.js", "m3_ballshape.js", "m3_models.js", "m3_care_store.js", "m3_care.js", "m3_lock.js", "m3_netcheck.js", "m3_tray.js", "m3_logfiles.js"):
+for f in ("performance.html", "m3_performance.js", "m3_bench.js", "m3_cp.js", "m3_activity.js", "m3_ballshape.js", "m3_models.js", "m3_care_store.js", "m3_care.js", "m3_lock.js", "m3_netcheck.js", "m3_agents.js", "m3_hosts.js", "tiinyos-linux.png", "m3_tray.js", "m3_logfiles.js"):
     assert f in h, f"{f} missing from header"
 assert "integrity" in h, "no integrity block"
 print("[tiinyos-linux] verify: header OK")
@@ -150,7 +154,11 @@ fi
 
 # 7. desktop entries (app + control panel launcher)
 if [[ $DRY == 0 ]]; then
-  mkdir -p "$HOME/.local/share/applications" "$HOME/Desktop"
+  mkdir -p "$HOME/.local/share/applications" "$HOME/Desktop" "$HOME/.local/share/tiinyos-linux"
+  ICON="$HOME/.local/share/tiinyos-linux/tiinyos-linux.png"
+  cp "$HERE/src/icons/tiinyos-linux.png" "$ICON"
+  # Device › Connection runs this copy to manage the /etc/hosts block (m3_hosts.js)
+  install -m 755 "$HERE/tools/setup_hosts.sh" "$HOME/.local/share/tiinyos-linux/setup_hosts.sh"
   cat > "$HOME/.local/share/applications/tiinyos.desktop" <<EOF
 [Desktop Entry]
 Type=Application
@@ -159,7 +167,7 @@ Name=TiinyOS
 Comment=Tiiny Pocket desktop client (Linux)
 Exec=$CLONE/launch.sh
 Path=$CLONE
-Icon=$CLONE/electron/resources/app-unpacked/$LOGO
+Icon=$ICON
 StartupWMClass=tiinyos
 StartupNotify=false
 Terminal=false
@@ -177,8 +185,8 @@ Terminal=false
 Categories=Utility;
 EOF
   # Standalone Device window (runs without the TiinyOS app, same source).
-  # Icon: src/ ships no icon asset, so we reuse the app logo the TiinyOS entry
-  # already points at (present in the clone after install).
+  # Icon: the project icon (src/icons/tiinyos-linux.png). The Control Panel
+  # entry keeps none: it is 0xStian's project, not ours to brand.
   cat > "$HOME/.local/share/applications/tiiny-device.desktop" <<EOF
 [Desktop Entry]
 Type=Application
@@ -187,7 +195,7 @@ Name=Tiiny Device
 Comment=Device window (standalone, without the TiinyOS app)
 Exec=$HERE/standalone/launch.sh device
 Path=$HERE/standalone
-Icon=$CLONE/electron/resources/app-unpacked/$LOGO
+Icon=$ICON
 StartupWMClass=tiiny-device
 StartupNotify=false
 Terminal=false

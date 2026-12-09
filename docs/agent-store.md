@@ -86,3 +86,42 @@ running", not a fault.
 **Observed 2026-12-09.** Name resolution and the device's per-name answers
 (502 stopped / 404 unknown) were checked on a real Pocket; opening an app end to
 end in the browser was not verified yet.
+
+## Opening an app as a desktop window
+
+The tray has **Agent apps**, one row per app installed on the Pocket:
+
+```
+Agent apps ▸ ● Odysseus            (running)
+             ○ OpenHands — stopped
+             ○ DeepSeek Harness — stopped
+             ─────────
+             Refresh list
+```
+
+The list comes from the device (`GET http://agent-services.api.tiiny/api/services`,
+Bearer key — the same key the app signed in with), it refreshes itself every
+60 seconds and on **Refresh list**. No key or no installed app shows one
+disabled row, "No agent apps (sign in, then Refresh list)".
+
+Clicking a running app opens it in **its own window**: the app's name in the
+title, no browser chrome, its own browser session (`persist:m3-agent-<id>`), so
+a login done there is kept per app and is not shared with the TiinyOS app. One
+window per app: clicking the app again focuses the window that is already open.
+Inside the window, links to the same app stay in it; a link to anywhere else
+(http/https) opens in your default browser, anything else is blocked.
+
+**When the app does not answer** the window shows a short local page instead of
+a raw error:
+
+- *"<Name> is not running on the Pocket. Start it from the agent store, then
+  Retry."* — the device answered 502/503/504 or did not answer at all.
+- *"The name <id>.agent.tiiny.local is not set on this PC: open Device ›
+  Connection and Apply."* — the name is missing from `/etc/hosts` (see above).
+
+**Retry** loads the app URL again.
+
+**Status.** The window, the list and the fallback page are covered by
+`tests/js/agents.test.js` (no device needed). Opening a real app end to end on a
+Pocket: not verified yet — the same unverified last step as the browser path
+above.

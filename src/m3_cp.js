@@ -94,7 +94,9 @@ function sameOrigin(u) {
 async function open() {
   const { BrowserWindow } = require('electron');
   if (win && !win.isDestroyed()) { win.show(); win.focus(); return; }
-  let title = 'Control Panel', target = URL;
+  // A community project (github.com/0xStian/tiiny-control-panel, MIT), not part
+  // of this repo: the title says whose it is, and stays (page titles ignored).
+  let title = 'Control Panel — community, by 0xStian', target = URL;
   try {
     await ensure();
     target = (await signInLink()) || URL; // fresh one-time link; falls back to the plain page
@@ -109,6 +111,7 @@ async function open() {
     show: false, // show only once content is there: no black flash
   });
   win.once('ready-to-show', () => win.show());
+  win.on('page-title-updated', (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(({ url }) => {
     console.log('[M3-cp] blocked window.open ->', url); return { action: 'deny' };
   });
