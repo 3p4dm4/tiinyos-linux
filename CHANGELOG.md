@@ -43,6 +43,7 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
   1.0.3 → 37.4.0).
 
 ### Changed
+- `LICENSE`: the copyright holder is "the tiinyos-linux contributors".
 - **Device window, visual pass:** model icons (served by the Pocket, checked and passed as data: URLs)
   next to every model in Status › In memory, Installed and the Model store; store rows down to one
   36 px line with an About column; downloads and imports show a progress bar with the percentage;
