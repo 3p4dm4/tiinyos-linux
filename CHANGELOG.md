@@ -10,6 +10,8 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 ## [Unreleased]
 
 ### Added
+- Test: the Device › Connection `/etc/hosts` channels refuse anything that is not a plain IPv4 address
+  before the script runs, and Remove reaches the real `tools/setup_hosts.sh` (on a temporary file, no sudo).
 - **Model management in Device › Models:** Tiiny's model store (search, type filter, free space,
   download with live progress and cancel), Delete for installed models (asks first; refused for a model
   in memory), and Import from Hugging Face (the Pocket checks the link and gives its reason or the base
