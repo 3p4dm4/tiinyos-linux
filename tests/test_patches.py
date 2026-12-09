@@ -118,6 +118,8 @@ V11_ANCHORS = (
     + "\twindow.once(\"ready-to-show\", onReady);\n\twindow.loadURL(options.floatingEntry);"
     + "\tcaptureReadiness(window);\n"
     + (V11_LOG + ";\n") * 3
+    + "\t\tasync synchronize(session, signal) {\n\t\t\ttry {\n"
+    + "\t\t\t\tconst result = await json(\"pc\", \"/account/update_auth_key\", signal, {"
 )
 
 
@@ -138,6 +140,10 @@ class TestPatchV11(PatchToolCase):
         self.assertNotIn(V11_LOG, s)
         # the tray items go in before the menu reaches the tray
         self.assertLess(s.index("m3_tray"), s.index('if (platform === "darwin")'))
+        # the device key the app hands to the PC service is kept for the extras,
+        # in memory only, before the request is made
+        self.assertIn("globalThis.__m3AuthKey = session.authKey;", s)
+        self.assertLess(s.index("__m3AuthKey"), s.index('"/account/update_auth_key"'))
 
     def test_wrong_log_count_is_drift(self):
         path = self._fixture(V11_ANCHORS.replace(V11_LOG + ";\n", "", 1))

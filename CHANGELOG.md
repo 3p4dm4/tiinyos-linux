@@ -9,6 +9,13 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 
 ## [Unreleased]
 
+### Fixed
+- On a machine with only the TiinyOS app signed in (no `tiiny` CLI logged in), every device
+  endpoint the extras use answered 401: Device window, activity indicator and device care saw
+  nothing. The key the app hands to the PC service after sign-in is now kept in memory for them
+  (`tools/patch_v11.py`, `src/m3_device.js`: CLI key first, then the app's; never on disk or in a
+  log). Checked on TiinyOS 1.1.2 in a HOME without CLI config: Device window live.
+
 ## [0.5.0] — 2026-12-09
 
 Support for **TiinyOS 1.1.x** (1.1.2 by default; 1.1.0 is the rewritten desktop app Tiiny released on
