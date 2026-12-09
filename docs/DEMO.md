@@ -54,7 +54,7 @@ all green. If a name is missing, see "If something goes wrong" below.
       boot and unlock its data before the models come back, so know how long it takes
       on this device and fill the wait with beat 4.
 - [ ] The Floating Ball is visible on screen.
-- [ ] If you will show an agent-store web app: Device › Connection › Check connection, and run `tools/setup_hosts.sh` if it lists missing app names.
+- [ ] If you will show an agent-store web app: Device › Connection › Check connection, and press **Apply** under *Device names in /etc/hosts* if it lists missing app names; check that tray › Agent apps shows it with a ● (running).
 
 ## The 5-minute demo
 
@@ -73,7 +73,10 @@ Say the line in quotes; the rest is what the visitor sees.
    plug it back. Device › Status shows the outage; the models reload one by one
    on their own. Say: "after a cut it puts its own models back."
 6. **(Optional)** Open the agent store in the app, or the Control Panel window
-   from the tray.
+   from the tray. If an agent web app is running on the Pocket (Odysseus,
+   OpenHands, n8n, …): **tray › Agent apps › that app** — it opens in its own
+   window, no browser around it. A stopped app shows "is not running on the
+   Pocket" instead of a hang.
 
 ## If something goes wrong
 

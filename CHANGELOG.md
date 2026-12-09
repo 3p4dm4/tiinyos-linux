@@ -10,11 +10,29 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 ## [Unreleased]
 
 ### Added
+- **Device › Connection › Device names in /etc/hosts:** the managed block's state (address, device
+  and agent-app names present, hand-made lines) with Preview change, Apply, Change IP… and Remove
+  block; one password prompt in the desktop's dialog. `tools/setup_hosts.sh --status` prints the same
+  as JSON (`src/m3_hosts.js`, docs/network.md: "What changes in /etc/hosts"). Checked live against a
+  copy of `/etc/hosts`.
+- **Agent-store web apps as desktop windows:** tray › Agent apps lists the apps installed on the
+  Pocket with their status and opens each in its own window (own session, links to other sites go to
+  the browser; a stopped app or a missing name gets a page saying what to do) (`src/m3_agents.js`).
+  Checked live with the 3 apps on a real Pocket; a running app opening end to end: not verified yet.
+- Project artwork: README header and app icon (`docs/assets/hero.png`, `docs/assets/logo-*.png`,
+  `src/icons/tiinyos-linux.png`, used by the menu entries and the agent windows). Drawn on a Tiiny
+  Pocket (Z-Image-Turbo); the Tiiny wordmark and Pocket render are Tiiny's, as the README says.
+
 - Agent-store web apps open on Linux: the Connection check lists the agent apps installed on the Pocket and writes their names to `~/.config/tiinyos-linux/agent-hosts`, and `tools/setup_hosts.sh` adds them to the `/etc/hosts` block (a third line); an installed-but-stopped app shows "Not running", not a fault (`src/m3_netcheck.js`, `src/m3perf/conn.js`, `tools/setup_hosts.sh`). Names and device behaviour observed on a real Pocket 2026-12-09; opening an app end to end in the browser: not verified yet.
 - `build_clone.sh --version latest` takes the newest TiinyOS on Tiiny's server, and any `X.Y.Z` is
   accepted (untested ones get a note; install.sh still stops on drift). The Electron version is read
   from the bundle's `TiinyOS.exe`, so a new release needs no script edit (checked: 1.1.2 → 45.2.2,
   1.0.3 → 37.4.0).
+
+### Changed
+- `fetch_control_panel.sh` installs the version of the community Control Panel tested with this repo
+  (2c4751a), not whatever is newest upstream; `--latest` opts in. The panel is credited to its author
+  (0xStian, MIT) in the README, FEATURES and its window title.
 
 ### Fixed
 - On a machine with only the TiinyOS app signed in (no `tiiny` CLI logged in), every device

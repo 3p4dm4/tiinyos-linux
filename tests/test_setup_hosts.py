@@ -157,6 +157,44 @@ class SetupHosts(unittest.TestCase):
         self.assertIn(f"\n{BLOCK}", self.content())
         self.assertNotIn(".agent.tiiny.local", self.content())
 
+    # ---- --status (Device › Connection reads this; it never writes) ----
+    def status(self, *args):
+        import json
+        before = self.content()
+        r = self.run_script("--status", "--ip", "10.0.0.2", *args)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.content(), before, "--status writes nothing")
+        return json.loads(r.stdout.strip().splitlines()[-1])
+
+    def test_status_without_block(self):
+        s = self.status()
+        self.assertEqual(s["block"], False)
+        self.assertIsNone(s["blockIp"])
+        self.assertEqual(s["deviceIp"], "10.0.0.2")
+        self.assertEqual(s["names"], {"total": 14, "present": 0})
+        self.assertEqual(s["agents"], {"total": 0, "present": 0})
+        self.assertEqual(s["handLines"], 0)
+
+    def test_status_with_block_and_agents(self):
+        self.agent_hosts.write_text("odysseus.agent.tiiny.local\nn8n.agent.tiiny.local\n")
+        self.run_script("--ip", "10.0.0.2")
+        s = self.status()
+        self.assertEqual((s["block"], s["blockIp"]), (True, "10.0.0.2"))
+        self.assertEqual(s["names"]["present"], 14)
+        self.assertEqual(s["agents"], {"total": 2, "present": 2})
+
+    def test_status_block_on_an_old_address(self):
+        self.hosts.write_text(BASE + "\n" + BLOCK)       # block points at 10.0.0.2
+        s = self.status("--ip", "10.0.0.9")              # the Pocket moved
+        self.assertEqual((s["blockIp"], s["deviceIp"]), ("10.0.0.2", "10.0.0.9"))
+        self.assertEqual(s["names"]["present"], 0)
+
+    def test_status_counts_hand_lines(self):
+        self.hosts.write_text(BASE + LINE1 + "\n# " + LINE2 + "\n")   # one live, one commented out
+        s = self.status()
+        self.assertEqual(s["handLines"], 1)
+        self.assertEqual(s["names"]["present"], 10)
+
     def test_block_names_match_the_app_list(self):
         """The copy in the script must stay the list the app actually uses."""
         js = (ROOT / "src" / "m3_netcheck.js").read_text()
