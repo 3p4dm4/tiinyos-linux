@@ -174,3 +174,28 @@ test('jobs and jobControl: sanitized rows; only known actions and safe ids reach
   await assert.rejects(store.jobControl('imp_1', 'format', f.deps), /invalid action/);
   await assert.rejects(store.jobControl('../x', 'pause', f.deps), /invalid import id/);
 });
+
+test('icons: only real images become data: URLs; a network failure is not remembered', async () => {
+  store._iconCache.clear();
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52]) // PNG signature + IHDR;
+  let calls = 0, fail = true;
+  const deps = { base: BASE, fetch: async (u) => {
+    calls++;
+    if (u.includes('/flaky/')) { if (fail) throw new Error('ECONNRESET'); return { ok: true, arrayBuffer: async () => PNG }; }
+    if (u.includes('/html/')) return { ok: true, arrayBuffer: async () => Buffer.from('<svg onload=alert(1)>') };
+    if (u.includes('/huge/')) return { ok: true, arrayBuffer: async () => Buffer.concat([PNG, Buffer.alloc(70 * 1024)]) };
+    if (u.includes('/none/')) return { ok: false, status: 404 };
+    return { ok: true, arrayBuffer: async () => PNG };
+  } };
+  const out = await store.icons(['a/png', 'x/html', 'x/huge', 'x/none', 'x/flaky', '../bad', 42], deps);
+  assert.match(out['a/png'], /^data:image\/png;base64,/);
+  assert.equal(out['x/html'], '');
+  assert.equal(out['x/huge'], '');
+  assert.equal(out['x/none'], '');
+  assert.equal(out['x/flaky'], '');
+  assert.ok(!('../bad' in out));
+  const before = calls; fail = false;
+  const again = await store.icons(['a/png', 'x/flaky'], deps);
+  assert.equal(calls - before, 1, 'a/png from the cache, x/flaky asked again');
+  assert.match(again['x/flaky'], /^data:image\/png/);
+});

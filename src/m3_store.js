@@ -16,6 +16,8 @@
  *          (event stream; not tried live: an import downloads gigabytes)
  *   GET    /api/v1/models/import          the import jobs
  *   POST   /api/v1/models/import/{job}/{pause|resume|cancel}, DELETE …/import/{job}
+ *   GET    /api/v1/models/online_models/{id}/icon   PNG, ~2 KB, no key needed;
+ *          handed to the window as a data: URL (its CSP allows no other image)
  *
  * Everything the device says (names, descriptions, reasons) is data: trimmed,
  * control characters removed, never HTML. The device key comes from
@@ -259,8 +261,47 @@ async function jobControl(id, action, deps) {
   return { action, status: text(r && (r.import_status || r.status), 40), message: text(r && r.message, 200) };
 }
 
+/* Model icons for the Device window, as data: URLs. Only real images pass
+ * (PNG/JPEG/WebP by their first bytes, at most 64 KB); a model without one gets
+ * ''. Kept in memory for the session: the store has about a hundred icons. A
+ * network failure is not cached, so the next call tries again. */
+const ICON_MAX = 64 * 1024;
+const iconCache = new Map();
+function imageType(b) {
+  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b.length > 12 && b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  return '';
+}
+async function icons(ids, deps) {
+  const d = use(deps);
+  const list = [...new Set((Array.isArray(ids) ? ids : []).filter(validId))].slice(0, 200);
+  const out = {};
+  const todo = list.filter((id) => {
+    if (iconCache.has(id)) { out[id] = iconCache.get(id); return false; }
+    return true;
+  });
+  for (let i = 0; i < todo.length; i += 6) {
+    await Promise.all(todo.slice(i, i + 6).map(async (id) => {
+      try {
+        const r = await d.fetch(`${d.base}/api/v1/models/online_models/${modelPath(id)}/icon`, { redirect: 'error', signal: AbortSignal.timeout(8000) });
+        let url = '';
+        if (r.ok) {
+          const b = Buffer.from(await r.arrayBuffer());
+          const t = imageType(b);
+          if (t && b.length <= ICON_MAX) url = `data:${t};base64,${b.toString('base64')}`;
+        }
+        iconCache.set(id, url);
+        out[id] = url;
+      } catch { out[id] = ''; } // not cached: try again next time
+    }));
+  }
+  return out;
+}
+
 module.exports = {
+  icons,
   catalog, download, remove, inspect, importModel, jobs, jobControl,
   // for tests
-  validId, modelPath, hfUrl, storeRow, summary, inspection, jobRow,
+  validId, modelPath, hfUrl, imageType, _iconCache: iconCache, storeRow, summary, inspection, jobRow,
 };

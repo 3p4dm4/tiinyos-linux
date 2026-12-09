@@ -31,6 +31,42 @@ M3.store = (function () {
   function installed(m) { return m.status === 'downloaded' || m.status === 'running'; }
   function byId(id) { return last.cat ? last.cat.models.filter(function (m) { return m.id === id; })[0] : null; }
 
+  /* Model icons: data: URLs from main (m3:device:store:icons), asked once per
+   * id. Until one arrives, or for a model without one, an empty square keeps
+   * the names aligned. Icons identify the model; for a screen reader the name
+   * next to it says it all, so alt is empty. */
+  var icons = {}, asked = {};
+  function iconEl(id) {
+    var url = icons[id];
+    if (url) { var img = el('img', 'micon'); img.alt = ''; img.src = url; img.width = 20; img.height = 20; return img; }
+    var ph = el('span', 'micon'); ph.setAttribute('aria-hidden', 'true'); return ph;
+  }
+  function loadIcons(ids) {
+    var want = ids.filter(function (id) { return id && !asked[id]; });
+    if (!want.length || !window.m3 || !window.m3.invoke) return;
+    want.forEach(function (id) { asked[id] = true; });
+    call('m3:device:store:icons', want).then(function (got) {
+      var any = false;
+      Object.keys(got || {}).forEach(function (id) {
+        if (typeof got[id] === 'string' && got[id].indexOf('data:image/') === 0) { icons[id] = got[id]; any = true; }
+        else if (got[id] !== '') delete asked[id]; // not answered: ask again later
+      });
+      if (any) { renderStore(); M3.models.rerender(); }
+    }).catch(function () { want.forEach(function (id) { delete asked[id]; }); });
+  }
+  /* A thin bar and the number, for downloads and imports. */
+  function progressEl(word, pct) {
+    var wrap = el('span', 'prog');
+    wrap.appendChild(st(word, 'warn'));
+    var m = el('span', 'meter'); m.setAttribute('role', 'progressbar');
+    m.setAttribute('aria-valuemin', '0'); m.setAttribute('aria-valuemax', '100'); m.setAttribute('aria-valuenow', String(Math.round(pct)));
+    m.setAttribute('aria-label', word);
+    var i = el('i'); i.style.width = Math.max(0, Math.min(100, pct)) + '%'; m.appendChild(i);
+    wrap.appendChild(m);
+    wrap.appendChild(el('span', 'num', Math.round(pct) + '%'));
+    return wrap;
+  }
+
   /* ---- shared confirmation (native dialog: Escape cancels, focus returns) ---- */
   function confirmBox(title, lines, okText, danger, opener, onOk) {
     var d = document.getElementById('store-dialog');
@@ -66,7 +102,7 @@ M3.store = (function () {
     var sn = el('p', 'note'); sn.id = 'store-note'; sn.setAttribute('aria-live', 'polite'); s.appendChild(sn);
     var t = el('table'); t.setAttribute('aria-labelledby', 'h-store');
     var th = el('thead'), tr = el('tr');
-    [['Model'], ['Size', 1], ['Type'], ['Params', 1], ['', 1]].forEach(function (c) { tr.appendChild(el('th', c[1] ? 'right' : '', c[0])); });
+    [['Model'], ['About'], ['Type'], ['Size', 1], ['Params', 1], ['', 1]].forEach(function (c) { tr.appendChild(el('th', c[1] ? 'right' : '', c[0])); });
     th.appendChild(tr); t.appendChild(th);
     var tb = el('tbody'); tb.id = 'store-m'; t.appendChild(tb);
     s.appendChild(t);
@@ -111,7 +147,7 @@ M3.store = (function () {
     tb.textContent = '';
     if (!last.cat) {
       var tr0 = el('tr'), td0 = el('td', 'note', last.catErr ? 'Store not available: ' + reason(last.catErr) + '.' : 'Reading the store from the Pocket…');
-      td0.setAttribute('colspan', 5); tr0.appendChild(td0); tb.appendChild(tr0);
+      td0.setAttribute('colspan', 6); tr0.appendChild(td0); tb.appendChild(tr0);
       return;
     }
     var c = last.cat;
@@ -135,22 +171,24 @@ M3.store = (function () {
     var avail = c.models.filter(function (m) { return !installed(m); }).length;
     document.getElementById('h-store').textContent = 'Model store (' + avail + ' not on the Pocket)';
     if (!rows.length) {
-      var tr1 = el('tr'), td1 = el('td', 'note', 'No model matches.'); td1.setAttribute('colspan', 5); tr1.appendChild(td1); tb.appendChild(tr1);
+      var tr1 = el('tr'), td1 = el('td', 'note', 'No model matches.'); td1.setAttribute('colspan', 6); tr1.appendChild(td1); tb.appendChild(tr1);
     }
     rows.forEach(function (m) {
       var tr = el('tr');
       var name = el('td', 'name');
-      name.appendChild(el('span', null, m.name));
+      name.appendChild(iconEl(m.id));
+      name.appendChild(el('span', 'nm', m.name));
       if (m.trending) name.appendChild(el('span', 'tag', 'trending'));
       name.title = m.id;
-      if (m.summary) { var sum = el('div', 'store-sum', m.summary); sum.title = m.summary; name.appendChild(sum); }
       tr.appendChild(name);
+      var about = el('td', 'about', m.summary || '—'); if (m.summary) about.title = m.summary;
+      tr.appendChild(about);
+      tr.appendChild(el('td', 'type', m.type || '—'));
       tr.appendChild(el('td', 'right num', m.size ? h.fmtBytes(m.size) : '—'));
-      tr.appendChild(el('td', null, m.type || '—'));
       tr.appendChild(el('td', 'right num', m.params || '—'));
       var act = el('td', 'right state');
       if (m.status === 'downloading') {
-        act.appendChild(st('Downloading ' + Math.round(m.progress) + '%', 'warn'));
+        act.appendChild(progressEl('Downloading', m.progress));
         act.appendChild(document.createTextNode(' '));
         var cx = btn('Cancel', 'danger');
         cx.setAttribute('aria-label', 'Cancel the download of ' + m.name);
@@ -168,6 +206,7 @@ M3.store = (function () {
       tr.appendChild(act);
       tb.appendChild(tr);
     });
+    loadIcons(rows.map(function (m) { return m.id; }));
   }
 
   function download(m, b) {
@@ -287,9 +326,10 @@ M3.store = (function () {
       tr.appendChild(el('td', 'name', j.name));
       var s = el('td', 'state');
       var cls = ENDED_JOB.test(j.status) ? 'bad' : ACTIVE_JOB.test(j.status) || PAUSED_JOB.test(j.status) ? 'warn' : 'idle';
-      s.appendChild(st((j.status || 'unknown').replace(/_/g, ' '), cls));
-      var extra = [j.stage ? j.stage.replace(/_/g, ' ') : '', j.progress != null ? Math.round(j.progress) + '%' : ''].filter(Boolean).join(' · ');
-      if (extra) s.appendChild(document.createTextNode(' ' + extra));
+      var word = (j.status || 'unknown').replace(/_/g, ' ');
+      if (j.progress != null && cls === 'warn') s.appendChild(progressEl(word, j.progress));
+      else s.appendChild(st(word, cls));
+      if (j.stage) s.appendChild(el('span', 'note', ' ' + j.stage.replace(/_/g, ' ')));
       if (j.error) s.appendChild(el('div', 'note', j.error));
       tr.appendChild(s);
       var act = el('td', 'right');
@@ -345,5 +385,5 @@ M3.store = (function () {
     M3.bus.on('tab', function (id) { if (id === 'tab-models') refresh(); });
   }
 
-  return { init: init, askDelete: askDelete, refresh: refresh, _last: last };
+  return { init: init, askDelete: askDelete, refresh: refresh, iconEl: iconEl, loadIcons: loadIcons, progressEl: progressEl, _last: last };
 })();
