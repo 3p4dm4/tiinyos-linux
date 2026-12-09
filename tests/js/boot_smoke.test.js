@@ -213,6 +213,8 @@ function buildWindow(over) {
   return { window, document: doc };
 }
 
+// the name of a model cell: in its .nm span when the cell also holds an icon
+function nameOf(td) { const n = td.querySelector('.nm'); return (n || td).textContent; }
 function tick(n) { let p = Promise.resolve(); for (let i = 0; i < (n || 6); i++) p = p.then(() => {}); return p; }
 
 const ORDER = ['helpers.js', 'tabs.js', 'bench.js', 'status.js', 'models.js', 'store.js', 'chart.js', 'usage.js', 'power.js', 'conn.js', 'data.js', 'main.js'];
@@ -255,10 +257,10 @@ test('Device window boots against the fail-soft contract without throwing', asyn
 
   // 4) Status › In memory: rows from m3:models (name falls back to id); Models › installed from m3:store (display name)
   const mm = document.getElementById('inmem');
-  const names = Array.prototype.map.call(mm.querySelectorAll('td.name'), function (n) { return n.textContent; });
+  const names = Array.prototype.map.call(mm.querySelectorAll('td.name'), nameOf);
   assert.ok(names.indexOf('tiel-coder-35b') > -1, 'in-memory lists the loaded id: ' + names.join(', '));
   const inst = document.getElementById('inst-m');
-  const instNames = Array.prototype.map.call(inst.querySelectorAll('td.name'), function (n) { return n.textContent; });
+  const instNames = Array.prototype.map.call(inst.querySelectorAll('td.name'), nameOf);
   assert.ok(instNames.indexOf('TIEL Coder 35B') > -1, 'installed uses the store display name: ' + instNames.join(', '));
 
   // 5) Usage: engine absent -> explicit "not available", and NO fake numbers
@@ -525,11 +527,15 @@ test('Models › Model store: what is not on the Pocket, downloading first, Down
   const { document, sent } = storeWindow();
   await tick(12);
   const rows = document.getElementById('store-m').querySelectorAll('tr');
-  const names = rows.map((r) => r.querySelector('td.name').children[0].textContent);
+  const names = rows.map((r) => nameOf(r.querySelector('td.name')));
   assert.deepEqual(names, ['Busy', 'Qwen3-4B-Instruct-2507', 'Kokoro-82M'], 'installed hidden; downloading, then trending, then downloads');
   assert.equal(document.getElementById('h-store').textContent, 'Model store (3 not on the Pocket)');
   assert.match(document.getElementById('store-disk').textContent, /free on the Pocket/);
-  assert.match(rows[0].querySelector('.st').textContent, /Downloading 43%/);
+  assert.equal(rows[0].querySelector('.st').textContent, 'Downloading');
+  const bar = rows[0].querySelector('.meter');
+  assert.equal(bar.getAttribute('role'), 'progressbar');
+  assert.equal(bar.getAttribute('aria-valuenow'), '43');
+  assert.equal(rows[0].querySelector('.prog').querySelector('.num').textContent, '43%');
   assert.equal(rows[0].querySelector('button').textContent, 'Cancel');
   const dl = rows[2].querySelector('button');
   assert.equal(dl.textContent, 'Download');
@@ -542,7 +548,7 @@ test('Models › Installed: Delete asks first, and a model in memory has no Dele
   const { document, sent } = storeWindow();
   await tick(12);
   const rows = document.getElementById('inst-m').querySelectorAll('tr');
-  const row = (n) => rows.filter((r) => r.querySelector('td.name') && r.querySelector('td.name').textContent === n)[0];
+  const row = (n) => rows.filter((r) => r.querySelector('td.name') && nameOf(r.querySelector('td.name')) === n)[0];
   assert.equal(row('TIEL Coder 35B').querySelectorAll('button.del').length, 0, 'in memory: no Delete');
   const del = row('Qwen 3.8 27B MTP').querySelector('button.del');
   assert.equal(del.textContent, 'Delete');
