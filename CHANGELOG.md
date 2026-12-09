@@ -19,6 +19,10 @@ device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`
 - `tools/setup_hosts.sh`: the 14 device names in a marked block of `/etc/hosts`, with the Pocket
   found on the USB link (`--ip` over Wi-Fi); idempotent, `--dry-run`, `--remove`, and it never
   edits a line outside its block.
+- TiinyOS 1.1.1 and 1.1.2: `build_clone.sh --version 1.1.1|1.1.2`, and 1.1.2 is now the default.
+  Both use Electron 45.2.2 and match every anchor of `tools/patch_v11.py`; 1.1.2 was built,
+  installed and run against a Pocket. Its new network check logs
+  `network-risk-observer-unavailable` once on Linux and the app goes on.
 - Device window: "Open in Control Panel" next to what this window does not do — new models
   (store, download, import) in Models, firmware and backups in Power, Wi-Fi in Connection. One new
   IPC channel, `m3:device:openControlPanel`, runs the same `m3_cp.open()` as the tray item.
@@ -56,6 +60,7 @@ device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`
 ### Fixed
 - README told people to run `uninstall.sh`, which does not exist: the command is
   `./install.sh --uninstall` (plus `tools/setup_hosts.sh --remove` for `/etc/hosts`).
+- Control Panel window did not start when the app was launched without `TIINY_CP_PY` (autostart, desktop icon): the Python interpreter is now looked up as an absolute path (`TIINY_CP_PY`, common locations, then `PATH`).
 - TiinyOS 1.1.0 never starts the Linux PC service (1.0.3 did), so after a reboot the app could
   not see the device. `launch.sh` now starts it when nothing answers on port 60000
   (`tools/pcsvr_start.sh`), with the device address from the `/etc/hosts` line

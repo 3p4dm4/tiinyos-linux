@@ -4,10 +4,10 @@
 # Nothing proprietary is shipped in this repository: you download the official
 # artifacts yourself, exactly as the vendor's updater would.
 #
-# Usage: ./build_clone.sh [--dest DIR] [--version 1.1.0|1.0.3]
+# Usage: ./build_clone.sh [--dest DIR] [--version 1.1.2|1.1.1|1.1.0|1.0.3]
 set -euo pipefail
 DEST="${HOME}/.local/tiinyos-clone"
-TIINYOS_VERSION=1.1.0
+TIINYOS_VERSION=1.1.2
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dest) DEST="$2"; shift 2 ;;
@@ -18,9 +18,9 @@ done
 # Each TiinyOS release runs on the Electron it was built with (read from the
 # Windows TiinyOS.exe: "Electron/<version>").
 case "$TIINYOS_VERSION" in
-  1.1.0) ELECTRON_VERSION=45.2.2 ;;
+  1.1.0|1.1.1|1.1.2) ELECTRON_VERSION=45.2.2 ;;
   1.0.3) ELECTRON_VERSION=37.4.0 ;;
-  *) echo "unsupported TiinyOS version: $TIINYOS_VERSION (1.1.0 or 1.0.3)" >&2; exit 1 ;;
+  *) echo "unsupported TiinyOS version: $TIINYOS_VERSION (1.1.2, 1.1.1, 1.1.0 or 1.0.3)" >&2; exit 1 ;;
 esac
 
 BUNDLE_URL="https://files.tiinycdn.com/update/blobs/tiinyos-${TIINYOS_VERSION}-windows-amd64.exe"
