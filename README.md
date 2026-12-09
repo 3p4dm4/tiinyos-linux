@@ -32,7 +32,7 @@ Panel and applies the feature pack. Then launch it:
 ```
 
 Options: `--ip <address>` when the Pocket is on Wi-Fi (the address the Tiiny app
-or your router shows — over USB it is found by itself), `--version 1.0.3` for the
+or your router shows — over USB it is found by itself), `--version 1.1.1|1.1.0|1.0.3` (default 1.1.2) for an
 previous app, `--dest DIR` for another clone location, `--no-control-panel` to
 skip the community panel. `./setup.sh --help` lists them; re-running setup.sh is
 safe.
@@ -43,7 +43,7 @@ If you prefer the steps one by one, or the automatic `/etc/hosts` write is not a
 option on your machine:
 
 ```bash
-./build_clone.sh                     # official bundle + Electron (--version 1.0.3 for the old app)
+./build_clone.sh                     # official bundle + Electron (TiinyOS 1.1.2; --version for an older one)
 # then the /etc/hosts lines from docs/network.md, with your device IP —
 # login fails without them. Device › Connection › Check connection tells you
 # if any name is missing.
@@ -65,6 +65,15 @@ logs in and stays connected across restarts of the PC service (checked
 extras (tray items, Floating Ball badge) is installed and running and is
 waiting for the visual check that 1.0.3 had; the end-to-end test above was
 run on 1.0.3.
+
+**TiinyOS 1.1.2** (2026-12-04) and 1.1.1 (2026-11-28) use the same Electron
+(45.2.2) and the same code at every place the feature pack patches. On
+2026-12-09 a 1.1.2 clone was built, the pack installed, and the app started
+against a Tiiny Pocket over USB: signed in, chat history and the device's
+models shown, extras running (activity indicator, device care). 1.1.2 logs one
+harmless warning on Linux, `network-risk-observer-unavailable`: its new
+network check needs a helper Tiiny ships only for Windows and macOS, and the
+app starts without it.
 
 What this port covers: login, chat, model manager, and the extras in the
 table below. Pages of the official app not exercised by this port may still
