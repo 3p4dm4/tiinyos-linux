@@ -60,6 +60,11 @@ option on your machine:
 ./install.sh --clone-dir <DEST>
 ```
 
+A clone outside `~/.local/tiinyos-clone` counts as a test copy: installing or
+uninstalling it leaves the menu and desktop entries, the `/etc/hosts` block and
+your settings to the real install. Add `--desktop` when such a clone *is* your
+real install (`setup.sh` always does).
+
 ## Demo
 
 Running a demo at a booth or event? [`docs/DEMO.md`](docs/DEMO.md) is a

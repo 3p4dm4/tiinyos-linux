@@ -35,6 +35,10 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
   (0xStian, MIT) in the README, FEATURES and its window title.
 
 ### Fixed
+- A test install (`install.sh --clone-dir` outside `~/.local/tiinyos-clone`) no longer takes over the
+  shared menu/desktop entries, and uninstalling one no longer removes the real install's `/etc/hosts`
+  block, shared copies or settings (`--purge`). `--desktop` forces the old behaviour; `setup.sh`
+  passes it. Checked on an isolated home: four cases (install/uninstall, with/without `--desktop`).
 - On a machine with only the TiinyOS app signed in (no `tiiny` CLI logged in), every device
   endpoint the extras use answered 401: Device window, activity indicator and device care saw
   nothing. The key the app hands to the PC service after sign-in is now kept in memory for them
