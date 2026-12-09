@@ -15,6 +15,7 @@
 #   --dry-run      print a unified diff, change nothing
 #   --remove       drop the managed block, leave the rest of the file alone
 #   --hosts-file   file to edit (default /etc/hosts; env TIINY_HOSTS_FILE)
+#   agent apps: names listed in ${TIINY_AGENT_HOSTS_FILE:-~/.config/tiinyos-linux/agent-hosts} (written by the Device window › Connection check after sign-in) add a third block line
 #
 # Lines outside the block are never edited: names pinned by hand on the target IP
 # are left as they are, names pinned on another IP stop the script and are
@@ -38,7 +39,7 @@ declare -A IS_NAME=()
 for n in "${NAMES[@]}"; do IS_NAME["$n"]=1; done
 
 usage() {
-  sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'
 }
 say() { printf '[setup_hosts] %s\n' "$*"; }
 die() { printf '[setup_hosts] %s\n' "$*" >&2; exit 1; }
@@ -138,6 +139,24 @@ for line in "${CUR[@]}"; do
 done
 (( in_block == 1 )) && say "warning: BEGIN without END — the rest of the file is treated as our block and rewritten"
 
+# ---- agent-store app names (optional third block line) ----------------------
+# Names the Device window › Connection check wrote for the agent-store web apps
+# installed on the Pocket (docs/agent-store.md). Only well-formed
+# <id>.agent.tiiny.local names count; every other line is ignored silently.
+# Read before the hand-pinned check: "everything is already there by hand" must
+# include these names too.
+AGENT_HOSTS_FILE="${TIINY_AGENT_HOSTS_FILE:-$HOME/.config/tiinyos-linux/agent-hosts}"
+AGENT_RE='^[a-z0-9][a-z0-9-]{0,62}\.agent\.tiiny\.local$'
+declare -a AGENT_NAMES=()
+if [[ -f "$AGENT_HOSTS_FILE" ]]; then
+  while IFS= read -r line; do
+    [[ "$line" =~ $AGENT_RE ]] && AGENT_NAMES+=("$line")
+  done < "$AGENT_HOSTS_FILE"
+  if (( ${#AGENT_NAMES[@]} > 0 )); then
+    mapfile -t AGENT_NAMES < <(printf '%s\n' "${AGENT_NAMES[@]}" | sort -u)
+  fi
+fi
+
 # ---- names pinned by hand, outside the block --------------------------------
 if (( REMOVE == 0 )); then
   declare -a FOREIGN=()
@@ -165,25 +184,32 @@ if (( REMOVE == 0 )); then
     # all on the right address: done only if every name is there (an older
     # hand-made line often lacks the last four); otherwise the block adds the
     # missing ones — a repeated name on the same address is harmless
+    # every name on a hand-made line for this address (agent names may sit on a
+    # line of their own, without any of the 14)
     declare -A HAND=()
-    for line in "${FOREIGN[@]}"; do
+    for line in "${BODY[@]}"; do
+      line="${line%%#*}"
       read -ra parts <<< "$line"
+      [[ ${#parts[@]} -gt 1 && "${parts[0]}" == "$IP" ]] || continue
       for name in "${parts[@]:1}"; do HAND["${name,,}"]=1; done
     done
+    WANTED=("${NAMES[@]}" "${AGENT_NAMES[@]}")
     missing=0
-    for n in "${NAMES[@]}"; do [[ -n "${HAND[$n]:-}" ]] || missing=$((missing + 1)); done
+    for n in "${WANTED[@]}"; do [[ -n "${HAND[$n]:-}" ]] || missing=$((missing + 1)); done
     if (( missing == 0 )); then
       say "already configured by hand, nothing to do: $HOSTS_FILE"
       exit 0
     fi
-    say "$missing of the ${#NAMES[@]} names are missing from the lines added by hand: adding the block"
+    say "$missing of the ${#WANTED[@]} names are missing from the lines added by hand: adding the block"
   fi
 fi
 
 # ---- build the new file -----------------------------------------------------
 declare -a BLOCK=()
 if (( REMOVE == 0 )); then
-  BLOCK=("$BEGIN_MARK" "$IP ${NAMES[*]:0:10}" "$IP ${NAMES[*]:10}" "$END_MARK")
+  BLOCK=("$BEGIN_MARK" "$IP ${NAMES[*]:0:10}" "$IP ${NAMES[*]:10}")
+  if (( ${#AGENT_NAMES[@]} > 0 )); then BLOCK+=("$IP ${AGENT_NAMES[*]}"); fi
+  BLOCK+=("$END_MARK")
 fi
 if (( REMOVE == 1 && INSERT < 0 )); then
   say "no tiinyos-linux block in $HOSTS_FILE, nothing to remove"

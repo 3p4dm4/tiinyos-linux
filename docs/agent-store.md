@@ -62,3 +62,27 @@ no Linux build).
 - Some entries carry `status: 0` instead of `2` (Open WebUI, Odysseus,
   OpenHands, OpenClaw, AutoGPT). Interpretation, **not verified**: `2` =
   installable now, `0` = listed but not yet released. Treat as unconfirmed.
+
+## Web apps on Linux: the names
+
+**Problem.** The web apps above open at `http://<id>.agent.tiiny.local`. On
+Linux that name does not resolve (mDNS gives no answer), so the browser shows
+"Server Not Found".
+
+**The device already serves them.** On a real Pocket (device OS 0.1.58, seen
+2026-12-09) the device answers by name on port 80: a request with
+`Host: odysseus.agent.tiiny.local` returns 502 when the app is installed but
+stopped, and 404 for an unknown id. So the whole fix is to point
+`<id>.agent.tiiny.local` at the device address.
+
+**Fix on this port.** Open **Device › Connection › Check connection** after
+signing in: it lists the installed agent apps (from
+`GET http://agent-services.api.tiiny/api/services`, Bearer auth) as extra rows
+and writes their names to `~/.config/tiinyos-linux/agent-hosts`. Then run
+`tools/setup_hosts.sh`: it adds those names to the same `/etc/hosts` block as a
+third line (one password prompt). An installed-but-stopped app shows "Not
+running", not a fault.
+
+**Observed 2026-12-09.** Name resolution and the device's per-name answers
+(502 stopped / 404 unknown) were checked on a real Pocket; opening an app end to
+end in the browser was not verified yet.

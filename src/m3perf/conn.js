@@ -28,7 +28,7 @@ M3.conn = (function () {
     var sec = el('section');
     var sh = el('div', 'sec-head');
     var h2 = el('h2'); h2.id = 'h-conn'; h2.textContent = 'Connection check'; sh.appendChild(h2);
-    sh.appendChild(el('span', 'note', 'the 14 device names the TiinyOS app uses: where each resolves, and whether it answers'));
+    sh.appendChild(el('span', 'note', 'the device names the TiinyOS app uses, and the agent-store web apps installed on the Pocket: where each resolves, and whether it answers'));
     sh.appendChild(el('span', 'spacer'));
     var btn = el('button', null, 'Check connection'); btn.type = 'button'; btn.id = 'conn-run';
     btn.addEventListener('click', runCheck);
@@ -48,6 +48,7 @@ M3.conn = (function () {
       if (navigator.clipboard) navigator.clipboard.writeText(line.textContent).then(function () { copy.textContent = 'Copied'; });
     });
     fix.appendChild(copy);
+    fix.appendChild(el('p', 'note', 'Or run tools/setup_hosts.sh from the tiinyos-linux folder: it adds the agent apps too (one password prompt).'));
     sec.appendChild(fix);
     p.appendChild(sec);
     p.appendChild(M3.cp.hint('Wi-Fi setup'));
@@ -57,11 +58,11 @@ M3.conn = (function () {
 
   /* ---------- the check ---------- */
   var VERDICT = { ok: ['Answers', 'ok'], 'service-down': ['Service down', 'warn'], 'no-answer': ['No answer', 'bad'],
-    missing: ['Not set', 'bad'], elsewhere: ['Wrong address', 'bad'] };
+    missing: ['Not set', 'bad'], elsewhere: ['Wrong address', 'bad'], 'agent-stopped': ['Not running', 'idle'] };
   function runCheck() {
     var btn = document.getElementById('conn-run'), sum = document.getElementById('conn-sum');
     if (!window.m3 || !window.m3.invoke) { sum.textContent = 'Not available in this build.'; return; }
-    btn.disabled = true; btn.setAttribute('aria-busy', 'true'); sum.textContent = 'Checking 14 names…';
+    btn.disabled = true; btn.setAttribute('aria-busy', 'true'); sum.textContent = 'Checking…';
     window.m3.invoke('m3:device:netcheck').then(renderCheck).catch(function (e) {
       sum.textContent = 'Check failed: ' + short(e.message || e);
     }).then(function () { btn.disabled = false; btn.removeAttribute('aria-busy'); });
@@ -73,7 +74,10 @@ M3.conn = (function () {
     rows.textContent = '';
     r.hosts.forEach(function (x) {
       var tr = document.createElement('tr');
-      tr.appendChild(el('td', 'mono', x.host));
+      var nameTd = el('td', 'mono');
+      if (x.agent) nameTd.appendChild(el('span', 'tag', 'app'));
+      nameTd.appendChild(document.createTextNode(x.host));
+      tr.appendChild(nameTd);
       tr.appendChild(el('td', 'mono', x.address ? x.address + (x.inHosts ? '' : ' (DNS)') : '—'));
       var v = VERDICT[x.verdict] || [x.verdict, 'idle'];
       var ans = el('td', 'state'); ans.appendChild(st(v[0] + (x.http ? ' · ' + x.http : ''), v[1])); tr.appendChild(ans);

@@ -4,6 +4,7 @@ The script is run with --hosts-file <tmp> and --ip 10.0.0.2, so nothing here
 touches /etc/hosts, needs sudo, or touches the network (the device probe only
 runs when --ip is missing).
 """
+import os
 import re
 import subprocess
 import tempfile
@@ -28,13 +29,17 @@ class SetupHosts(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.hosts = Path(self.tmp.name) / "hosts"
         self.hosts.write_text(BASE)
+        # agent-store app names file (written by the Device window); absent unless a test
+        # creates it, so the default block stays the two device lines.
+        self.agent_hosts = Path(self.tmp.name) / "agent-hosts"
 
     def tearDown(self):
         self.tmp.cleanup()
 
     def run_script(self, *args):
+        env = {**os.environ, "TIINY_AGENT_HOSTS_FILE": str(self.agent_hosts)}
         return subprocess.run(["bash", str(SCRIPT), "--hosts-file", str(self.hosts), *args],
-                              capture_output=True, text=True, timeout=30)
+                              capture_output=True, text=True, timeout=30, env=env)
 
     def content(self):
         return self.hosts.read_text()
@@ -111,6 +116,46 @@ class SetupHosts(unittest.TestCase):
         r = self.run_script("--ip", "300.1.1.1")
         self.assertNotEqual(r.returncode, 0)
         self.assertEqual(self.content(), BASE, "nothing is written")
+
+    def test_agent_names_add_a_third_block_line(self):
+        # names the Device window wrote: reverse order (must be sorted) + one invalid line
+        self.agent_hosts.write_text(
+            "openwebui.agent.tiiny.local\nn8n.agent.tiiny.local\nnot a valid name\n")
+        r = self.run_script("--ip", "10.0.0.2")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        third = "10.0.0.2 n8n.agent.tiiny.local openwebui.agent.tiiny.local"
+        self.assertIn(third, self.content())
+        self.assertIn(f"{BEGIN}\n{LINE1}\n{LINE2}\n{third}\n{END}\n", self.content())
+
+    def test_all_14_by_hand_but_agent_names_missing_adds_the_block(self):
+        # the author's case: the 14 names added by hand long ago, one agent app
+        # by hand too, two more installed since -> not "nothing to do"
+        hand = BASE + LINE1 + "\n" + LINE2 + "\n10.0.0.2 odysseus.agent.tiiny.local\n"
+        self.hosts.write_text(hand)
+        self.agent_hosts.write_text("odysseus.agent.tiiny.local\nn8n.agent.tiiny.local\n")
+        r = self.run_script("--ip", "10.0.0.2")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("1 of the 16 names are missing", r.stdout)
+        out = self.content()
+        self.assertTrue(out.startswith(hand), "hand-made lines are never edited")
+        self.assertIn("10.0.0.2 n8n.agent.tiiny.local odysseus.agent.tiiny.local\n" + END, out)
+
+    def test_everything_by_hand_including_agents_is_left_alone(self):
+        hand = BASE + LINE1 + "\n" + LINE2 + "\n10.0.0.2 odysseus.agent.tiiny.local\n"
+        self.hosts.write_text(hand)
+        self.agent_hosts.write_text("odysseus.agent.tiiny.local\n")
+        r = self.run_script("--ip", "10.0.0.2")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("already configured by hand, nothing to do", r.stdout)
+        self.assertEqual(self.content(), hand)
+
+    def test_no_agent_file_keeps_the_two_line_block(self):
+        # the agent-hosts file does not exist: the block is unchanged from before
+        self.assertFalse(self.agent_hosts.exists())
+        r = self.run_script("--ip", "10.0.0.2")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"\n{BLOCK}", self.content())
+        self.assertNotIn(".agent.tiiny.local", self.content())
 
     def test_block_names_match_the_app_list(self):
         """The copy in the script must stay the list the app actually uses."""
