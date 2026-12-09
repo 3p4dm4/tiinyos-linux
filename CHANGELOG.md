@@ -58,6 +58,10 @@ device OS 0.1.58. TiinyOS 1.0.3 still installs (`build_clone.sh --version 1.0.3`
   silence instead of ten minutes.
 
 ### Fixed
+- `setup.sh` on a clean Ubuntu 24.04: with sudo but no terminal, the `/etc/hosts` step reported
+  "no sudo/pkexec" and stopped the whole install. `setup_hosts.sh` now tries `sudo -n`, then sudo
+  on a terminal, then pkexec on a desktop, and writes with `tee` (owner and mode kept); `setup.sh`
+  goes on without the names and its summary says what is left.
 - README told people to run `uninstall.sh`, which does not exist: the command is
   `./install.sh --uninstall` (plus `tools/setup_hosts.sh --remove` for `/etc/hosts`).
 - Control Panel window did not start when the app was launched without `TIINY_CP_PY` (autostart, desktop icon): the Python interpreter is now looked up as an absolute path (`TIINY_CP_PY`, common locations, then `PATH`).
