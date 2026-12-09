@@ -149,9 +149,12 @@ that no longer fits is reported instead. Settings and the journal live in
 `~/.config/tiinyos-linux/`. When the app and the standalone Device window run
 together, only one of them does this (`engine.lock`).
 
-Downloading new models is done by the official app (1.1.0 has its own model
-store and import), the `tiiny` command-line tool or the Control Panel; the
-activity indicator shows their progress.
+New models: Device › Models has Tiiny's model store (search, download with
+live progress, cancel), Delete for installed models (it asks first; a model in
+memory must be unloaded first), and Import from Hugging Face: paste a link, the
+Pocket checks it and says whether it can import it, why not, or which base
+model to download first. The official app, the `tiiny` command-line tool and
+the Control Panel still work too; the activity indicator shows their progress.
 
 ## Activity indicator
 
@@ -237,9 +240,9 @@ tools/setup_hosts.sh --remove   # drop the device names from /etc/hosts
 - **Crash on startup on some hardware** — Electron's VSync is unstable on a
   few GPUs; the launcher falls back to `--disable-gpu` automatically.
 - **X11-only today** — Wayland users: run under X11 (or XWayland) for now.
-- **Model downloads** — the Device window does not start downloads; use the
-  app's model store, the `tiiny` command-line tool or the Control Panel
-  (see [Managing models](#managing-models-and-the-device)).
+- **Hugging Face import of gated repositories** — repositories that need a
+  Hugging Face token cannot be imported from the Device window yet; use the
+  official app.
 - **TiinyOS 1.1.0 in-app updates** — the app offers Tiiny's Windows
   installer, which cannot run on Linux; update with
   `build_clone.sh --version <new>` once this repo supports it.
