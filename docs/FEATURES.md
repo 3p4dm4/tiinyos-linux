@@ -1,0 +1,178 @@
+# Features
+
+This project runs the official TiinyOS desktop app on Linux, plus a few extras
+the official app does not ship. Nothing proprietary is redistributed: the repo
+holds patches and small files; the official bundle is downloaded at install
+time. Everything here is MIT (see `LICENSE`).
+
+This page says what each feature is for and what is verified. For a booth
+script, see [DEMO.md](DEMO.md).
+
+## What you get today
+
+### 1. One-command setup with automatic device names
+
+- **Problem:** on Linux the app needs system changes before it works: the
+  device hostnames in `/etc/hosts`, the bundle built, the PC service built. By
+  hand that is many steps and needs editing a system file.
+- **What it does:** `./setup.sh` checks the tools, downloads the bundle and the
+  Electron it was built with, writes the 14 device names into a marked block of
+  `/etc/hosts`, fetches the community Control Panel and applies the feature
+  pack. `tools/setup_hosts.sh` finds the Pocket on the USB link, or takes
+  `--ip` over Wi-Fi.
+- **Value:** a new Linux machine goes from nothing to a running app without
+  editing system files by hand. Demo moment: one command, then the app opens
+  and signs in.
+- **Status:** verified 2026-12-09 on a **clean Ubuntu 24.04** (a fresh container
+  on a second machine, with only what a desktop install has: no git, curl, 7z,
+  Node or Rust), following the README and nothing else, with the Pocket over
+  Wi-Fi: `setup.sh` named the missing packages, then ran to the end, and the
+  app opened on the Pocket's password screen. Also verified over USB on the
+  author's machine. Idempotent (safe to re-run); uninstall puts `/etc/hosts`
+  back as it was.
+  `setup_hosts.sh` writes only inside its marked block and never touches a line
+  outside it; `--remove` takes the block back out (README, docs/network.md).
+- **Where:** `setup.sh`, `tools/setup_hosts.sh`, docs/network.md.
+
+### 2. The official TiinyOS app on Linux
+
+- **Problem:** Tiiny ships the desktop app only for macOS and Windows. There is
+  no Linux build.
+- **What it does:** downloads the official bundle and runs it on Linux by
+  patching it locally. Default version 1.1.2; 1.1.1, 1.1.0 and 1.0.3 also
+  install (`build_clone.sh --version`).
+- **Value:** Linux users get the real app, not a look-alike. Demo moment: the
+  official app, on a Linux desktop, chatting with a model on the Pocket.
+- **Status:** 1.1.2 built, installed and run against a Pocket over USB on
+  2026-12-09 (signed in, device models and chat history shown). 1.0.3 full
+  chain verified 2026-11-17 (docs/TEST_REPORT.md). 1.1.0 checked 2026-11-27/28.
+- **Where:** `build_clone.sh`, `install.sh`; versions in README › Tested.
+
+### 3. Linux PC service (`pcsvr-rs`)
+
+- **Problem:** the app needs a small local service to see the device. Tiiny
+  ships that service only for Windows.
+- **What it does:** a small Rust binary (~640 KB, standard library only) with a
+  cap on every resource. It replaced an earlier Python shim that leaked threads
+  (docs/pcsvr-thread-leak.md).
+- **Value:** the missing Windows-only piece, in one small binary. Demo moment:
+  nothing to show on screen — it is why the app sees the device at all.
+- **Status:** built by `install.sh`. Leak test in the test suite: 500
+  sequential websockets and 500 HTTP connections with no thread/fd leak
+  (`pcsvr-rs/tests/leak.rs`).
+- **Where:** `pcsvr-rs/`, `tools/build_pcsvr.sh`, docs/pcsvr-thread-leak.md.
+
+### 4. Device care after a power cut
+
+- **Problem:** after a power cut the Pocket comes back with nothing in memory.
+  You would have to load each model again by hand.
+- **What it does:** the engine reloads the models you chose, one at a time. It
+  never unloads a model to make room; a model that no longer fits is reported.
+  Model updates are written down before each step and resume where they
+  stopped.
+- **Value:** the device recovers on its own after a cut. Demo moment: pull the
+  Pocket's power, plug it back, watch the models come back by themselves.
+- **Status:** covered by automated tests against a fake device
+  (`tests/fake_pocket.py`, power-cut and update scenarios); not yet timed on a
+  real Pocket — rehearse it before showing it. It needs the Pocket's
+  "switch on after a power cut" setting (Device › Power).
+- **Where:** `src/m3_care.js`, `src/m3_care_store.js`, `src/m3_models.js`;
+  Device › Power.
+
+### 5. Device window
+
+- **Problem:** the official app does not show device health, per-app token
+  usage, or a safe way to update models in one place.
+- **What it does:** a window with five tabs — Status (live CPU/RAM/NPU/disk,
+  models in memory, benchmark), Models (what is installed, safe **updates**),
+  Usage (tokens per day and per app), Power (power-on-after-cut and which
+  models to reload), Connection (checks the device names). It also runs on its
+  own as *Tiiny Device*, without the app.
+- **Value:** one place for the device, app or no app. Demo moment: live
+  numbers, then a one-model benchmark in tokens/s.
+- **Status:** window verified on screen (docs/TEST_REPORT.md); engine and
+  actions covered by automated tests against a fake device. Standalone launch
+  verified (CHANGELOG 0.4.0).
+- **Where:** `src/m3perf/`, `src/m3_performance.js`, tray › Device, or
+  *Tiiny Device* from the applications menu.
+
+### 6. Activity indicator
+
+- **Problem:** the official app does not show when the Pocket is busy — on any
+  operating system.
+- **What it does:** asks the device every 5 seconds and shows one state on the
+  Floating Ball and in the tray tooltip: Downloading, Loading, Working (NPU at
+  25% or more), Idle, or Unreachable.
+- **Value:** you can see at a glance whether the device is working. This part
+  is not Linux-specific and could live in Tiiny's own app. Demo moment: the
+  dot turns orange while a model generates; the tooltip reads "Working · NPU
+  nn%".
+- **Status:** states observed on a live device; running on 1.1.2 on 2026-12-09.
+  The classifier (`classify()`) is pure and unit-tested.
+- **Where:** `src/m3_activity.js` (`classify()`), tray tooltip and Floating
+  Ball.
+
+### 7. Floating Ball that does not block clicks
+
+- **Problem:** the Floating Ball lives in a large transparent window. On Linux
+  the whole rectangle used to swallow clicks meant for the windows underneath.
+- **What it does:** on Linux the window is shaped to the ball, so only the ball
+  itself takes clicks; the transparent area around it lets clicks through.
+- **Value:** the ball is usable on Linux without hiding what is under it. Demo
+  moment: click right next to the ball — the window below reacts.
+- **Status:** verified on 1.0.3 (click area shaped to the ball; docs/TEST_REPORT.md,
+  docs/TROUBLESHOOTING.md). TiinyOS 1.1.x shapes the ball window itself, so the
+  patch is applied only to 1.0.3.
+- **Where:** `src/m3_ballshape.js`, `tools/patch_ball_*.py`.
+
+### 8. Control Panel in its own window
+
+- **Problem:** the device's management pages (models, network, power) normally
+  open in a web browser.
+- **What it does:** opens the community Control Panel (by 0xStian, MIT) in a
+  native window from the tray, with no browser tab.
+- **Value:** the device's own pages inside the app. Demo moment: tray › Control
+  Panel opens a window, no browser.
+- **Status:** embedded Control Panel from the tray verified (docs/TEST_REPORT.md
+  step 7). The panel itself is third-party; this repo only opens it.
+- **Where:** `src/m3_cp.js`, `fetch_control_panel.sh`, tray › Control Panel.
+
+### 9. Tool framework
+
+- **Problem:** adding a window to the app used to mean editing the patch by
+  hand.
+- **What it does:** each tool is described by a manifest (`src/<id>.tool.json`).
+  The framework installs it, adds the tray item and lets it run on its own
+  (`standalone/launch.sh <id>`).
+- **Value:** others can add a window without touching vendor code. Demo moment:
+  not a screen demo; it is how the Device window and any future window ship.
+- **Status:** framework shipped in 0.4.0; the Device tool uses it; the
+  `examples/hello/` example is checked by CI but not installed.
+- **Where:** `docs/framework/MANIFEST.md`, `examples/hello/`,
+  `src/device.tool.json`.
+
+## Ideas for the official app
+
+These features are not Linux-specific. They would be suggestions to Tiiny, not
+claims about this repo:
+
+- **Activity indicator** — show when the Pocket is busy (downloading, loading,
+  generating, idle). Useful on any OS.
+- **Device care after a power cut** — reload the chosen models on their own,
+  never unload to make room.
+- **Safe model updates** — one model at a time, journaled so they resume after a
+  cut.
+- **Usage per app** — tokens per day and per app.
+- **Connection check** — test the device names and say which are missing.
+
+## Candidate features — not built yet
+
+| Feature | Problem today | Value | Effort | Evidence / status |
+|---|---|---|---|---|
+| Agent-store web apps open on Linux | The 8 web apps (n8n, Open WebUI, OpenHands, Odysseus, Tiiny Music, SillyTavern, AutoGPT, Dify — docs/agent-store.md) open at `<app>.agent.tiiny.local`. On Linux that name does not resolve. Checked 2026-12-09: mDNS gives no answer; a user of another Linux port reports "Server Not Found tiinyvisuals.agent.tiiny.local". | HIGH for a demo — the agent store is a headline feature. | M | Where the names come from (device app list?) is to verify. Fix idea: `setup_hosts.sh` or the PC service adds the installed apps' names. |
+| Music Studio (open PR #6) | No music feature today. PR #6 is an idea → lyrics/prompt by a chat model → a track by a music model, and it manages which models are loaded. | A creative showcase on the device. | M (finish + test) | Open since 2026-11-18, not merged. |
+| Follow new TiinyOS releases automatically | A new TiinyOS release needs a repo update. `build_clone.sh` knows versions by name; patches fail loudly when the bundle drifts. | Fewer breakages between Tiiny releases. | M | Today a maintainer updates the repo by hand. |
+| Wayland native | Runs on X11/XWayland only. | Native Wayland session. | L | Value medium. |
+| ARM64 | x86-64 only today. | Runs on ARM Linux machines. | L | Not started. |
+| Images in chat | The app uploads media to Tiiny's cloud and references the URL; it works only where that cloud upload works. Observed 2026-11-15 on 1.0.3: "no image parts after conversion". | Image input in chat on Linux. | M | Status on 1.1.x: not verified. |
+| In-app update of TiinyOS on Linux | The app offers Tiiny's Windows installer, which cannot run on Linux. | Update without the command line. | S-M | Today: `build_clone.sh --version`. |

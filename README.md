@@ -51,6 +51,11 @@ option on your machine:
 ./install.sh --clone-dir <DEST>
 ```
 
+## Demo
+
+Running a demo at a booth or event? [`docs/DEMO.md`](docs/DEMO.md) is a
+step-by-step script for someone who has never seen the project.
+
 ## Tested
 
 The full chain (build → install → launch → uninstall → pristine restored
@@ -81,6 +86,9 @@ have rough edges on Linux — open an issue with the log from
 `~/.local/tiinyos-clone/logs/`.
 
 ## What you get
+
+What each feature is for, and what is verified, is in
+[`docs/FEATURES.md`](docs/FEATURES.md).
 
 | Feature | What it does |
 |---|---|
