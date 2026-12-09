@@ -22,7 +22,8 @@ const runningIds = async () =>
 
 // What loading `id` would do: fits as is, or which in-memory models the device
 // would evict to make room. The real device answers model_id/npu_required/
-// npu_available; the fake answers unload_candidates/required_npu/available_npu
+// npu_available/npu_total, in percent of NPU memory (observed 2026-12-09:
+// npu_total 100, a 35B model 47); the fake answers unload_candidates/required_npu/available_npu
 // + fits — both shapes are normalised here.
 async function fitPlan(id) {
   const u = await jget(`${BASE}/api/v1/models/${mpath(id)}/unload_candidate`);
@@ -33,6 +34,7 @@ async function fitPlan(id) {
     evicts,
     npuRequired: u.npu_required ?? u.required_npu ?? null,
     npuAvailable: u.npu_available ?? u.available_npu ?? null,
+    npuTotal: u.npu_total ?? null, // the device counts NPU memory in % (total 100)
   };
 }
 

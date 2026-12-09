@@ -90,7 +90,9 @@ script, see [DEMO.md](DEMO.md).
 - **Problem:** the official app does not show device health, per-app token
   usage, or a safe way to update models in one place.
 - **What it does:** a window with five tabs — Status (live CPU/RAM/NPU/disk,
-  models in memory, benchmark), Models (what is installed, safe **updates**,
+  models in memory, benchmark), Models (NPU memory and disk bar; every installed
+  model sortable, with the memory it needs; **Load**/**Unload** on the row, naming
+  what the Pocket would unload before it does; safe **updates**,
   **delete**; Tiiny's **model store** with search, download, live progress and
   cancel; **import from Hugging Face**, where the Pocket checks the link first
   and says why not or which base model to download),

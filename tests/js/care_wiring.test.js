@@ -193,6 +193,15 @@ test('wire: contract handlers (state, models, log, setPolicy, keep, setAcPower, 
   assert.deepStrictEqual(await call('m3:device:setAcPower', { on: true }), { acPower: true });
   assert.deepStrictEqual(await call('m3:device:setAcPower', { on: false }), { acPower: false });
 
+  // fit: the Pocket's answer normalised (fits, what it would unload, NPU %);
+  // a missing id is refused before anything reaches the device
+  const plan = await call('m3:device:fit', { id: C });
+  assert.strictEqual(plan.id, C);
+  assert.strictEqual(typeof plan.fits, 'boolean');
+  assert.ok(Array.isArray(plan.evicts));
+  assert.ok('npuTotal' in plan);
+  await assert.rejects(() => call('m3:device:fit', {}), /no model id/);
+
   // load / unload: ok
   assert.deepStrictEqual(await call('m3:device:load', { id: C }), { ok: true });
   assert.deepStrictEqual(await call('m3:device:unload', { id: C }), { ok: true });

@@ -63,6 +63,7 @@ function wire() {
       id: x.id || x.model_id, name: x.display_name || x.name,
       type: x.type || '', status: x.status || '', size: x.total_size || 0,
       params: x.params || '', context: x.context_window || x.context,
+      npu: typeof x.npu_usage === 'number' ? x.npu_usage : null, // % of NPU memory
       capabilities: x.capabilities || [], supports_chat: !!x.supports_chat,
       supports_vision: !!x.supports_vision,
     }));
