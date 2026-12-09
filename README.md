@@ -19,6 +19,7 @@ Use your Tiiny Pocket from Linux — the official TiinyOS app, patched to run on
 ## Quick start
 
 ```bash
+sudo apt install git     # a fresh Ubuntu has no git; setup.sh names anything else missing
 git clone https://github.com/3p4dm4/tiinyos-linux && cd tiinyos-linux && ./setup.sh
 ```
 
