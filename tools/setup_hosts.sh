@@ -222,14 +222,18 @@ fi
 # ---- write ------------------------------------------------------------------
 if [[ -w "$HOSTS_FILE" ]]; then
   cat "$WORK/new" > "$HOSTS_FILE"
+elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+  # sudo without a prompt (cached credentials or NOPASSWD): works with no terminal too
+  sudo -n tee "$HOSTS_FILE" < "$WORK/new" >/dev/null || die "could not write $HOSTS_FILE"
 elif [[ -t 0 ]] && command -v sudo >/dev/null 2>&1; then
   say "Updating /etc/hosts (one password prompt)"
-  sudo install -m 0644 "$WORK/new" "$HOSTS_FILE" || die "could not write $HOSTS_FILE"
-elif command -v pkexec >/dev/null 2>&1; then
+  sudo tee "$HOSTS_FILE" < "$WORK/new" >/dev/null || die "could not write $HOSTS_FILE"
+elif [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && command -v pkexec >/dev/null 2>&1; then
   say "Updating /etc/hosts (one password prompt)"
-  pkexec install -m 0644 "$WORK/new" "$HOSTS_FILE" || die "could not write $HOSTS_FILE"
+  pkexec tee "$HOSTS_FILE" < "$WORK/new" >/dev/null || die "could not write $HOSTS_FILE"
 else
-  say "cannot write $HOSTS_FILE and no sudo/pkexec available; add these lines to it as root:"
+  say "cannot write $HOSTS_FILE: it needs root, and there is no terminal or desktop to ask for"
+  say "your password. Run tools/setup_hosts.sh from a terminal, or add these lines as root:"
   printf '%s\n' "${BLOCK[@]}" >&2
   exit 1
 fi
