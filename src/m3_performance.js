@@ -88,6 +88,7 @@ function wire() {
   ipcMain.handle('m3:device:store:inspect', (_e, url) => store().inspect(str(url)));
   ipcMain.handle('m3:device:store:import', (_e, url) => store().importModel(str(url)));
   ipcMain.handle('m3:device:store:jobs', () => store().jobs());
+  ipcMain.handle('m3:device:store:icons', (_e, ids) => store().icons(Array.isArray(ids) ? ids.filter((x) => typeof x === 'string') : []));
   ipcMain.handle('m3:device:store:job', (_e, id, action) => store().jobControl(str(id), str(action)));
   // "Open in Control Panel" links (model store, firmware, backup, Wi-Fi): the
   // same opener as the tray item, required on use (m3_cp.js is installed next

@@ -103,7 +103,10 @@ M3.models = (function () {
       var downloading = a && a.status === 'downloading';
       var running = m.status === 'running' || (a && a.inMemory);
       var tr = document.createElement('tr');
-      var name = el('td', 'name'); name.textContent = m.name || h.shortName(m.id); name.title = m.id; tr.appendChild(name);
+      var name = el('td', 'name'); name.title = m.id;
+      if (M3.store) name.appendChild(M3.store.iconEl(m.id));
+      name.appendChild(el('span', 'nm', m.name || h.shortName(m.id)));
+      tr.appendChild(name);
       var sz = m.size || (a && a.total_size);
       tr.appendChild(el('td', 'right num', sz ? h.fmtBytes(sz) : '—'));
       var use = el('td'); h.useTags(m).forEach(function (t) { use.appendChild(el('span', 'tag', t)); }); tr.appendChild(use);
@@ -114,8 +117,8 @@ M3.models = (function () {
         status.appendChild(st(task.state === 'running' ? 'Updating' : 'Queued', 'warn'));
         if (task.step && task.steps) status.appendChild(document.createTextNode(' step ' + task.step + ' of ' + task.steps));
       } else if (downloading) {
-        status.appendChild(st('Downloading', 'warn'));
-        status.appendChild(document.createTextNode(' ' + Math.round(a.progress || 0) + '%'));
+        if (M3.store) status.appendChild(M3.store.progressEl('Downloading', a.progress || 0));
+        else status.appendChild(st('Downloading ' + Math.round(a.progress || 0) + '%', 'warn'));
       } else status.appendChild(st(running ? 'In memory' : 'Installed', running ? 'ok' : 'idle'));
       tr.appendChild(status);
       var act = el('td', 'right');
@@ -133,6 +136,7 @@ M3.models = (function () {
       tr.appendChild(act);
       tb.appendChild(tr);
     });
+    if (M3.store) M3.store.loadIcons(base.map(function (m) { return m.id; }));
     if (base.some(function (m) { return m.status === 'running'; })) tb.appendChild(oneRow(tb, 6, 'A model in memory cannot be deleted: unload it first in Status › Right now.'));
     if (!care) tb.appendChild(oneRow(tb, 6, 'Versions and updates not available: ' + (last.careErr ? h.ipcReason(last.careErr).text : 'not read yet') + '.'));
   }
@@ -196,5 +200,5 @@ M3.models = (function () {
     M3.bus.on('tab', function (id) { if (id === 'tab-models') pollAll(); });
   }
 
-  return { init: init, refresh: pollAll, panel: build, _last: last };
+  return { init: init, refresh: pollAll, panel: build, rerender: renderInstalled, _last: last };
 })();

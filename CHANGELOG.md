@@ -41,6 +41,10 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
   1.0.3 → 37.4.0).
 
 ### Changed
+- **Device window, visual pass:** model icons (served by the Pocket, checked and passed as data: URLs)
+  next to every model in Status › In memory, Installed and the Model store; store rows down to one
+  36 px line with an About column; downloads and imports show a progress bar with the percentage;
+  rows highlight under the pointer.
 - `fetch_control_panel.sh` installs the version of the community Control Panel tested with this repo
   (2c4751a), not whatever is newest upstream; `--latest` opts in. The panel is credited to its author
   (0xStian, MIT) in the README, FEATURES and its window title.

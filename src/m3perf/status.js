@@ -216,7 +216,9 @@ M3.status = (function () {
       var queued = pending.indexOf(m.id) >= 0 && !r.activeRequests && !loading;
       var row = document.createElement('tr');
 
-      var name = el('td', 'name'); name.textContent = h.shortName(m.id); name.title = m.id;
+      var name = el('td', 'name'); name.title = m.id;
+      if (M3.store) { name.appendChild(M3.store.iconEl(m.id)); name.appendChild(el('span', 'nm', h.shortName(m.id))); M3.store.loadIcons([m.id]); }
+      else name.textContent = h.shortName(m.id);
       var use = el('td'); useTags(m).forEach(function (t) { use.appendChild(el('span', 'tag', t)); });
       var nc = el('td', 'state');
       if (loading) {
