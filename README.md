@@ -19,22 +19,36 @@ Use your Tiiny Pocket from Linux — the official TiinyOS app, patched to run on
 ## Quick start
 
 ```bash
-# 1. Download the official bundle + Electron (one time, ~1 GB).
-#    TiinyOS 1.1.0 by default; --version 1.0.3 for the previous app.
-~/.local/tiinyos-clone/build_clone.sh
+git clone https://github.com/3p4dm4/tiinyos-linux && cd tiinyos-linux && ./setup.sh
+```
 
-# 2. Point the device names at your Pocket: copy the /etc/hosts lines from
-#    docs/network.md, with your device IP (login fails without them). Later,
-#    Device › Status › Check connection tells you if any name is missing.
+`./setup.sh` checks the tools it needs, downloads the official bundle and the
+Electron it was built with (one time, ~1 GB), points the 14 device names at your
+Pocket in `/etc/hosts` (one password prompt), fetches the community Control
+Panel and applies the feature pack. Then launch it:
 
-# 3. Fetch the community Control Panel (optional)
-./fetch_control_panel.sh
+```bash
+~/.local/tiinyos-clone/launch.sh     # or the "TiinyOS" desktop icon
+```
 
-# 4. Apply the feature pack to the clone
-cd ~/.local/tiinyos-clone && ./install.sh
+Options: `--ip <address>` when the Pocket is on Wi-Fi (the address the Tiiny app
+or your router shows — over USB it is found by itself), `--version 1.0.3` for the
+previous app, `--dest DIR` for another clone location, `--no-control-panel` to
+skip the community panel. `./setup.sh --help` lists them; re-running setup.sh is
+safe.
 
-# 5. Launch
-./launch.sh          # or the "TiinyOS" desktop icon
+### Manual steps
+
+If you prefer the steps one by one, or the automatic `/etc/hosts` write is not an
+option on your machine:
+
+```bash
+./build_clone.sh                     # official bundle + Electron (--version 1.0.3 for the old app)
+# then the /etc/hosts lines from docs/network.md, with your device IP —
+# login fails without them. Device › Connection › Check connection tells you
+# if any name is missing.
+./fetch_control_panel.sh             # optional: the community Control Panel
+./install.sh --clone-dir <DEST>
 ```
 
 ## Tested
@@ -159,14 +173,21 @@ hand: `git pull && ./install.sh`.
 
 The official client reaches the Pocket only through 14 fixed names
 (`api.tiiny`, `p8800.api.tiiny`, `openai.api.tiiny`, … and `backup.managed.tiiny`). On Linux
-they come from `/etc/hosts`: [docs/network.md](docs/network.md) has the lines. In the Device
-window, **Status › Connection › Check connection** shows for each name where it resolves and
+they come from `/etc/hosts`, and `tools/setup_hosts.sh` writes them for you: it finds the
+Pocket on the USB link, or takes `--ip <address>` over Wi-Fi (`--dry-run` shows the diff,
+`--remove` takes it back, [docs/network.md](docs/network.md) has the manual lines). In the
+Device window, **Status › Connection › Check connection** shows for each name where it resolves and
 whether it answers, and gives the exact line to add for the names that are missing.
 
 ## Uninstall
 
-`./uninstall.sh` restores the pristine `app.asar`, removes the desktop
-entries and the `/etc/hosts` shim line, and deletes the clone.
+```bash
+./install.sh --uninstall        # pristine app.asar back, desktop entries and PC service removed
+tools/setup_hosts.sh --remove   # drop the device names from /etc/hosts
+```
+
+`--purge` also removes our settings in `~/.config/tiinyos-linux`. The clone itself
+(`~/.local/tiinyos-clone`) is yours to delete whenever you like.
 
 ## Known issues
 
@@ -212,8 +233,8 @@ manifest. Start from [CONTRIBUTING.md](CONTRIBUTING.md) and the example tool in
 
 If you're an agent working in this repo: read the README first, then
 `docs/TEST_REPORT.md`. The canonical test flow is
-`build_clone.sh → /etc/hosts → install.sh → launch.sh → verify →
-uninstall.sh → re-launch pristine`. Don't guess at the vendor bundle;
+`setup.sh (build_clone.sh → /etc/hosts → install.sh) → launch.sh → verify →
+install.sh --uninstall → re-launch pristine`. Don't guess at the vendor bundle;
 verify against the live app with Electron DevTools or the CDP port.
 
 ## License
