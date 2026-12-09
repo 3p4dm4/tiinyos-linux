@@ -88,10 +88,10 @@ test('externalAllowed: only http(s) may open in the system browser', () => {
 test('fallbackPage: escaped text, Retry points at the app URL', () => {
   const url = agents.urlFor('odysseus');
   const page = decodeURIComponent(agents.fallbackPage({ name: '<b>X</b>', id: 'odysseus', url, state: 'down' }));
-  assert.ok(page.includes('&lt;b&gt;X&lt;/b&gt; is not running on the Pocket'), page.slice(0, 400));
+  assert.ok(page.includes('&lt;b&gt;X&lt;/b&gt; is installed on the Pocket but not running'), page.slice(0, 400));
   assert.ok(!page.includes('<b>X</b>'), 'device-supplied name must never reach the page raw');
-  assert.ok(page.includes('Start it from the agent store, then Retry'));
-  assert.ok(page.includes(`href="${url}"`));
+  assert.ok(page.includes(`href="${url}${agents.START_HASH}"`), 'Start button');
+  assert.ok(page.includes(`href="${url}"`), 'Retry button');
   const hosts = decodeURIComponent(agents.fallbackPage({ name: 'n8n', id: 'n8n', url, state: 'unresolved' }));
   assert.match(hosts, /The name n8n\.agent\.tiiny\.local is not set on this PC/);
 });
@@ -120,4 +120,45 @@ test('refresh caches the list (that is what menuItems shows)', async () => {
 test('start is idempotent (one timer for the whole app)', () => {
   assert.strictEqual(agents.start(), true);
   assert.strictEqual(agents.start(), false);
+});
+
+test('fallbackPage: starting has no buttons, failed shows the reason with Start and Retry', () => {
+  const url = agents.urlFor('n8n');
+  const starting = decodeURIComponent(agents.fallbackPage({ name: 'n8n', id: 'n8n', url, state: 'starting' }));
+  assert.match(starting, /Starting n8n on the Pocket/);
+  assert.ok(!starting.includes('<a '), 'no buttons while starting');
+  const failed = decodeURIComponent(agents.fallbackPage({ name: 'n8n', id: 'n8n', url, state: 'failed', detail: 'HTTP 500 <oops>' }));
+  assert.match(failed, /n8n did not start: HTTP 500 &lt;oops&gt;/);
+  assert.ok(failed.includes(agents.START_HASH));
+});
+
+function fakeWin() {
+  return { loaded: [], destroyed: false, isDestroyed() { return this.destroyed; }, loadURL(u) { this.loaded.push(u); } };
+}
+const page = (u) => decodeURIComponent(u);
+
+test('startInWindow: starting page, then the app once the Pocket has started it', async () => {
+  const win = fakeWin(); const url = agents.urlFor('odysseus'); const asked = [];
+  const r = await agents.startInWindow(win, { id: 'odysseus', name: 'odysseus', url },
+    { start: async (id) => { asked.push(id); }, probe: async () => 'ok' });
+  assert.strictEqual(r, 'ok');
+  assert.deepStrictEqual(asked, ['odysseus']);
+  assert.match(page(win.loaded[0]), /Starting odysseus/);
+  assert.strictEqual(win.loaded[1], url);
+});
+
+test('startInWindow: a refused start shows the reason, not a blank window', async () => {
+  const win = fakeWin(); const url = agents.urlFor('odysseus');
+  const r = await agents.startInWindow(win, { id: 'odysseus', name: 'odysseus', url },
+    { start: async () => { throw new Error('the device refused to start "odysseus": HTTP 409'); } });
+  assert.strictEqual(r, 'failed');
+  assert.match(page(win.loaded[1]), /did not start: the device refused to start/);
+});
+
+test('startInWindow: a window closed meanwhile is left alone', async () => {
+  const win = fakeWin(); const url = agents.urlFor('odysseus');
+  const r = await agents.startInWindow(win, { id: 'odysseus', name: 'odysseus', url },
+    { start: async () => { win.destroyed = true; }, probe: async () => 'ok' });
+  assert.strictEqual(r, 'closed');
+  assert.strictEqual(win.loaded.length, 1);
 });

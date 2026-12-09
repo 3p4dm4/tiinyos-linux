@@ -75,8 +75,9 @@ Say the line in quotes; the rest is what the visitor sees.
 6. **(Optional)** Open the agent store in the app, or the Control Panel window
    from the tray. If an agent web app is running on the Pocket (Odysseus,
    OpenHands, n8n, …): **tray › Agent apps › that app** — it opens in its own
-   window, no browser around it. A stopped app shows "is not running on the
-   Pocket" instead of a hang.
+   window, no browser around it. A stopped app offers **Start**: the Pocket
+   starts it (a few seconds) and the window opens it. Stop it afterwards from
+   the agent store if memory is tight.
 
 ## If something goes wrong
 

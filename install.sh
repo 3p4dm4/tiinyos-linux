@@ -113,7 +113,7 @@ say "bundle layout: $LAYOUT/ ($([[ $LAYOUT == dist ]] && echo 'TiinyOS 1.1' || e
 run cp "$HERE"/src/m3_performance.js "$HERE"/src/m3_device.js "$HERE"/src/m3_bench.js \
        "$HERE"/src/m3_preload.js "$HERE"/src/m3_cp.js "$HERE"/src/m3_activity.js "$HERE"/src/m3_ballshape.js \
        "$HERE"/src/m3_models.js "$HERE"/src/m3_care_store.js "$HERE"/src/m3_care.js "$HERE"/src/m3_lock.js "$HERE"/src/m3_netcheck.js \
-       "$HERE"/src/m3_agents.js "$HERE"/src/m3_hosts.js "$HERE"/src/m3_tray.js "$HERE"/src/m3_logfiles.js "$MAIN/"
+       "$HERE"/src/m3_agents.js "$HERE"/src/m3_webapps.js "$HERE"/src/m3_hosts.js "$HERE"/src/m3_tray.js "$HERE"/src/m3_logfiles.js "$MAIN/"
 # project icon: agent-app windows (m3_agents.appIcon) and the desktop entries below
 run cp "$HERE"/src/icons/tiinyos-linux.png "$MAIN/"
 run cp "$HERE"/src/performance.html "$HERE"/src/performance.css "$REND/"
@@ -145,7 +145,7 @@ import json, sys
 d = open(sys.argv[1], "rb").read()
 n = int.from_bytes(d[12:16], "little")
 h = json.dumps(json.loads(d[16:16 + n]))
-for f in ("performance.html", "m3_performance.js", "m3_bench.js", "m3_cp.js", "m3_activity.js", "m3_ballshape.js", "m3_models.js", "m3_care_store.js", "m3_care.js", "m3_lock.js", "m3_netcheck.js", "m3_agents.js", "m3_hosts.js", "tiinyos-linux.png", "m3_tray.js", "m3_logfiles.js"):
+for f in ("performance.html", "m3_performance.js", "m3_bench.js", "m3_cp.js", "m3_activity.js", "m3_ballshape.js", "m3_models.js", "m3_care_store.js", "m3_care.js", "m3_lock.js", "m3_netcheck.js", "m3_agents.js", "m3_webapps.js", "m3_hosts.js", "tiinyos-linux.png", "m3_tray.js", "m3_logfiles.js"):
     assert f in h, f"{f} missing from header"
 assert "integrity" in h, "no integrity block"
 print("[tiinyos-linux] verify: header OK")
