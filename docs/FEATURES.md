@@ -226,7 +226,10 @@ script, see [DEMO.md](DEMO.md).
   handoff, with a stand-in `code` command. Hermes Agent (Nous Research's
   Linux AppImage 1.0.0, 2 GB): installed from the store and started with the
   Tiiny configuration, same test copy; a model answer not verified yet.
-  Next: Tiiny Meeting.
+  Tiiny Meeting (Tiiny's app code 1.1.3 on the official Electron 43.1.1 for
+  Linux, with the Linux better-sqlite3): installed from the store, opened,
+  key handed over, database created, connected to TiinyOS's local service;
+  a recording and its transcript not verified yet.
 - **Where:** `tools/patch_agents_linux.py`, `src/native-agents/`,
   docs/agent-store.md.
 
