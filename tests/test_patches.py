@@ -5,6 +5,7 @@ anchor, (2) be idempotent, (3) fail loudly when the anchor is absent (bundle
 drift). This is the CI gate that catches "the vendor bundle changed and the
 patch silently stopped working".
 """
+import json
 import os
 import subprocess
 import sys
@@ -151,6 +152,102 @@ class TestPatchV11(PatchToolCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("drift", r.stdout + r.stderr)
         self.assertNotIn("M3-V11", open(path).read())
+
+
+sys.path.insert(0, TOOLS)
+import patch_agents_linux as pal  # noqa: E402
+
+STORE_RULE = ("r?.availability!==`unsupported`&&(e.platforms.length===0||"
+              "e.platforms.some(e=>e.name===`extension`)||!!de(e.platforms,n))")
+
+
+class TestPatchAgentsLinux(unittest.TestCase):
+    """Desktop agents on Linux, on a mini bundle laid out like TiinyOS 1.1."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(subprocess.run, ["rm", "-rf", self.root])
+        self.main = os.path.join(self.root, "dist", "main")
+        self.agents = os.path.join(self.main, "native-agents")
+        self.inspection = b'{"locations":[{"platform":"darwin","kind":"native-binary","path":"x"}],' \
+                          b'"managedLayouts":[{"platform":"darwin","root":"r"}]}'
+        self._write("native-agents/opencode/macos/manifest.json", b'{"schema_version":1}')
+        self._write("native-agents/opencode/macos/detect.sh", b"#!/bin/sh\nexit 1\n")
+        self._write("native-agents/opencode/macos/open.sh", b"osascript\n")
+        self._write("native-agents/kilocode/extension/manifest.json", b'{"schema_version":1}')
+        self._write("native-agents/kilocode/extension/open.sh", b"open -a\n")
+        self._write("native-agents/inspection/opencode.json", self.inspection)
+        index = (pal.DIGESTS_OLD + f'\t"inspection/opencode.json": "{pal.sha(self.inspection)}",\n}};\n'
+                 + "".join(old for old, _ in pal.SITES))
+        self._write("index.js", index.encode())
+        self.page = os.path.join(self.root, "dist", "renderer", "assets", "agent-store-entry-X.js")
+        os.makedirs(os.path.dirname(self.page))
+        open(self.page, "w").write("function u(e){return " + STORE_RULE + "}")
+
+    def _write(self, rel, data):
+        path = os.path.join(self.main, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        open(path, "wb").write(data)
+
+    def _run(self):
+        return subprocess.run([sys.executable, os.path.join(TOOLS, "patch_agents_linux.py"), self.main,
+                               os.path.join(ROOT, "src", "native-agents")], capture_output=True, text=True)
+
+    def test_applies_then_idempotent(self):
+        r = self._run()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("applied", r.stdout)
+        self.assertIn("already patched", self._run().stdout)
+
+    def test_linux_lifecycles_are_approved(self):
+        self._run()
+        s = open(os.path.join(self.main, "index.js")).read()
+        linux = os.path.join(self.agents, "opencode", "linux")
+        # Tiiny's files copied unchanged, ours on top of the macOS-only steps
+        self.assertEqual(open(os.path.join(linux, "detect.sh")).read(), "#!/bin/sh\nexit 1\n")
+        ours = open(os.path.join(ROOT, "src", "native-agents", "opencode", "linux", "open.sh"), "rb").read()
+        self.assertEqual(open(os.path.join(linux, "open.sh"), "rb").read(), ours)
+        for name in ("opencode/linux/manifest.json", "opencode/linux/install.sh",
+                     "kilocode/linux/find-editor.sh", "kilocode/linux/open.sh"):
+            data = open(os.path.join(self.agents, name), "rb").read()
+            self.assertIn(f'"{name}": "{pal.sha(data)}"', s)
+        self.assertIn('platform === "linux" ? ["linux"] : []', s)
+        self.assertIn("globalThis.__m3LinuxArtifact?.(family, platform)", s)
+        self.assertIn("...globalThis.__m3AgentEnv?.(),", s)
+
+    def test_pinned_release(self):
+        self._run()
+        s = open(os.path.join(self.main, "index.js")).read()
+        name, size, digest = pal.RELEASES["opencode"]["linux-x64"]
+        self.assertIn(f"https://github.com/anomalyco/opencode/releases/download/v{pal.OPENCODE_VERSION}/{name}", s)
+        self.assertIn(f'"bytes":{size},"sha256":"{digest}"', s)
+
+    def test_inspection_gets_linux_twins(self):
+        self._run()
+        path = os.path.join(self.agents, "inspection", "opencode.json")
+        data = open(path, "rb").read()
+        conf = json.loads(data)
+        self.assertEqual([r["platform"] for r in conf["managedLayouts"]], ["darwin", "linux"])
+        self.assertEqual([r["platform"] for r in conf["locations"]], ["darwin", "linux"])
+        s = open(os.path.join(self.main, "index.js")).read()
+        self.assertIn(f'"inspection/opencode.json": "{pal.sha(data)}"', s)
+        self.assertNotIn(pal.sha(self.inspection), s)
+
+    def test_store_page_shows_available_agents(self):
+        self._run()
+        self.assertIn("||!!de(e.platforms,n)||r?.availability===`available`)", open(self.page).read())
+
+    def test_drift_writes_nothing(self):
+        index = os.path.join(self.main, "index.js")
+        before = open(index).read().replace(pal.SELECT_OLD, "function renamed() {\n")
+        open(index, "w").write(before)
+        r = self._run()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("drift", r.stdout + r.stderr)
+        self.assertEqual(open(index).read(), before)
+        self.assertFalse(os.path.exists(os.path.join(self.agents, "opencode", "linux")))
+        self.assertEqual(open(os.path.join(self.agents, "inspection", "opencode.json"), "rb").read(), self.inspection)
+        self.assertNotIn("`available`", open(self.page).read())
 
 
 if __name__ == "__main__":

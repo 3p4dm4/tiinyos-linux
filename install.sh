@@ -140,6 +140,8 @@ run cp -r "$HERE/src/m3perf" "$REND/m3perf"
 
 # 4. surgical patch of the main bundle (idempotent, markers-based)
 if [[ $LAYOUT == dist ]]; then
+  # desktop agents of the Agent Store on Linux (before patch_v11: its marker goes first)
+  run python3 "$HERE/tools/patch_agents_linux.py" "$MAIN" "$HERE/src/native-agents"
   run python3 "$HERE/tools/patch_v11.py" "$MAIN/index.js"
 else
   run python3 "$HERE/tools/patch_main.py" "$MAIN/index.js"
@@ -165,6 +167,10 @@ n = int.from_bytes(d[12:16], "little")
 h = json.dumps(json.loads(d[16:16 + n]))
 for f in ("performance.html", "m3_performance.js", "m3_bench.js", "m3_cp.js", "m3_activity.js", "m3_ballshape.js", "m3_models.js", "m3_care_store.js", "m3_care.js", "m3_lock.js", "m3_netcheck.js", "m3_agents.js", "m3_webapps.js", "m3_store.js", "m3_hosts.js", "tiinyos-linux.png", "m3_tray.js", "m3_logfiles.js"):
     assert f in h, f"{f} missing from header"
+if '"dist"' in h:
+    agents = json.loads(d[16:16 + n])["files"]["dist"]["files"]["main"]["files"]["native-agents"]["files"]
+    for fam in ("opencode", "kilocode"):
+        assert "manifest.json" in agents[fam]["files"]["linux"]["files"], f"{fam}/linux missing from header"
 assert "integrity" in h, "no integrity block"
 print("[tiinyos-linux] verify: header OK")
 EOF

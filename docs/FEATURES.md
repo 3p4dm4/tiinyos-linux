@@ -203,6 +203,30 @@ script, see [DEMO.md](DEMO.md).
   `src/m3_agents.js`, `src/m3_webapps.js`, `tools/setup_hosts.sh`, tray › Agent apps,
   docs/agent-store.md.
 
+### 11. Desktop agents from the store on Linux
+
+- **Problem:** the store's desktop agents (opencode, KiloCode, Hermes Agent,
+  Tiiny Meeting, …) install only on macOS and Windows: TiinyOS 1.1 has no Linux
+  install scripts, the catalog no Linux download, and on Linux the store page
+  hides them.
+- **What it does:** `install.sh` adds a Linux install path for each agent with
+  an official Linux build, in the store itself: Tiiny's macOS scripts of the
+  installed TiinyOS (POSIX, unchanged) plus ours for the macOS-only steps, all
+  approved by SHA-256 in the app; the official Linux release, pinned by
+  version, size and SHA-256; terminal and VS Code found on Linux; the store
+  page shows them. Same Get and Open as on the other systems, connected to the
+  Pocket.
+- **Value:** parity with macOS/Windows for the coding agents. Demo moment:
+  Agent Store › opencode › Get, then Open: opencode in a terminal, on the
+  Pocket's model.
+- **Status:** opencode and KiloCode, verified 2026-12-10 on a test copy of
+  TiinyOS 1.1.2 with a real Pocket: opencode installed from the store and
+  opened in a terminal with the Tiiny configuration; a model answer through
+  it not verified yet (no text model was loaded). KiloCode up to the editor
+  handoff, with a stand-in `code` command. Next: Hermes Agent, Tiiny Meeting.
+- **Where:** `tools/patch_agents_linux.py`, `src/native-agents/`,
+  docs/agent-store.md.
+
 ## Ideas for the official app
 
 These features are not Linux-specific. They would be suggestions to Tiiny, not

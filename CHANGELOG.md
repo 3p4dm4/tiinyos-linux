@@ -10,6 +10,15 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 ## [Unreleased]
 
 ### Added
+- **Desktop agents from the Agent Store on Linux**: opencode and KiloCode install with Get and open
+  with Open, as on macOS/Windows (`tools/patch_agents_linux.py`, run by `install.sh`). A Linux install
+  path per agent: Tiiny's macOS scripts of the installed TiinyOS plus ours for unpacking, the terminal
+  and VS Code on Linux (`src/native-agents/`), approved by SHA-256 in the app; the official Linux
+  release pinned by version, size and SHA-256 (opencode 1.18.35); desktop session variables for Open;
+  the post-install check and the store page know Linux. Verified on a test copy of TiinyOS 1.1.2 with a
+  real Pocket: opencode installed from the store and opened in a terminal with the Tiiny configuration
+  (a model answer not verified: no text model loaded); KiloCode up to the editor handoff with a
+  stand-in `code`. Tests on a small bundle in `tests/test_patches.py`.
 - **Device › Models redesigned** (design proposals from Fable, halogen-flashnext and qwen4-35b-a3b,
   merged into one): an NPU memory and disk bar always in view, with the model under the cursor previewed;
   three sub-tabs (On the Pocket, Store, Import) with counts; installed models In memory first, with a

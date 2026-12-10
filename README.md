@@ -254,9 +254,12 @@ tools/setup_hosts.sh --remove   # drop the device names from /etc/hosts
 
 ## Agent store on Linux
 
-The official store targets macOS/Windows binaries; on Linux some agents
-install fine, others don't. [`docs/agent-store.md`](docs/agent-store.md)
-lists what we measured and the workaround for each case.
+Web apps work as on the other systems. Desktop agents, which Tiiny publishes
+for macOS and Windows only, install **from the store on Linux** too when an
+official Linux build exists: **opencode** and **KiloCode** today (Get, then
+Open, connected to the Pocket); Hermes Agent and Tiiny Meeting are next.
+[`docs/agent-store.md`](docs/agent-store.md) has how it works, what was
+verified and what is still open.
 
 ## Launcher details
 
