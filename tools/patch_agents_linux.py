@@ -46,7 +46,7 @@ import sys
 MARK = "/*M3-AGENTS*/"
 
 # family -> Tiiny's lifecycle the Linux one starts from
-BORROW = {"opencode": "macos", "kilocode": "extension", "hermesagent": "macos"}
+BORROW = {"opencode": "macos", "kilocode": "extension", "hermesagent": "macos", "tiiny-meeting": "macos"}
 
 # Official upstream Linux releases, pinned: family -> target -> (version, url, size, sha256).
 # opencode: the version the catalog offers on macOS/Windows; size and SHA-256 from the
@@ -67,6 +67,15 @@ RELEASES = {
         "linux-x64": ("1.0.0", "https://hermes-assets.nousresearch.com/releases/tag/rc.3-v1.0.0/"
                       "HermesBundled-1.0.0-linux-x86_64.AppImage", 1964399735,
                       "39e441d9a4b44528dd50bdf97b01338f5e87f75f9e6f60df712e4d8bf5145a4f"),
+    },
+    # Tiiny Meeting: Tiiny's own package, the one the catalog offers for macOS (its app
+    # code, the same as in the Windows package); the Linux install puts it on the official
+    # Electron for Linux (src/native-agents/tiiny-meeting/linux/install.sh).
+    "tiiny-meeting": {
+        "linux-x64": ("1.1.3", "https://tiiny-agent-store-public.tiiny.cloud/aibox-app/blobs/desktop-releases/"
+                      "a94a11e9eb06d80a380a85db47891cdd1ba7aa2ff76f7538ea00681b57b36fce/"
+                      "TiinyMeeting-1.1.3-mac-arm64.zip", 133443179,
+                      "a94a11e9eb06d80a380a85db47891cdd1ba7aa2ff76f7538ea00681b57b36fce"),
     },
 }
 
@@ -120,7 +129,8 @@ def prelude():
                 "kind": "archive", "filename": url.rsplit("/", 1)[1], "version": version,
                 "url": url, "bytes": size, "sha256": sha}
     pinned = sorted({url for rows in RELEASES.values() for _, url, _, _ in rows.values()
-                     if not url.startswith("https://github.com/")})
+                     if not url.startswith(("https://github.com/",
+                                            "https://tiiny-agent-store-public.tiiny.cloud/"))})
     return ('globalThis.__m3LinuxArtifact=function(family,platform){const t=%s;'
             'const a=t[family]&&t[family][platform];return a?Object.freeze({...a}):void 0};\n'
             'globalThis.__m3PinnedUrl=function(href){return %s.includes(href)};\n'
@@ -160,6 +170,9 @@ INSPECTION = {
     "hermesagent": [{"platform": "linux", "root": "${INSTALL_DIR}", "receipt": "linux-appimage.json",
                      "expected": {"layout": "appimage-v1"}, "binary": "Hermes.AppImage",
                      "versionMetadata": "runtime-version.json"}],
+    "tiiny-meeting": [{"platform": "linux", "root": "${INSTALL_DIR}", "receipt": "linux-meeting.json",
+                       "expected": {"layout": "electron-v1"}, "binary": "app/tiiny-meeting",
+                       "versionMetadata": "runtime-version.json"}],
 }
 
 

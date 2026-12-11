@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "credential_scope": "enrollment",
+  "bootstrap": { "app_id": "tiiny-meeting", "ttl_days": 7 },
+  "scripts": {
+    "preflight": "preflight.sh", "detect": "detect.sh", "install": "install.sh",
+    "configure": "configure.sh", "open": "open.sh", "cleanup_failed_install": "cleanup-failed-install.sh"
+  },
+  "timeouts": { "install": 1800 }
+}

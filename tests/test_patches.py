@@ -183,8 +183,14 @@ class TestPatchAgentsLinux(unittest.TestCase):
         self._write("native-agents/hermesagent/macos/env.sh", b"hdiutil\n")
         self._write("native-agents/hermesagent/macos/configure.js", b"//tiiny\n")
         self._write("native-agents/inspection/hermesagent.json", self.hermes_inspection)
+        self.meeting_inspection = b'{"locations":[],"macBundleIds":["com.tiinyai.TiinyMeeting"]}'
+        self._write("native-agents/tiiny-meeting/macos/manifest.json", b'{"schema_version":1}')
+        self._write("native-agents/tiiny-meeting/macos/configure.js", b"//Library/Application Support\n")
+        self._write("native-agents/tiiny-meeting/macos/locate.sh", b"#tiiny\n")
+        self._write("native-agents/inspection/tiiny-meeting.json", self.meeting_inspection)
         index = (pal.DIGESTS_OLD + f'\t"inspection/opencode.json": "{pal.sha(self.inspection)}",\n'
-                 f'\t"inspection/hermesagent.json": "{pal.sha(self.hermes_inspection)}",\n}};\n'
+                 f'\t"inspection/hermesagent.json": "{pal.sha(self.hermes_inspection)}",\n'
+                 f'\t"inspection/tiiny-meeting.json": "{pal.sha(self.meeting_inspection)}",\n}};\n'
                  + "".join(old for old, _ in pal.SITES))
         self._write("index.js", index.encode())
         self.page = os.path.join(self.root, "dist", "renderer", "assets", "agent-store-entry-X.js")
@@ -272,6 +278,21 @@ class TestPatchAgentsLinux(unittest.TestCase):
         self.assertEqual(conf["managedLayouts"][0]["receipt"], "linux-appimage.json")
         self.assertEqual(conf["managedLayouts"][0]["platform"], "linux")
         self.assertEqual(conf["macApplications"], [{"name": "Hermes Agent"}])
+
+    def test_meeting_lifecycle(self):
+        self._run()
+        linux = os.path.join(self.agents, "tiiny-meeting", "linux")
+        # our configure.js (Linux appData) replaces the macOS one; other Tiiny files kept
+        self.assertIn("XDG_CONFIG_HOME", open(os.path.join(linux, "configure.js")).read())
+        self.assertEqual(open(os.path.join(linux, "locate.sh")).read(), "#tiiny\n")
+        manifest = json.loads(open(os.path.join(linux, "manifest.json")).read())
+        self.assertEqual(manifest["credential_scope"], "enrollment")
+        self.assertEqual(manifest["scripts"]["preflight"], "preflight.sh")
+        conf = json.loads(open(os.path.join(self.agents, "inspection", "tiiny-meeting.json")).read())
+        self.assertEqual(conf["managedLayouts"][0]["binary"], "app/tiiny-meeting")
+        s = open(os.path.join(self.main, "index.js")).read()
+        _, url, size, digest = pal.RELEASES["tiiny-meeting"]["linux-x64"]
+        self.assertIn(f'"url":"{url}","bytes":{size},"sha256":"{digest}"', s)
 
     def test_inspection_gets_linux_twins(self):
         self._run()

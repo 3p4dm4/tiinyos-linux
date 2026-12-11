@@ -42,7 +42,7 @@ from macOS/Windows.
 | KiloCode | `extension` (VS Code) | Apache-2.0 | **from the store** (this port) |
 | opencode | `darwin-arm64`, `windows-x86-64` | MIT | **from the store** (this port, official Linux build) |
 | Hermes Agent | `darwin-arm64`, `windows-x86-64` | MIT | **from the store** (this port, official Linux AppImage 1.0.0) |
-| Tiiny Meeting | `darwin-arm64`, `windows-*` | Proprietary | planned (an Electron app: Tiiny's own package on Linux Electron, to be verified) |
+| Tiiny Meeting | `darwin-arm64`, `windows-*` | Proprietary | **from the store** (this port: Tiiny's own app code on the official Linux Electron) |
 | Goose, Pi, OpenClaw, omp, Cline, … | listed, not released yet | various | when Tiiny releases them |
 
 ## Desktop agents on Linux
@@ -77,6 +77,17 @@ hides an agent without a Linux platform. Observed in the 1.1.0 and 1.1.2 code,
   from that file. TiinyOS downloads from Tiiny's servers and three GitHub
   projects only: the patch allows this one exact URL as well, nothing else
   from that server;
+- Tiiny Meeting: Tiiny publishes no Linux build, but the app is an Electron
+  app whose code is the same in the macOS and Windows packages; only its one
+  native module (`better-sqlite3`) is built per system. TiinyOS downloads
+  Tiiny's own 1.1.3 package (the macOS one, opened with `unzip`) from Tiiny's
+  server, pinned by size and SHA-256; the Linux install then adds the official
+  **Electron 43.1.1 for Linux** (the version Tiiny builds it with) and the
+  official Linux build of **better-sqlite3 12.12.0** for that Electron, both
+  from GitHub, pinned by size and SHA-256 and checked before use. The key
+  reaches the app as on macOS, as a one-time handoff file
+  (`~/.config/tiiny-ai/companion-bootstrap/tiiny-meeting.json`, which the
+  app reads and removes);
 - the desktop session variables (DISPLAY, WAYLAND_DISPLAY, D-Bus) for the
   scripts, so Open can start a terminal or the editor;
 - the post-install check knows the Linux install place (same layout as macOS);
@@ -106,6 +117,17 @@ installed in `~/.hermes` by other means shares that folder and gets the
 same Tiiny provider; a running Hermes started from this AppImage is stopped
 before the configuration changes, any other Hermes process is left alone.
 
+Tiiny Meeting → **Get**: 127 MB from Tiiny, then about 126 MB (Electron and
+better-sqlite3) from GitHub, about 370 MB installed in
+`~/.tiinyai/desktop-agents/tiiny-meeting/install/`; it needs x86_64, `unzip`
+and `tar`. **Open** hands the key over and starts it. It runs with
+`--no-sandbox`, like TiinyOS itself on Linux (Ubuntu 24.04 and newer block the
+Electron sandbox of apps not installed system-wide). Its data is in
+`~/.config/@notes-taker/desktop/` (the folder name Tiiny's app uses). To
+record the other side of a call it asks for the system audio; on Linux that
+is Chromium's PulseAudio/PipeWire capture, switched on at start; whether it
+records is **not verified yet**.
+
 **Verified 2026-12-10** on a test copy of TiinyOS 1.1.2 with its own home
 folder, with a real Pocket:
 
@@ -123,13 +145,22 @@ folder, with a real Pocket:
   *installed 1.0.0* with Open; Open → Tiiny provider written and Hermes
   running (window and backend). An answer of a model through Hermes is **not
   verified yet**;
+- Tiiny Meeting: Get → package downloaded and checked, Electron and
+  better-sqlite3 downloaded and checked, the store shows it *installed
+  1.1.3* with Open; Open → the app read the key handoff, created its database
+  (the Linux better-sqlite3 works) and connected to TiinyOS's local service.
+  A recording (microphone, system audio) and its transcript are **not
+  verified yet**: they need someone at the screen;
 - `tests/test_patches.py` covers the patch on a small bundle (files approved,
   pinned release, the one extra download URL, identical catalog kept, Hermes
-  scripts and post-install check, store page, nothing written on drift).
+  and Tiiny Meeting scripts and post-install checks, store page, nothing
+  written on drift).
 
 **Not covered.** Updating an agent when Tiiny moves to a newer version: the
 Linux release stays pinned until this repository pins the new one. Hermes on
-arm64 Linux (Nous has a feed for it; not pinned here).
+arm64 Linux (Nous has a feed for it; not pinned here). Tiiny Meeting on arm64
+Linux. Tiiny Meeting's own update check: it asks Tiiny for a newer version
+for `linux`, which Tiiny does not publish.
 
 ## Notes on the data
 

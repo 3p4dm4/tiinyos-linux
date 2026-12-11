@@ -10,6 +10,13 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 ## [Unreleased]
 
 ### Added
+- **Tiiny Meeting from the Agent Store on Linux**: Tiiny publishes it for macOS and Windows only. Get
+  downloads Tiiny's own 1.1.3 package (pinned) and the Linux install puts its app code (the same on
+  macOS and Windows) on the official Electron 43.1.1 for Linux with the official Linux build of
+  better-sqlite3 12.12.0, both pinned by size and SHA-256. Open hands the key over as on macOS
+  (one-time file in `~/.config/tiiny-ai/companion-bootstrap/`) and starts it. Verified on a test copy
+  of TiinyOS 1.1.2 with a real Pocket: installed from the store, opened, key read, database created,
+  connected to TiinyOS's local service; a recording (microphone, system audio) not verified yet.
 - **Hermes Agent from the Agent Store on Linux**: Get installs Nous Research's official Linux AppImage
   1.0.0 (no Linux build of the store's 0.22.0 exists), pinned by size and SHA-256, downloaded from its
   one exact URL; Open writes the Tiiny provider with Tiiny's own Hermes configurator and starts Hermes.
