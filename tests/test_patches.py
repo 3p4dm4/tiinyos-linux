@@ -7,6 +7,7 @@ patch silently stopped working".
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -177,7 +178,13 @@ class TestPatchAgentsLinux(unittest.TestCase):
         self._write("native-agents/kilocode/extension/manifest.json", b'{"schema_version":1}')
         self._write("native-agents/kilocode/extension/open.sh", b"open -a\n")
         self._write("native-agents/inspection/opencode.json", self.inspection)
-        index = (pal.DIGESTS_OLD + f'\t"inspection/opencode.json": "{pal.sha(self.inspection)}",\n}};\n'
+        self.hermes_inspection = b'{"locations":[],"macApplications":[{"name":"Hermes Agent"}]}'
+        self._write("native-agents/hermesagent/macos/manifest.json", b'{"schema_version":1}')
+        self._write("native-agents/hermesagent/macos/env.sh", b"hdiutil\n")
+        self._write("native-agents/hermesagent/macos/configure.js", b"//tiiny\n")
+        self._write("native-agents/inspection/hermesagent.json", self.hermes_inspection)
+        index = (pal.DIGESTS_OLD + f'\t"inspection/opencode.json": "{pal.sha(self.inspection)}",\n'
+                 f'\t"inspection/hermesagent.json": "{pal.sha(self.hermes_inspection)}",\n}};\n'
                  + "".join(old for old, _ in pal.SITES))
         self._write("index.js", index.encode())
         self.page = os.path.join(self.root, "dist", "renderer", "assets", "agent-store-entry-X.js")
@@ -218,9 +225,53 @@ class TestPatchAgentsLinux(unittest.TestCase):
     def test_pinned_release(self):
         self._run()
         s = open(os.path.join(self.main, "index.js")).read()
-        name, size, digest = pal.RELEASES["opencode"]["linux-x64"]
-        self.assertIn(f"https://github.com/anomalyco/opencode/releases/download/v{pal.OPENCODE_VERSION}/{name}", s)
-        self.assertIn(f'"bytes":{size},"sha256":"{digest}"', s)
+        version, url, size, digest = pal.RELEASES["opencode"]["linux-x64"]
+        self.assertEqual(url, "https://github.com/anomalyco/opencode/releases/download/v1.18.35/opencode-linux-x64.tar.gz")
+        self.assertIn(f'"version":"{version}","url":"{url}","bytes":{size},"sha256":"{digest}"', s)
+        for rows in pal.RELEASES.values():
+            for _, _, _, digest in rows.values():
+                self.assertRegex(digest, r"^[0-9a-f]{64}$")
+
+    def test_only_pinned_urls_are_fetched_outside_github(self):
+        self._run()
+        s = open(os.path.join(self.main, "index.js")).read()
+        self.assertIn(pal.FETCH_NEW, s)
+        _, url, _, _ = pal.RELEASES["hermesagent"]["linux-x64"]
+        self.assertTrue(url.startswith("https://hermes-assets.nousresearch.com/releases/"))
+        self.assertIn(f'globalThis.__m3PinnedUrl=function(href){{return ["{url}"].includes(href)}}', s)
+
+    def test_identical_catalog_keeps_publication(self):
+        self._run()
+        s = open(os.path.join(self.main, "index.js")).read()
+        self.assertIn(pal.PUBLICATION_NEW, s)
+        self.assertIn(pal.GRANT_NEW, s)
+        if not shutil.which("node"):
+            self.skipTest("node not installed")
+        probe = pal.prelude() + (
+            'const s={};const p=(v,sc=s)=>({scope:sc,grant:{ok:true,value:v}});'
+            'const yes=()=>true,no=()=>false,old=p({a:[1]});'
+            'console.log([__m3SamePublication(p({a:[1]}),p({a:[1]})),'
+            '__m3SamePublication(p({a:[1]}),p({a:[2]})),'
+            '__m3SamePublication(p({a:[1]}),p({a:[1]},{})),'
+            '__m3SamePublication(undefined,p({})),'
+            '__m3SameGrant(old,{ok:true,value:{a:[1]}},s,yes)===old.grant,'
+            '__m3SameGrant(old,{ok:true,value:{a:[2]}},s,yes),'
+            '__m3SameGrant(old,{ok:true,value:{a:[1]}},{},yes),'
+            '__m3SameGrant(old,{ok:true,value:{a:[1]}},s,no),'
+            '__m3SameGrant(old,{ok:false,error:"busy"},s,yes)].join())')
+        out = subprocess.run(["node", "-e", probe], capture_output=True, text=True, check=True).stdout
+        self.assertEqual(out.strip(), "true,false,false,false,true,,,,")
+
+    def test_hermes_lifecycle(self):
+        self._run()
+        linux = os.path.join(self.agents, "hermesagent", "linux")
+        # our env.sh replaces the macOS one; Tiiny's configure.js is kept
+        self.assertNotIn("hdiutil", open(os.path.join(linux, "env.sh")).read())
+        self.assertEqual(open(os.path.join(linux, "configure.js")).read(), "//tiiny\n")
+        conf = json.loads(open(os.path.join(self.agents, "inspection", "hermesagent.json")).read())
+        self.assertEqual(conf["managedLayouts"][0]["receipt"], "linux-appimage.json")
+        self.assertEqual(conf["managedLayouts"][0]["platform"], "linux")
+        self.assertEqual(conf["macApplications"], [{"name": "Hermes Agent"}])
 
     def test_inspection_gets_linux_twins(self):
         self._run()

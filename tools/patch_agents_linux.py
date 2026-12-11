@@ -46,21 +46,49 @@ import sys
 MARK = "/*M3-AGENTS*/"
 
 # family -> Tiiny's lifecycle the Linux one starts from
-BORROW = {"opencode": "macos", "kilocode": "extension"}
+BORROW = {"opencode": "macos", "kilocode": "extension", "hermesagent": "macos"}
 
-# Official upstream releases, pinned (sizes and SHA-256 read from the GitHub
-# release API on 2026-12-10; the same version the catalog offers on macOS/Windows).
-OPENCODE_VERSION = "1.18.35"
+# Official upstream Linux releases, pinned: family -> target -> (version, url, size, sha256).
+# opencode: the version the catalog offers on macOS/Windows; size and SHA-256 from the
+# GitHub release API (2026-12-10).
+# Hermes Agent: Nous Research publishes no Linux build of 0.22.0 (the catalog's macOS/
+# Windows version); its stable Linux AppImage is 1.0.0, listed in the official update feed
+# hermes-assets.nousresearch.com/releases/linux/stable/stable-linux.yml (size and SHA-512
+# there; SHA-256 computed on the downloaded file after the SHA-512 matched, 2026-12-10).
+_OC = "https://github.com/anomalyco/opencode/releases/download/v1.18.35/"
 RELEASES = {
     "opencode": {
-        "linux-x64": ("opencode-linux-x64.tar.gz", 60669097,
+        "linux-x64": ("1.18.35", _OC + "opencode-linux-x64.tar.gz", 60669097,
                       "c8f888b451f5494a18f858fffb0e0b68f4e4baa9c241761c5f206884f0fa640d"),
-        "linux-arm64": ("opencode-linux-arm64.tar.gz", 60487957,
+        "linux-arm64": ("1.18.35", _OC + "opencode-linux-arm64.tar.gz", 60487957,
                         "f7f2ba59ee8aa94d388f9696575a32d20e71c2ee48def9f80fc693a60fec6c72"),
     },
+    "hermesagent": {
+        "linux-x64": ("1.0.0", "https://hermes-assets.nousresearch.com/releases/tag/rc.3-v1.0.0/"
+                      "HermesBundled-1.0.0-linux-x86_64.AppImage", 1964399735,
+                      "39e441d9a4b44528dd50bdf97b01338f5e87f75f9e6f60df712e4d8bf5145a4f"),
+    },
 }
-RELEASE_URL = {"opencode": "https://github.com/anomalyco/opencode/releases/download/v%s/%s"}
-RELEASE_VERSION = {"opencode": OPENCODE_VERSION}
+
+# TiinyOS downloads only from Tiiny's servers and three GitHub projects: the pinned
+# URLs above that are elsewhere are allowed too, each exactly, nothing else.
+FETCH_OLD = ('url.origin === "https://github.com" && /^\\/(anomalyco\\/opencode|earendil-works\\/pi|'
+             'can1357\\/oh-my-pi)\\/releases\\/download\\//.test(url.pathname))')
+FETCH_NEW = FETCH_OLD[:-1] + ' || globalThis.__m3PinnedUrl?.(url.href) === true)'
+
+# The Agent Store page re-reads the catalog every 60 s (likes counts). Each read makes a
+# new publication object even when nothing changed, and a desktop-agent download still
+# running is then dropped as stale ("retired"): any download over a minute (Hermes, 2 GB)
+# never finished. An identical catalog keeps the publication it already has, and the
+# read hands out that publication's own result object (discovery requires the result it
+# reads to be the publication's grant).
+GRANT_OLD = '\tfunction finish(flight, result, catalog) {\n\t\tif (flight.result) return;\n\t\tflight.result = result;\n'
+GRANT_NEW = ('\tfunction finish(flight, result, catalog) {\n\t\tif (flight.result) return;\n'
+             '\t\tresult = globalThis.__m3SameGrant?.(nativePublication, result, flight.episode.scope,'
+             ' (grant) => grants.get(grant) === flight.episode) ?? result;\n\t\tflight.result = result;\n')
+PUBLICATION_OLD = '\t\t\t\t"unavailable"\n\t\t\t].includes(result.error) ? nativePublication : next;\n'
+PUBLICATION_NEW = ('\t\t\t\t"unavailable"\n\t\t\t].includes(result.error) ? nativePublication : '
+                   'globalThis.__m3SamePublication?.(nativePublication, next) ? nativePublication : next;\n')
 
 DIGESTS_OLD = "var native_agent_script_digests_default = {\n"
 
@@ -80,24 +108,32 @@ ENV_OLD = ('\t\t\t\t\tLANG: "en_US.UTF-8",\n\t\t\t\t\tTIINY_NODE_EXECUTABLE: exe
 ENV_NEW = ('\t\t\t\t\tLANG: "en_US.UTF-8",\n\t\t\t\t\t...globalThis.__m3AgentEnv?.(),\n'
            '\t\t\t\t\tTIINY_NODE_EXECUTABLE: executable,\n\t\t\t\t\tTIINY_INSTALL_DIR: installDir,\n')
 
-SITES = [(PREFIX_OLD, PREFIX_NEW), (SELECT_OLD, SELECT_NEW), (HANDOFF_OLD, HANDOFF_NEW), (ENV_OLD, ENV_NEW)]
+SITES = [(PREFIX_OLD, PREFIX_NEW), (SELECT_OLD, SELECT_NEW), (HANDOFF_OLD, HANDOFF_NEW), (ENV_OLD, ENV_NEW),
+         (FETCH_OLD, FETCH_NEW), (GRANT_OLD, GRANT_NEW), (PUBLICATION_OLD, PUBLICATION_NEW)]
 
 
 def prelude():
     table = {}
     for family, rows in RELEASES.items():
-        for target, (name, size, sha) in rows.items():
+        for target, (version, url, size, sha) in rows.items():
             table.setdefault(family, {})[target] = {
-                "kind": "archive", "filename": name, "version": RELEASE_VERSION[family],
-                "url": RELEASE_URL[family] % (RELEASE_VERSION[family], name),
-                "bytes": size, "sha256": sha}
+                "kind": "archive", "filename": url.rsplit("/", 1)[1], "version": version,
+                "url": url, "bytes": size, "sha256": sha}
+    pinned = sorted({url for rows in RELEASES.values() for _, url, _, _ in rows.values()
+                     if not url.startswith("https://github.com/")})
     return ('globalThis.__m3LinuxArtifact=function(family,platform){const t=%s;'
             'const a=t[family]&&t[family][platform];return a?Object.freeze({...a}):void 0};\n'
+            'globalThis.__m3PinnedUrl=function(href){return %s.includes(href)};\n'
+            'globalThis.__m3SamePublication=function(a,b){try{return !!a&&!!b&&a.scope===b.scope&&'
+            'JSON.stringify(a.grant.value)===JSON.stringify(b.grant.value)}catch{return false}};\n'
+            'globalThis.__m3SameGrant=function(p,r,scope,owned){try{if(r&&r.ok&&p&&p.grant&&p.grant!==r&&'
+            'p.scope===scope&&owned(p.grant)&&JSON.stringify(p.grant.value)===JSON.stringify(r.value))'
+            'return p.grant}catch{}return void 0};\n'
             'globalThis.__m3AgentEnv=function(){if(process.platform!=="linux")return{};const o={};'
             'for(const k of ["DISPLAY","WAYLAND_DISPLAY","XAUTHORITY","XDG_RUNTIME_DIR",'
             '"DBUS_SESSION_BUS_ADDRESS","XDG_CURRENT_DESKTOP","XDG_SESSION_TYPE"]){'
             'const v=process.env[k];if(typeof v==="string"&&v&&!/[\\0\\r\\n]/.test(v))o[k]=v}return o};\n'
-            % json.dumps(table, separators=(",", ":")))
+            % (json.dumps(table, separators=(",", ":")), json.dumps(pinned)))
 
 
 def linux_files(main, ours):
@@ -115,22 +151,32 @@ def linux_files(main, ours):
     return out
 
 
-# Post-install inspection configs whose macOS entries also hold on Linux (same
-# managed layout: ~/.opencode/bin, opencode-install.json): copied as "linux".
-INSPECTION = ["opencode"]
+# Post-install inspection, per agent: "twins" = the macOS entries also hold on Linux
+# (opencode: same managed layout, ~/.opencode/bin + opencode-install.json), copied as
+# "linux"; a list = Linux managed layouts to add (Hermes: the AppImage our install.sh
+# writes, with its receipt).
+INSPECTION = {
+    "opencode": "twins",
+    "hermesagent": [{"platform": "linux", "root": "${INSTALL_DIR}", "receipt": "linux-appimage.json",
+                     "expected": {"layout": "appimage-v1"}, "binary": "Hermes.AppImage",
+                     "versionMetadata": "runtime-version.json"}],
+}
 
 
 def linux_inspection(main):
-    """Inspection configs with Linux twins of the macOS entries: {asset name: (old bytes, new bytes)}."""
+    """Inspection configs with their Linux entries: {asset name: (old bytes, new bytes)}."""
     out = {}
-    for family in INSPECTION:
+    for family, rule in INSPECTION.items():
         name = f"inspection/{family}.json"
         raw = open(os.path.join(main, "native-agents", name), "rb").read()
         conf = json.loads(raw)
-        for key in ("locations", "managedLayouts"):
+        keys = ("locations", "managedLayouts") if rule == "twins" else ("managedLayouts",)
+        for key in keys:
             rows = conf.get(key) or []
             if not any(r.get("platform") == "linux" for r in rows):
-                conf[key] = rows + [{**r, "platform": "linux"} for r in rows if r.get("platform") == "darwin"]
+                extra = [{**r, "platform": "linux"} for r in rows if r.get("platform") == "darwin"] \
+                    if rule == "twins" else rule
+                conf[key] = rows + extra
         out[name] = (raw, (json.dumps(conf, indent=2) + "\n").encode())
     return out
 
