@@ -41,7 +41,7 @@ from macOS/Windows.
 |---|---|---|---|
 | KiloCode | `extension` (VS Code) | Apache-2.0 | **from the store** (this port) |
 | opencode | `darwin-arm64`, `windows-x86-64` | MIT | **from the store** (this port, official Linux build) |
-| Hermes Agent | `darwin-arm64`, `windows-x86-64` | MIT | planned (official Linux build exists) |
+| Hermes Agent | `darwin-arm64`, `windows-x86-64` | MIT | **from the store** (this port, official Linux AppImage 1.0.0) |
 | Tiiny Meeting | `darwin-arm64`, `windows-*` | Proprietary | planned (an Electron app: Tiiny's own package on Linux Electron, to be verified) |
 | Goose, Pi, OpenClaw, omp, Cline, … | listed, not released yet | various | when Tiiny releases them |
 
@@ -69,10 +69,24 @@ hides an agent without a Linux platform. Observed in the 1.1.0 and 1.1.2 code,
   SHA-256 (opencode 1.18.35, the version the store offers on macOS and
   Windows: `opencode-linux-x64.tar.gz` / `-arm64`, from GitHub). TiinyOS
   checks size and SHA-256 itself before installing;
+- Hermes Agent: Nous Research publishes no Linux build of the version the store
+  offers on macOS/Windows (0.22.0); its stable Linux release is the AppImage
+  1.0.0 (x86_64, 1,964,399,735 bytes), listed in the official update feed
+  `hermes-assets.nousresearch.com/releases/linux/stable/stable-linux.yml`. Its
+  SHA-512 and size matched the feed; the SHA-256 TiinyOS checks was computed
+  from that file. TiinyOS downloads from Tiiny's servers and three GitHub
+  projects only: the patch allows this one exact URL as well, nothing else
+  from that server;
 - the desktop session variables (DISPLAY, WAYLAND_DISPLAY, D-Bus) for the
   scripts, so Open can start a terminal or the editor;
 - the post-install check knows the Linux install place (same layout as macOS);
-- the store page shows, on Linux, the agents the app can install.
+- the store page shows, on Linux, the agents the app can install;
+- long downloads finish: the store page re-reads the catalog every 60 s (for
+  the likes counts), and TiinyOS treated every re-read as a new catalog, even
+  an identical one, and dropped any desktop-agent download still running. A
+  2 GB download never finished. An identical catalog now keeps the one the
+  app already has. (Present in Tiiny's code on every system; only Linux runs
+  this patch.)
 
 **Using it.** Agent Store → opencode → **Get**: download, check, install
 (about 60 MB). **Open** sets the Tiiny connection
@@ -81,6 +95,16 @@ model loaded on the Pocket) and opens opencode in a terminal. KiloCode →
 **Get** writes the Tiiny connection (`~/.config/kilo/kilo.jsonc`) and opens VS
 Code on the extension page; without VS Code (or Insiders, or Cursor) the store
 shows **Go Download**, as on macOS.
+
+Hermes Agent → **Get**: about 2 GB, a few minutes; it needs x86_64, glibc 2.35
+or newer and FUSE (`libfuse2`, the store says so when it is missing). It is
+kept as one file, `~/.tiinyai/desktop-agents/hermesagent/install/Hermes.AppImage`.
+**Open** writes the Tiiny provider into the Hermes folder (`~/.hermes`:
+`config.yaml`, `.env` with the key, Tiiny's own Hermes configurator, the same
+one as on macOS) and starts Hermes as a desktop app. A Hermes already
+installed in `~/.hermes` by other means shares that folder and gets the
+same Tiiny provider; a running Hermes started from this AppImage is stopped
+before the configuration changes, any other Hermes process is left alone.
 
 **Verified 2026-12-10** on a test copy of TiinyOS 1.1.2 with its own home
 folder, with a real Pocket:
@@ -94,11 +118,18 @@ folder, with a real Pocket:
   called `code --open-url vscode:extension/kilocode.kilo-code`; with a real
   VS Code it is **not verified yet**; without an editor the store shows
   **Go Download**;
+- Hermes Agent: Get → 2 GB downloaded with the store page open throughout
+  (several catalog re-reads), checked and installed, the store shows it
+  *installed 1.0.0* with Open; Open → Tiiny provider written and Hermes
+  running (window and backend). An answer of a model through Hermes is **not
+  verified yet**;
 - `tests/test_patches.py` covers the patch on a small bundle (files approved,
-  pinned release, post-install check, store page, nothing written on drift).
+  pinned release, the one extra download URL, identical catalog kept, Hermes
+  scripts and post-install check, store page, nothing written on drift).
 
 **Not covered.** Updating an agent when Tiiny moves to a newer version: the
-Linux release stays pinned until this repository pins the new one.
+Linux release stays pinned until this repository pins the new one. Hermes on
+arm64 Linux (Nous has a feed for it; not pinned here).
 
 ## Notes on the data
 

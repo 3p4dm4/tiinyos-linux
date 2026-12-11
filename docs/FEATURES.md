@@ -223,7 +223,10 @@ script, see [DEMO.md](DEMO.md).
   TiinyOS 1.1.2 with a real Pocket: opencode installed from the store and
   opened in a terminal with the Tiiny configuration; a model answer through
   it not verified yet (no text model was loaded). KiloCode up to the editor
-  handoff, with a stand-in `code` command. Next: Hermes Agent, Tiiny Meeting.
+  handoff, with a stand-in `code` command. Hermes Agent (Nous Research's
+  Linux AppImage 1.0.0, 2 GB): installed from the store and started with the
+  Tiiny configuration, same test copy; a model answer not verified yet.
+  Next: Tiiny Meeting.
 - **Where:** `tools/patch_agents_linux.py`, `src/native-agents/`,
   docs/agent-store.md.
 

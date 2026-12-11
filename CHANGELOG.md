@@ -10,6 +10,13 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 ## [Unreleased]
 
 ### Added
+- **Hermes Agent from the Agent Store on Linux**: Get installs Nous Research's official Linux AppImage
+  1.0.0 (no Linux build of the store's 0.22.0 exists), pinned by size and SHA-256, downloaded from its
+  one exact URL; Open writes the Tiiny provider with Tiiny's own Hermes configurator and starts Hermes.
+  Fixed on the way: the store page's 60-second catalog re-read dropped any desktop-agent download
+  still running (an identical catalog now keeps the current one), so a 2 GB download never finished.
+  Verified on a test copy of TiinyOS 1.1.2 with a real Pocket: installed from the store, Hermes running
+  with the Tiiny configuration (a model answer not verified).
 - **Desktop agents from the Agent Store on Linux**: opencode and KiloCode install with Get and open
   with Open, as on macOS/Windows (`tools/patch_agents_linux.py`, run by `install.sh`). A Linux install
   path per agent: Tiiny's macOS scripts of the installed TiinyOS plus ours for unpacking, the terminal
