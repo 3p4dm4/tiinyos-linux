@@ -92,6 +92,11 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
   (0xStian, MIT) in the README, FEATURES and its window title.
 
 ### Fixed
+- **Device › Models, downloads in view:** a model the Pocket is still downloading was missing from
+  the "On the Pocket" list (the device's plain list leaves it out). It now shows in its own
+  *Downloading* group at the top, with bar, percentage and Cancel, and the bar above the sub-tabs
+  names every download with its percentage, in view from any tab. Progress under 10% shows one
+  decimal (a 40 GB download moves about 0.1% a minute at first, and read "0%").
 - A test install (`install.sh --clone-dir` outside `~/.local/tiinyos-clone`) no longer takes over the
   shared menu/desktop entries, and uninstalling one no longer removes the real install's `/etc/hosts`
   block, shared copies or settings (`--purge`). `--desktop` forces the old behaviour; `setup.sh`

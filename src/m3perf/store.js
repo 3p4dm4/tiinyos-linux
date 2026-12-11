@@ -65,7 +65,7 @@ M3.store = (function () {
     m.setAttribute('aria-label', word);
     var i = el('i'); i.style.width = Math.max(0, Math.min(100, pct)) + '%'; m.appendChild(i);
     wrap.appendChild(m);
-    wrap.appendChild(el('span', 'num', Math.round(pct) + '%'));
+    wrap.appendChild(el('span', 'num', h.progressPct(pct)));
     return wrap;
   }
 

@@ -55,6 +55,12 @@
     if (x == null || x !== x) return '—';
     return Math.round(x) + '%';
   }
+  // Progress of a long job (a 40 GB download moves 0.1% a minute): one
+  // decimal below 10%, so a running job never reads "0%".
+  function progressPct(x) {
+    if (x == null || x !== x) return '—';
+    return (x > 0 && x < 10 ? x.toFixed(1) : String(Math.round(x))) + '%';
+  }
 
   /* ---------- time ---------- */
 
@@ -440,7 +446,7 @@
 
   return {
     DOW: DOW,
-    fmtInt: fmtInt, compact: compact, fmtBytes: fmtBytes, pct: pct,
+    fmtInt: fmtInt, compact: compact, fmtBytes: fmtBytes, pct: pct, progressPct: progressPct,
     parseDate: parseDate, fmtDate: fmtDate, fmtDateShort: fmtDateShort,
     fmtTime: fmtTime, fmtTimeShort: fmtTimeShort, dow: dow,
     fmtDur: fmtDur, fmtDurApprox: fmtDurApprox, ago: ago,

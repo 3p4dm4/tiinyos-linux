@@ -222,6 +222,14 @@ M3.models = (function () {
     var base = last.store && last.store.ok ? last.store.models : (care || []).map(function (a) {
       return { id: a.id, name: a.display_name, type: a.type, status: a.status, size: a.total_size, npu: a.npu_usage };
     });
+    // The device's plain list leaves out what it is still downloading: add
+    // those from the list that includes them, so a download shows here too.
+    if (care && last.store && last.store.ok) {
+      var have = {}; base.forEach(function (m) { have[m.id] = true; });
+      base = base.concat(care.filter(function (a) { return a.status === 'downloading' && !have[a.id]; }).map(function (a) {
+        return { id: a.id, name: a.display_name, type: a.type, status: a.status, size: a.total_size, npu: a.npu_usage };
+      }));
+    }
     var run = {}; running().forEach(function (r) { run[r.id] = r; });
     var tasks = (last.careState && last.careState.tasks) || [];
     return base.map(function (m) {
@@ -301,13 +309,23 @@ M3.models = (function () {
     var dseg = document.getElementById('bud-disk'), dv = document.getElementById('bud-disk-v'), dl = document.getElementById('bud-disk-l');
     dseg.textContent = '';
     var d = s && s.disk;
-    var onDisk = all.reduce(function (t, x) { return t + (x.size || 0); }, 0);
+    var dls = all.filter(function (x) { return x.state === 'downloading'; });
+    var done = all.filter(function (x) { return x.state !== 'downloading'; });
+    var onDisk = done.reduce(function (t, x) { return t + (x.size || 0); }, 0);
     if (d && d.total_bytes) {
       dv.textContent = h.fmtBytes(d.total_bytes - d.used_bytes) + ' free of ' + h.fmtBytes(d.total_bytes);
       var di = el('i'); di.style.width = (d.used_bytes / d.total_bytes * 100) + '%'; dseg.appendChild(di);
       dseg.setAttribute('aria-label', 'Disk: ' + dv.textContent);
     } else { dv.textContent = '—'; dseg.setAttribute('aria-label', 'Disk: not read yet'); }
-    dl.textContent = all.length + ' models · ' + h.fmtBytes(onDisk);
+    // Downloads in progress are named here, above the sub-tabs, so they are
+    // in view from any tab without scrolling.
+    dl.textContent = done.length + ' models · ' + h.fmtBytes(onDisk);
+    if (dls.length) {
+      dl.appendChild(document.createTextNode(' · '));
+      dl.appendChild(el('span', 'warn', 'Downloading ' + dls.map(function (x) {
+        return x.name + ' ' + h.progressPct(x.progress);
+      }).join(', ')));
+    }
   }
 
   /* ---- On the Pocket ---- */
@@ -319,7 +337,7 @@ M3.models = (function () {
     setCount('inst', all.length);
 
     var counts = { all: all.length, mem: 0, disk: 0, upd: 0 };
-    all.forEach(function (x) { if (x.inMem) counts.mem++; else counts.disk++; if (x.update) counts.upd++; });
+    all.forEach(function (x) { if (x.inMem) counts.mem++; else if (x.state !== 'downloading') counts.disk++; if (x.update) counts.upd++; });
     if (ui.show === 'upd' && !counts.upd) ui.show = 'all';
     var chips = document.getElementById('inst-show').children;
     for (var i = 0; i < chips.length; i++) {
@@ -345,7 +363,7 @@ M3.models = (function () {
 
     var shown = all.filter(function (x) {
       if (ui.show === 'mem' && !x.inMem) return false;
-      if (ui.show === 'disk' && x.inMem) return false;
+      if (ui.show === 'disk' && (x.inMem || x.state === 'downloading')) return false;
       if (ui.show === 'upd' && !x.update) return false;
       if (ui.type && x.tags[0] !== ui.type) return false;
       if (ui.q && (x.name + ' ' + x.id).toLowerCase().indexOf(ui.q) < 0) return false;
@@ -370,8 +388,12 @@ M3.models = (function () {
     }
     var sorted = sortRows(shown);
     var free = 100 - all.filter(function (x) { return x.inMem || x.state === 'loading'; }).reduce(function (s, x) { return s + (x.npu || 0); }, 0);
-    var groups = [['In memory', sorted.filter(function (x) { return x.inMem || x.state === 'unloading'; })],
-      ['On disk', sorted.filter(function (x) { return !(x.inMem || x.state === 'unloading'); })]];
+    // Downloads in progress get their own group, first, so they are in view
+    // without scrolling (they are not on the disk yet).
+    var dl = function (x) { return x.state === 'downloading'; };
+    var groups = [['Downloading', sorted.filter(dl)],
+      ['In memory', sorted.filter(function (x) { return !dl(x) && (x.inMem || x.state === 'unloading'); })],
+      ['On disk', sorted.filter(function (x) { return !dl(x) && !(x.inMem || x.state === 'unloading'); })]];
     groups.forEach(function (g) {
       if (!g[1].length) return;
       var gr = el('tr', 'grp'); var gh = el('th'); gh.setAttribute('colspan', 7); gh.setAttribute('scope', 'colgroup');
@@ -464,7 +486,7 @@ M3.models = (function () {
   }
   function bar(word, pct) {
     var wrap = el('span', 'prog');
-    wrap.appendChild(st(pct == null ? word + '…' : word + ' ' + Math.round(pct) + '%', 'warn'));
+    wrap.appendChild(st(pct == null ? word + '…' : word + ' ' + h.progressPct(pct), 'warn'));
     var m = el('span', 'meter' + (pct == null ? ' ind' : '')); m.setAttribute('role', 'progressbar'); m.setAttribute('aria-label', word);
     if (pct != null) { m.setAttribute('aria-valuemin', '0'); m.setAttribute('aria-valuemax', '100'); m.setAttribute('aria-valuenow', String(Math.round(pct))); }
     var i = el('i'); i.style.width = (pct == null ? 30 : Math.max(0, Math.min(100, pct))) + '%'; m.appendChild(i);
