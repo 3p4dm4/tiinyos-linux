@@ -1,14 +1,20 @@
 # Agent store on Linux
 
 The official TiinyOS desktop app ships an **Agent store**: a catalog of apps
-that pair with a Tiiny Pocket. The catalog is served by the device itself
-(`GET http://p8800.api.tiiny/api/v1/apps`, Bearer auth), and every entry
-declares the platform binaries it can install.
+that pair with a Tiiny Pocket. Since TiinyOS 1.1 the catalog comes from
+`GET http://agent-services.api.tiiny/api/services/apps/metadata` (Bearer auth;
+the older `p8800.api.tiiny/api/v1/apps` answers 404), and every entry declares
+the platforms it can install on. Two kinds of apps:
 
-**On Linux, part of the catalog cannot be installed from the store: several
-desktop agents publish only Windows and macOS binaries.** This page documents
-what the store actually offers, measured from a live device (2026-11-17,
-store API `0.1.30-debug`, 13 entries).
+- **web apps** run on the Pocket and open in a window: the client OS does not
+  matter (below, and [the user guide](guide/agent-apps.md));
+- **desktop agents** ("Computer" in the store) install on the PC. Tiiny
+  publishes them for macOS and Windows only. This port adds **Linux** for the
+  ones with an official Linux build, inside the store itself: see
+  [Desktop agents on Linux](#desktop-agents-on-linux).
+
+The tables below are the measurement of 2026-11-17 (store API `0.1.30-debug`,
+13 entries); the desktop-agent status is updated to 2026-12-10.
 
 ## The catalog, by install type
 
@@ -29,27 +35,70 @@ from macOS/Windows.
 | AutoGPT | MIT |
 | Dify | Apache-2.0 |
 
-### KiloCode — VS Code extension (1)
+### Desktop agents (catalog of 2026-12-10)
 
-Platform `extension` (`.vsix`), so it installs on any VS Code, Linux
-included. The store auto-configures a Tiiny provider (`model = "default"` →
-whatever text model is loaded on the Pocket).
-
-### Desktop agents — Windows/macOS binaries only: **not deployable from the store on Linux** (4)
-
-| App | Store platforms | License | Workaround on Linux |
+| App | Store platforms | License | On Linux |
 |---|---|---|---|
-| Tiiny Meeting | `windows-x86-64`, `windows-arm`, `darwin-arm64` | Proprietary | none (no public Linux build) |
-| opencode | `darwin-arm64`, `windows-x86-64` | MIT | install upstream Linux build, point it at the device's [OpenAI-compatible API](network.md) |
-| HermesAgent | `windows-x86-64`, `darwin-*` | MIT | install upstream Linux build (Nous Research), same API endpoint |
-| OpenClaw | `darwin-*`, `windows-x86-64` | MIT | install upstream Linux build, same API endpoint |
+| KiloCode | `extension` (VS Code) | Apache-2.0 | **from the store** (this port) |
+| opencode | `darwin-arm64`, `windows-x86-64` | MIT | **from the store** (this port, official Linux build) |
+| Hermes Agent | `darwin-arm64`, `windows-x86-64` | MIT | planned (official Linux build exists) |
+| Tiiny Meeting | `darwin-arm64`, `windows-*` | Proprietary | planned (an Electron app: Tiiny's own package on Linux Electron, to be verified) |
+| Goose, Pi, OpenClaw, omp, Cline, … | listed, not released yet | various | when Tiiny releases them |
 
-The store has **no `linux` platform entry** for these four: the install
-button has nothing to download. The three MIT-licensed ones are ordinary
-open-source tools that talk to an OpenAI-compatible endpoint — the device
-already exposes one (`openai.api.tiiny`), so the agent works on Linux when
-installed outside the store. Tiiny Meeting is the only hard loss (proprietary,
-no Linux build).
+## Desktop agents on Linux
+
+**What stopped them.** TiinyOS 1.1 installs a desktop agent with one set of
+scripts per agent and per OS (`dist/main/native-agents/<agent>/<os>/`:
+preflight, detect, install, configure, open, uninstall), each pinned by
+SHA-256 in the app. The function that picks the folder knows Windows and
+macOS only, the catalog has no Linux download, and on Linux the store page
+hides an agent without a Linux platform. Observed in the 1.1.0 and 1.1.2 code,
+2026-12-10.
+
+**What the port adds** (`tools/patch_agents_linux.py`, run by `install.sh`):
+
+- a `linux` folder for each supported agent: a copy of Tiiny's macOS folder of
+  the installed TiinyOS (its POSIX scripts already run on Linux), with our
+  scripts for the macOS-only steps on top (`src/native-agents/`): unpack the
+  Linux release, open a terminal (gnome-terminal, ptyxis, konsole,
+  xfce4-terminal, kitty, alacritty, wezterm, foot, xterm), find VS Code on
+  Linux (also snap and flatpak). Tiiny's files are not in this repository;
+  they come from your TiinyOS;
+- the SHA-256 of every new file in the app's approved list;
+- the download: the official upstream release, pinned by version, size and
+  SHA-256 (opencode 1.18.35, the version the store offers on macOS and
+  Windows: `opencode-linux-x64.tar.gz` / `-arm64`, from GitHub). TiinyOS
+  checks size and SHA-256 itself before installing;
+- the desktop session variables (DISPLAY, WAYLAND_DISPLAY, D-Bus) for the
+  scripts, so Open can start a terminal or the editor;
+- the post-install check knows the Linux install place (same layout as macOS);
+- the store page shows, on Linux, the agents the app can install.
+
+**Using it.** Agent Store → opencode → **Get**: download, check, install
+(about 60 MB). **Open** sets the Tiiny connection
+(`~/.config/opencode/opencode.json`, model `hardware-box/default` = the text
+model loaded on the Pocket) and opens opencode in a terminal. KiloCode →
+**Get** writes the Tiiny connection (`~/.config/kilo/kilo.jsonc`) and opens VS
+Code on the extension page; without VS Code (or Insiders, or Cursor) the store
+shows **Go Download**, as on macOS.
+
+**Verified 2026-12-10** on a test copy of TiinyOS 1.1.2 with its own home
+folder, with a real Pocket:
+
+- opencode: Get → downloaded, checked and installed, the store shows it
+  *installed 1.18.35*; Open → configuration written and opencode running in
+  a terminal. A request through opencode answered *"TiinyOS model request
+  unavailable"*: the Pocket had no text model in memory at that moment, so the
+  answer of a model through opencode is **not verified yet**;
+- KiloCode: with a stand-in `code` command, Get wrote the configuration and
+  called `code --open-url vscode:extension/kilocode.kilo-code`; with a real
+  VS Code it is **not verified yet**; without an editor the store shows
+  **Go Download**;
+- `tests/test_patches.py` covers the patch on a small bundle (files approved,
+  pinned release, post-install check, store page, nothing written on drift).
+
+**Not covered.** Updating an agent when Tiiny moves to a newer version: the
+Linux release stays pinned until this repository pins the new one.
 
 ## Notes on the data
 
