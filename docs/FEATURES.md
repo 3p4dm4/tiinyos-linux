@@ -229,7 +229,9 @@ script, see [DEMO.md](DEMO.md).
   Tiiny Meeting (Tiiny's app code 1.1.3 on the official Electron 43.1.1 for
   Linux, with the Linux better-sqlite3): installed from the store, opened,
   key handed over, database created, connected to TiinyOS's local service;
-  a recording and its transcript not verified yet.
+  a recording and its transcript not verified yet. Verified / not verified /
+  known limits in one place: [TEST_REPORT.md](TEST_REPORT.md#desktop-agents-from-the-store--2026-12-10);
+  demo steps: [DEMO.md](DEMO.md#desktop-agents-demo).
 - **Where:** `tools/patch_agents_linux.py`, `src/native-agents/`,
   docs/agent-store.md.
 

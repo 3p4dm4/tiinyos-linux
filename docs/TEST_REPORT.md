@@ -73,6 +73,65 @@ README install path is verified end to end: **clone → install → run (login a
 logged-in) → launcher → uninstall → pristine restored and runnable**. No step
 required anything outside the documented toolchain.
 
+## Desktop agents from the store — 2026-12-10
+
+Status of the desktop agents (Agent Store › "Computer") on Linux. How they
+work: [agent-store.md](agent-store.md). Each one is a pull request, merged in
+this order, each built on the one before:
+
+| PR | Agent | What Linux gets |
+|---|---|---|
+| #37 | opencode, KiloCode | opencode 1.18.35, official Linux build (x64, arm64); KiloCode as the VS Code extension |
+| #38 | Hermes Agent | Nous Research's Linux AppImage 1.0.0 (x86_64, 2 GB) |
+| #39 | Tiiny Meeting | Tiiny's app code 1.1.3 on the official Electron 43.1.1 for Linux + better-sqlite3 12.12.0 |
+
+| item | value |
+|---|---|
+| OS | Ubuntu 24.04 base, x86_64 |
+| bundle | a **test copy** of TiinyOS 1.1.2 with its own home folder (the real install and its PC service were not used) |
+| device | a real Tiiny Pocket |
+| automated | `tests/test_patches.py` (patch on a small bundle: approved files, pinned releases, the one extra download URL, identical catalog kept, lifecycle scripts, post-install checks, no write on drift); `node --test` suite; `tools/check_secrets.sh`; shellcheck on the new scripts — all passing on the #39 branch |
+
+### Verified (observed in the test copy)
+
+| Agent | Observed |
+|---|---|
+| opencode | Get → downloaded, checked, installed; store shows *installed 1.18.35*. Open → `~/.config/opencode/opencode.json` written, opencode running in a terminal |
+| KiloCode | Get → `~/.config/kilo/kilo.jsonc` written and `code --open-url vscode:extension/kilocode.kilo-code` called (stand-in `code` command); without an editor the store shows **Go Download** |
+| Hermes Agent | Get → 2 GB downloaded with the store page open through several catalog re-reads, checked, installed; store shows *installed 1.0.0*. Open → Tiiny provider written to `config.yaml` and `.env` (key present, not printed), Hermes window and backend running |
+| Tiiny Meeting | Get → Tiiny package, Electron and better-sqlite3 downloaded and checked; store shows *installed 1.1.3*. Open → key handoff read and removed by the app, database created with its full schema (the Linux better-sqlite3 loads), connection to TiinyOS's local service |
+
+### Not verified yet
+
+- **A model answer through opencode or Hermes.** The one opencode request
+  answered *"TiinyOS model request unavailable"*: no text model was loaded on
+  the Pocket at that moment.
+- **KiloCode in a real VS Code** (only a stand-in `code` command was used).
+- **A Tiiny Meeting recording and its transcript**: microphone, and above all
+  the system audio (the other side of a call). Tiiny's code supports system
+  audio officially on Windows only; on Linux it goes through Chromium's
+  PulseAudio/PipeWire capture, switched on at start. It needs someone at the
+  screen.
+- **The same flow on the real install after the merge** (only the test copy
+  was used).
+- **CI on #38 and #39**: CI runs on pull requests into `main` only, so it has
+  run on #37 and not on the other two yet.
+
+### Known limits
+
+- **No in-app updates.** Each Linux release is pinned by version, size and
+  SHA-256 in `tools/patch_agents_linux.py`; a newer version reaches Linux only
+  when this repository pins it. Tiiny Meeting's own update check asks Tiiny for
+  a `linux` build, which Tiiny does not publish, so it never offers one.
+- **No sandbox.** Tiiny Meeting runs with `--no-sandbox`, as TiinyOS itself
+  does on Linux (Ubuntu 24.04 and newer block the Electron sandbox of apps not
+  installed system-wide). Hermes' AppImage adds `--no-sandbox` itself.
+- **x86_64 only for Hermes and Tiiny Meeting.** opencode has pinned arm64
+  builds, not tried on an arm64 machine; Hermes (a Nous arm64 feed exists) and
+  Tiiny Meeting are not pinned for arm64.
+- **Requirements**: Hermes needs glibc 2.35+ and FUSE (`libfuse2`); Tiiny
+  Meeting needs `unzip` and `tar`; KiloCode needs VS Code, Insiders or Cursor.
+
 ## Clean-machine test (tools/cleanroom)
 
 The same question asked on a machine that has never seen this repo: does the README
