@@ -10,6 +10,11 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 ## [Unreleased]
 
 ### Added
+- **Releases in one command:** `tools/release.sh X.Y.Z [--summary …] [--dry-run]` checks the state,
+  runs the local gates, moves Unreleased into the new CHANGELOG section, writes `VERSION` and opens
+  the release pull request. Merging it publishes: the new `release` workflow tags `vX.Y.Z` and posts
+  the CHANGELOG section as the GitHub release (`tools/release_notes.py`, tested). How-to in
+  CONTRIBUTING §8.
 - **Tiiny Meeting from the Agent Store on Linux**: Tiiny publishes it for macOS and Windows only. Get
   downloads Tiiny's own 1.1.3 package (pinned) and the Linux install puts its app code (the same on
   macOS and Windows) on the official Electron 43.1.1 for Linux with the official Linux build of
