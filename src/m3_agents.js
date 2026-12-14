@@ -97,12 +97,17 @@ function setTrayMenu(menu) { trayMenu = menu || null; }
 /* Template copy of a live MenuItem, with our submenu replaced by the current
  * one. Fields kept: what Electron needs to rebuild the same menu. */
 function itemTemplate(item) {
-  return {
+  const t = {
     id: item.id, label: item.label, type: item.type, role: item.role,
     enabled: item.enabled, visible: item.visible, checked: item.checked,
     accelerator: item.accelerator, click: item.click,
     submenu: item.id === AGENTS_ITEM_ID ? menuItems() : item.submenu,
   };
+  // The update items (m3_update.js) change label/visibility/check on rebuild.
+  if (typeof item.id === 'string' && item.id.startsWith('m3-update')) {
+    try { Object.assign(t, require('./m3_update').itemFields(item.id) || {}); } catch (e) { console.error('[M3-agents] update item:', e); }
+  }
+  return t;
 }
 
 /* Rebuild the tray menu with the current submenu and hand it back to the tray.
