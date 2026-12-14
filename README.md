@@ -185,6 +185,33 @@ text as its tooltip:
 pure and decides the state), wired by `tools/patch_activity.py` (1.0.3) or
 `tools/patch_v11.py` (1.1.0).
 
+## Unlocking the Pocket after a restart
+
+The Pocket locks its data every time it restarts: until someone types its
+password, the models and every device page answer nothing (HTTP 502). The
+official app then shows its password screen. If you would rather not type it
+after each restart, tick **Unlock Pocket automatically** in the tray (off by
+default; `setup.sh` asks once, and only records your answer).
+
+- The first time, a small window asks for the Pocket password. If the Pocket is
+  locked right then, the password is checked by unlocking it; otherwise it is
+  saved and used at the next lock.
+- While TiinyOS runs it reads the Pocket's lock state (no password, no key)
+  at start and every 30 seconds; while the Pocket restarts, every 10 seconds.
+  Only when the Pocket asks to be unlocked does it send the saved password, once
+  per lock. Tested on a real Pocket (2026-12-14): restarted, it was unlocked
+  14 seconds after it came back locked. The wait is at most about 30 seconds,
+  when the restart falls between two looks.
+- A wrong password is never retried (repeated attempts could lock you out): the
+  tray shows **Pocket unlock failed: check the password**, which opens the window
+  to type it again. **Forget Pocket password** deletes it and switches this off.
+- The password is encrypted with your system keyring (Electron `safeStorage`)
+  and kept in `~/.config/tiinyos-linux/unlock.bin` (mode 0600). Without a keyring
+  (GNOME Keyring, KWallet) it is not saved at all, and the window says why. It
+  never goes to logs, the command line or the environment.
+
+TiinyOS 1.1 only. Code: `src/m3_unlock.js`, the window `src/unlock.html`.
+
 ## How it works
 
 Everything is added by patching the Electron bundle locally (asar header
@@ -238,7 +265,8 @@ whether it answers, and gives the exact line to add for the names that are missi
 tools/setup_hosts.sh --remove   # drop the device names from /etc/hosts
 ```
 
-`--purge` also removes our settings in `~/.config/tiinyos-linux`. The clone itself
+`--purge` also removes our settings in `~/.config/tiinyos-linux` (the saved,
+encrypted Pocket password included; `--uninstall` keeps them). The clone itself
 (`~/.local/tiinyos-clone`) is yours to delete whenever you like.
 
 ## Known issues

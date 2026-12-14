@@ -11,6 +11,9 @@ JSON command per line on stdin with one JSON line on stdout:
     {"op": "set_scenario", "name": "npu_full"}     reset to a scenario
     {"op": "scenario"}                             -> {"scenario": "..."}
     {"op": "state"}                                -> per-model ground truth
+    {"op": "lock", "password": "..."}              data volume locked (as after a reboot)
+    {"op": "unlock"}                               data unlocked, POST count reset
+    {"op": "auth_state"}                           -> {locked, auth_posts, last_device_id}
     {"op": "stop"}                                 -> exit 0
 
 The device port and the control channel never mix; the device side is
@@ -73,6 +76,14 @@ def main():
                 code, body = (fp._start(cmd["id"]) if op == "load"
                               else fp._stop(cmd["id"]))
             reply = {"ok": code == 200, "detail": body.get("detail", "")}
+        elif op == "lock":
+            fp.control.lock(cmd.get("password"))
+            reply = {"ok": True}
+        elif op == "unlock":
+            fp.control.unlock()
+            reply = {"ok": True}
+        elif op == "auth_state":
+            reply = {"ok": True, **fp.control.auth_state()}
         elif op == "stop":
             print(json.dumps({"ok": True}), flush=True)
             fp.stop()

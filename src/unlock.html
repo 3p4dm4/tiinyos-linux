@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src 'self' data:; connect-src 'none'">
+<title>Unlock Pocket automatically</title>
+<link rel="stylesheet" href="unlock.css">
+</head>
+<body>
+<main>
+  <h1>Unlock Pocket automatically</h1>
+  <p class="muted">The Pocket locks its data every time it restarts. Save its password here and
+    TiinyOS unlocks it for you. The password is encrypted with your system keyring and is sent
+    only to the Pocket.</p>
+  <label for="pw">Pocket password</label>
+  <input id="pw" type="password" autocomplete="current-password" maxlength="256" spellcheck="false">
+  <p id="msg" role="status" aria-live="polite"></p>
+  <div class="row">
+    <button type="button" id="cancel">Cancel</button>
+    <button type="button" id="save" class="primary">Save</button>
+  </div>
+</main>
+<script src="m3unlock/page.js"></script>
+</body>
+</html>

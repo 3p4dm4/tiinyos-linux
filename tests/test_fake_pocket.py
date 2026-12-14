@@ -321,6 +321,29 @@ class TestControlAndEncoded(Base):
         self.assertEqual(self.get("/api/v1/models/tiiny/nope/get_progress")[0], 404)
 
 
+class TestDataLock(Base):
+    def test_unlocked_by_default_and_state_needs_no_key(self):
+        code, body = self.get("/v1/data/state", auth=False)
+        self.assertEqual(code, 200)
+        self.assertEqual(body["data_state"], "unlocked")
+        self.assertIs(body["requires_unlock"], False)
+        self.assertEqual(self.get("/v1/models")[0], 200)
+
+    def test_locked_answers_502_until_the_right_password(self):
+        self.fp.control.lock("pw-ok")
+        body = self.get("/v1/data/state", auth=False)[1]
+        self.assertEqual((body["data_state"], body["requires_unlock"]), ("locked", True))
+        self.assertEqual(self.get("/v1/models")[0], 502)
+        code, body = self.post("/api/v1/account/auth", {"password": "nope", "device_id": "d"}, auth=False)
+        self.assertEqual((code, body), (403, {"error": "password_wrong"}))
+        self.assertTrue(self.fp.control.auth_state()["locked"])
+        code, body = self.post("/api/v1/account/auth", {"password": "pw-ok", "device_id": "d"}, auth=False)
+        self.assertEqual((code, body["status"]), (200, "ok"))
+        self.assertEqual(self.fp.control.auth_state(),
+                         {"locked": False, "auth_posts": 2, "last_device_id": "d"})
+        self.assertEqual(self.get("/v1/models")[0], 200)
+
+
 class TestImportableApi(Base):
     def test_start_stop_and_scenario_api(self):
         self.assertEqual(self.fp.control.scenario(), self.scenario)

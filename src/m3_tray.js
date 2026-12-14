@@ -7,7 +7,8 @@
  *
  * The items go before the last separator (above Quit): separator, Device,
  * Control Panel, Agent apps (submenu, from src/m3_agents.js: the agent-store
- * web apps installed on the Pocket). Idempotent per menu. 1.0.3 does not use
+ * web apps installed on the Pocket), the update items (src/m3_update.js) and
+ * the automatic-unlock items (src/m3_unlock.js). Idempotent per menu. 1.0.3 does not use
  * this module: its items are written into the minified bundle by
  * tools/patch_main.py. */
 'use strict';
@@ -54,6 +55,13 @@ function extend(menu, electron = require('electron')) {
     for (const it of update.menuItems()) menu.insert(at++, new electron.MenuItem(it));
     update.start();
   } catch (e) { console.error('[M3] update check:', e); }
+  // "Unlock Pocket automatically" (opt-in), its failure notice and "Forget
+  // Pocket password", from src/m3_unlock.js; then its watcher (only when on).
+  try {
+    const unlock = require('./m3_unlock');
+    for (const it of unlock.menuItems()) menu.insert(at++, new electron.MenuItem(it));
+    unlock.start();
+  } catch (e) { console.error('[M3] auto unlock:', e); }
   // m3_agents rebuilds this menu when the app list changes, and keeps the list
   // fresh on its own (60 s, unref'd). Both idempotent.
   try {

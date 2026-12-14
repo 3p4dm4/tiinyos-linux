@@ -26,6 +26,18 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
   `~/.config/tiinyos-linux/update.json`; `TIINYOS_LINUX_NO_UPDATE_CHECK=1` too). `install.sh`
   writes the installed version and the repository folder in `<clone>/tiinyos-linux.json`
   (removed by `--uninstall`). `src/m3_update.js`, tested.
+- **Unlock the Pocket automatically after it restarts** (opt-in, off by default): tray checkbox
+  *Unlock Pocket automatically*. The first time, a small window asks for the Pocket password and
+  checks it if the Pocket is locked right then. While TiinyOS runs it reads the lock state
+  (`auth.api.tiiny/v1/data/state`, no auth) at start and every 30 s (every 10 s for 2 min when
+  the Pocket stops answering, as it does while restarting; then backing off to 5 min) and, only when the Pocket asks to be unlocked, sends the saved
+  password once per lock. A wrong password is never retried: the tray shows *Pocket unlock
+  failed: check the password*. *Forget Pocket password* deletes it. The password is kept only
+  encrypted by Electron `safeStorage` in `~/.config/tiinyos-linux/unlock.bin` (0600); without a
+  system keyring (`basic_text` backend) it is not saved. `setup.sh` asks once whether to switch it
+  on and records only the answer. The fake device (`tests/fake_pocket.py`) gains the data lock
+  and the two auth endpoints. `src/m3_unlock.js`, tested against the fake; not yet verified on a
+  Pocket after a real restart.
 
 ## [0.6.0] — 2026-12-14
 

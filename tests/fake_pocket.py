@@ -36,10 +36,22 @@ facts"; untested-on-device shapes are marked with ``# assumed``):
     GET    /api/v1/statistics/app_week_usage?start_date= -> {app:{total_tokens,models:{id:n}}} (as the device)
     GET    /device.json                                -> {device_name, serial_number, hostname} (no auth;
                                                           on a device this is port 39218)
+    GET    /v1/data/state                              -> {boot_state,data_state,key_arch,requires_unlock,
+                                                          device_id} (no auth; auth.api.tiiny on a device)
+    POST   /api/v1/account/auth                        body {password, device_id} (no auth) -> 200
+                                                          {status:"ok",auth_key,device_id} unlocks the data
+                                                          volume; wrong password -> 403 {"error":"password_wrong"}
 
-Auth mirrors the device: every endpoint except ``/device.json`` requires
-``Authorization: Bearer <non-empty>`` or it answers 401
-``{"detail":"Authorization header is missing"}``.
+Auth mirrors the device: every endpoint except ``/device.json`` and the two
+account endpoints above requires ``Authorization: Bearer <non-empty>`` or it
+answers 401 ``{"detail":"Authorization header is missing"}``.
+
+Data lock (every scenario, off at start): ``control.lock(password)`` locks the
+data volume as a device reboot does. While locked every authenticated endpoint
+answers 502 (observed on a device: only the auth vhost works), the state says
+``requires_unlock: true``, and a POST to the auth endpoint with ``password``
+unlocks it; ``control.unlock()`` unlocks it without a POST. ``control.auth_state()`` -> ``{locked, auth_posts, last_device_id}``
+counts the POSTs (the password itself is never kept in the reply).
 
 Model ids contain a ``/`` (``owner/name``); both the raw and the percent-
 encoded forms are accepted in every path.
@@ -197,6 +209,27 @@ class _Control:
     def scenario(self):
         return self._p.scenario
 
+    def lock(self, password=None):
+        """Data volume locked, as after a device reboot; resets the POST count."""
+        with self._p.lock:
+            self._p.data_locked = True
+            if password is not None:
+                self._p.unlock_password = str(password)
+            self._p.auth_posts = 0
+            self._p.last_device_id = None
+
+    def unlock(self):
+        """Data volume unlocked with no POST counted (a test's clean start)."""
+        with self._p.lock:
+            self._p.data_locked = False
+            self._p.auth_posts = 0
+            self._p.last_device_id = None
+
+    def auth_state(self):
+        with self._p.lock:
+            return {"locked": self._p.data_locked, "auth_posts": self._p.auth_posts,
+                    "last_device_id": self._p.last_device_id}
+
 
 class FakePocket:
     """A fake device on 127.0.0.1; one port serves both BASE and P8800 roles."""
@@ -212,6 +245,11 @@ class FakePocket:
         self.powered = True
         self.ac_power = False  # off out of the box, as observed on a device
         self.device_name = "Fake Pocket"  # device.json ``device_name``
+        self.device_id = "fake-device-0001"  # /v1/data/state ``device_id``
+        self.data_locked = False  # control.lock() locks it, as a device reboot does
+        self.unlock_password = "fake-password"
+        self.auth_posts = 0
+        self.last_device_id = None
         self._t0 = time.monotonic()
         self.control = _Control(self)
         self.models = {}
@@ -483,6 +521,21 @@ class FakePocket:
         m["progress"] = 0.0
         return (200, {"status": "ok", "detail": "deleted"})
 
+    def _data_state(self):
+        locked = self.data_locked
+        return {"boot_state": "ready", "data_state": "locked" if locked else "unlocked",
+                "key_arch": "vault", "requires_unlock": locked, "device_id": self.device_id}
+
+    def _account_auth(self, body):
+        self.auth_posts += 1
+        did = body.get("device_id")
+        self.last_device_id = did if isinstance(did, str) else None
+        if body.get("password") != self.unlock_password:
+            return 403, {"error": "password_wrong"}
+        self.data_locked = False
+        return 200, {"status": "ok", "auth_key": "fake-auth-key-after-unlock",
+                     "device_id": self.device_id}
+
     def _set_ac_power(self, switch):
         self.ac_power = (switch == 1)
         return (200, {"status": "ok", "ac_power": self.ac_power})
@@ -568,8 +621,19 @@ class _Handler(BaseHTTPRequestHandler):
         if method == "GET" and self._path() == "/device.json":
             return self._send(200, {"device_name": p.device_name, "serial_number": "FAKE0000000001",
                                     "hostname": "fake-pocket"})
+        # the auth vhost: no Bearer key, and it answers while the data is locked
+        if method == "GET" and self._path() == "/v1/data/state":
+            with p.lock:
+                return self._send(200, p._data_state())
+        if method == "POST" and self._path() == "/api/v1/account/auth":
+            body = self._read_json()
+            with p.lock:
+                code, resp = p._account_auth(body if isinstance(body, dict) else {})
+            return self._send(code, resp)
         if not self._authed():
             return self._send(401, {"detail": "Authorization header is missing"})
+        if p.data_locked:  # observed on a device: everything but auth answers 502
+            return self._send(502, {"detail": "Bad Gateway"})
         path = self._path()
         query = self.path.split("?", 1)[1] if "?" in self.path else ""
         q = parse_qs(query)
