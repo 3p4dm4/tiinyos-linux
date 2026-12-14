@@ -9,6 +9,10 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 
 ## [Unreleased]
 
+## [0.7.1] — 2026-12-14
+
+Desktop agents from the Agent Store (opencode, Hermes Agent, KiloCode) now get replies from the Pocket's model on Linux: the Linux PC service forwards their model requests to the Pocket. Verified on a real Pocket: opencode opened from the store answered in 11 s.
+
 ### Fixed
 - **Desktop agents got no reply from the Pocket's model** (opencode, Hermes Agent, KiloCode: *"TiinyOS
   model request unavailable"*). TiinyOS gives each agent a local model endpoint that forwards to the
@@ -372,7 +376,8 @@ framework: every tool also runs standalone, and other people can add tools.
 - Floating Ball dead on Linux (click-through, blur-hide), kept out of the taskbar; dock icon;
   the Control Panel no longer opens the browser (#1).
 
-[Unreleased]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.4.0...v0.5.0
