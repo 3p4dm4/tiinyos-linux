@@ -1,10 +1,23 @@
-# Update notice in the tray
+# Update notice for TiinyOS on Linux
 
-> **The tray tells you when a new release of this port is out, and installs it for you.**
+> **The tray tells you when a new version of TiinyOS on Linux (this project) is out, and installs it for you.**
 
 `New in 0.7.0` · since 0.7.0 · for everyone who installed with `setup.sh` or `install.sh`
 
 <!-- image wanted: the tray menu with "Update available: X.Y.Z" and "Check for updates" ticked, and the dialog with Update now, Release notes, Later -->
+
+## What it checks, and what it does not
+
+Three different things can be updated. This feature looks after the first one only.
+
+| What | Who updates it | How you hear about it |
+|---|---|---|
+| **TiinyOS on Linux** (this project: the patches, the Device window, the tray tools) | this project, as releases on GitHub | **this feature:** *Update available: X.Y.Z* in the tray |
+| **TiinyOS**, Tiiny's desktop app | Tiiny publishes it; this project tests each version before making it the default | not in the tray. The maintainers get an issue when Tiiny publishes one ([Knows when Tiiny ships](upstream-check.md)); you get it in a later release of this project |
+| **The Pocket's own software** (its device service) | Tiiny, for the device | not by this feature |
+
+Tiiny's own in-app updater offers the Windows installer, which cannot run on Linux: ignore
+it and update through this project.
 
 ## Why it is useful
 

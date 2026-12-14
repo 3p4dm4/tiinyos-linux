@@ -43,41 +43,43 @@ All options, updating and uninstalling: **[Setup](docs/features/setup.md)**.
 
 ## Features
 
-Each card opens a page with what the feature is for, how to use it, what was tested and
-how to show it in a demo.
+Every feature has its own page: what it is for, how to use it, what was tested, how to
+show it in a demo. Click a title.
 
 ### Use the Pocket
 
 <table>
 <tr>
-<td width="33%" valign="top">
-<a href="docs/features/official-app.md"><img src="docs/assets/app-agent-store.png" alt="TiinyOS on Linux"/></a><br/>
-<b><a href="docs/features/official-app.md">The official app on Linux</a></b><br/>
-Chat, models and stores in Tiiny's own app. Not a look-alike.
-</td>
-<td width="33%" valign="top">
-<a href="docs/features/device-window.md"><img src="docs/assets/guide/device-status.png" alt="Device window, Status tab"/></a><br/>
-<b><a href="docs/features/device-window.md">Device window</a></b><br/>
-See CPU, RAM, NPU, disk and what is in memory, live. Usage per day and per app.
-</td>
-<td width="33%" valign="top">
-<a href="docs/features/models.md"><img src="docs/assets/guide/device-models-installed.png" alt="Device window, Models tab"/></a><br/>
-<b><a href="docs/features/models.md">Models: store, downloads, load</a></b><br/>
-Know before loading what fits and what would leave memory. Follow downloads with their percentage.
+<td width="58%"><a href="docs/features/device-window.md"><img src="docs/assets/guide/device-status.png" alt="Device window, Status tab: CPU, RAM, NPU and disk of the Pocket, live, and the models in memory"/></a></td>
+<td width="42%" valign="middle">
+<h3><a href="docs/features/device-window.md">Device window</a></h3>
+<b>See what the Pocket is doing, live.</b><br/><br/>
+CPU, RAM, NPU and disk; which models are in memory and what each is doing; tokens per day and per app; power settings; a connection check. It also opens on its own, as <i>Tiiny Device</i>, without starting the whole app.
 </td>
 </tr>
 <tr>
-<td width="33%" valign="top">
-<a href="docs/features/activity.md"><img src="docs/assets/floating-ball-activity.png" alt="Floating Ball with its activity dot"/></a><br/>
-<b><a href="docs/features/activity.md">Activity at a glance</a></b><br/>
-The tray and the Floating Ball tell you when the Pocket is busy, downloading or unreachable.
+<td width="42%" valign="middle">
+<h3><a href="docs/features/models.md">Models: store, downloads, load</a></h3>
+<b>Know before you load what fits, and what would have to leave memory.</b><br/><br/>
+Load and unload on the row, download from Tiiny's store with the percentage in view, delete, update, and check whether a Hugging Face model can be imported.
 </td>
-<td width="33%" valign="top">
-<b><a href="docs/features/setup.md">One-command setup</a></b><br/>
-From a fresh Ubuntu to the running app with one script, and back with one command.
+<td width="58%"><a href="docs/features/models.md"><img src="docs/assets/guide/device-models-installed.png" alt="Device window, Models tab: memory and disk bars, installed models with Load and Unload"/></a></td>
+</tr>
+<tr>
+<td width="58%"><a href="docs/features/official-app.md"><img src="docs/assets/app-agent-store.png" alt="The official TiinyOS app on Linux, Agent Store"/></a></td>
+<td width="42%" valign="middle">
+<h3><a href="docs/features/official-app.md">The official app on Linux</a></h3>
+<b>Tiiny's own app, not a look-alike.</b><br/><br/>
+Sign in, chat, model manager, Agent Store and Model Store, as on macOS and Windows. The one piece Tiiny builds only for Windows, the PC service, is replaced by a small Linux one.
 </td>
-<td width="33%" valign="top">
+</tr>
+<tr>
+<td width="42%" valign="middle">
+<h3><a href="docs/features/activity.md">Activity at a glance</a></h3>
+<b>Know whether the Pocket is working without opening anything.</b><br/><br/>
+A dot on the Floating Ball and the tray tooltip show <i>Downloading</i>, <i>Loading</i>, <i>Working</i>, <i>Idle</i> or <i>Unreachable</i>.
 </td>
+<td width="58%" align="center"><a href="docs/features/activity.md"><img src="docs/assets/floating-ball-activity.png" alt="Floating Ball with its activity dot and tooltip" width="375"/></a></td>
 </tr>
 </table>
 
@@ -85,18 +87,14 @@ From a fresh Ubuntu to the running app with one script, and back with one comman
 
 <table>
 <tr>
-<td width="33%" valign="top">
-<b><a href="docs/features/automatic-unlock.md">Automatic unlock</a></b> <sub>new in 0.7.0</sub><br/>
-No password to type after every restart: the Pocket unlocks itself in seconds. Opt-in, password kept encrypted.
-</td>
-<td width="33%" valign="top">
-<a href="docs/features/power-cut-care.md"><img src="docs/assets/guide/device-power.png" alt="Device window, Power tab"/></a><br/>
-<b><a href="docs/features/power-cut-care.md">Recovers after a power cut</a></b><br/>
-Your models come back into memory on their own after an outage.
-</td>
-<td width="33%" valign="top">
-<b><a href="docs/features/update-notice.md">Update notice</a></b><br/>
-The tray tells you when a new release is out, and installs it with one click.
+<td width="58%"><a href="docs/features/power-cut-care.md"><img src="docs/assets/guide/device-power.png" alt="Device window, Power tab: power on after a cut, and which models to reload"/></a></td>
+<td width="42%" valign="middle">
+<h3><a href="docs/features/automatic-unlock.md">Automatic unlock</a> <sup>new in 0.7.0</sup></h3>
+<b>No password to type after every restart.</b><br/><br/>
+The Pocket locks its data each time it restarts. Switch this on once and it unlocks itself, in 14 seconds in our test. Off by default; the password is kept encrypted by your system keyring.
+<h3><a href="docs/features/power-cut-care.md">Recovers after a power cut</a></h3>
+<b>Your models come back on their own.</b><br/><br/>
+After an outage the models you chose are loaded again, one at a time. With automatic unlock on, nobody has to touch anything.
 </td>
 </tr>
 </table>
@@ -105,46 +103,58 @@ The tray tells you when a new release is out, and installs it with one click.
 
 <table>
 <tr>
-<td width="33%" valign="top">
-<b><a href="docs/features/desktop-agents.md">Desktop agents from the store</a></b><br/>
-opencode, KiloCode, Hermes Agent and Tiiny Meeting install from the Agent Store on Linux, connected to the Pocket.
+<td width="42%" valign="middle">
+<h3><a href="docs/features/desktop-agents.md">Desktop agents from the store</a></h3>
+<b>Coding and meeting agents, on Linux, running on your Pocket.</b><br/><br/>
+opencode, KiloCode, Hermes Agent and Tiiny Meeting install from the Agent Store with the same <i>Get</i> and <i>Open</i> as on the other systems, already connected to the Pocket.
+<h3><a href="docs/features/agent-web-apps.md">Agent web apps in their own window</a></h3>
+<b>The Pocket's web apps, one click from the tray.</b><br/><br/>
+Each opens in its own window, no browser around it; a stopped app gets a <i>Start</i> button.
 </td>
-<td width="33%" valign="top">
-<a href="docs/features/agent-web-apps.md"><img src="docs/assets/guide/agent-window-start.png" alt="Tray, Agent apps, with a Start button"/></a><br/>
-<b><a href="docs/features/agent-web-apps.md">Agent web apps in their own window</a></b><br/>
-Open the Pocket's web apps from the tray, no browser around them.
-</td>
-<td width="33%" valign="top">
-<b><a href="docs/features/own-models.md">Convert your own models</a></b> <sub>experimental</sub><br/>
-A guide and a script for Tiiny's tiiny-export toolkit, with its limits up front.
-</td>
-</tr>
-<tr>
-<td width="33%" valign="top">
-<b><a href="docs/features/tool-framework.md">Add your own tool</a></b><br/>
-A manifest turns your page into a TiinyOS window, in the tray and on its own.
-</td>
-<td width="33%" valign="top"></td>
-<td width="33%" valign="top"></td>
+<td width="58%"><a href="docs/features/agent-web-apps.md"><img src="docs/assets/guide/agent-window-start.png" alt="Tray, Agent apps, with a Start button for a stopped app"/></a></td>
 </tr>
 </table>
 
-### For maintainers
+<table>
+<tr>
+<td width="50%" valign="top">
+<h3><a href="docs/features/own-models.md">Convert your own models</a> <sup>experimental</sup></h3>
+<b>Run a model Tiiny does not ship.</b> A guide and a script for Tiiny's <code>tiiny-export</code> toolkit, with its limits stated first: TiinyOS does not see a converted model.
+</td>
+<td width="50%" valign="top">
+<h3><a href="docs/features/tool-framework.md">Add your own tool</a></h3>
+<b>Your page as a TiinyOS window.</b> Describe it in a manifest and it appears in the tray, and also runs on its own.
+</td>
+</tr>
+</table>
+
+### Install, update, maintain
 
 <table>
 <tr>
 <td width="33%" valign="top">
-<b><a href="docs/features/clean-machine-test.md">Tested on a clean machine</a></b><br/>
-A fresh Ubuntu container follows this README alone, before every release.
+<h4><a href="docs/features/setup.md">One-command setup</a></h4>
+From a fresh Ubuntu to the running app with one script; back to the original with one command.
 </td>
 <td width="33%" valign="top">
-<b><a href="docs/features/releases.md">Releases in one command</a></b><br/>
-Tests, changelog, version and release notes in one step; GitHub publishes on merge.
+<h4><a href="docs/features/update-notice.md">Updates of this project</a></h4>
+The tray tells you when a new version of <i>TiinyOS on Linux</i> is out and installs it. Tiiny's app and the Pocket's software are not updated by it.
 </td>
 <td width="33%" valign="top">
-<b><a href="docs/features/upstream-check.md">Knows when Tiiny ships</a></b><br/>
-A daily check opens an issue when a newer TiinyOS appears on Tiiny's server.
+<h4><a href="docs/features/clean-machine-test.md">Tested on a clean machine</a></h4>
+Before every release a fresh Ubuntu follows this page alone, up to the running app.
 </td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<h4><a href="docs/features/releases.md">Releases in one command</a></h4>
+Tests, changelog, version and notes in one step; GitHub publishes on merge.
+</td>
+<td width="33%" valign="top">
+<h4><a href="docs/features/upstream-check.md">Knows when Tiiny ships</a></h4>
+A daily check opens an issue when a new TiinyOS appears, so it gets tested here first.
+</td>
+<td width="33%" valign="top"></td>
 </tr>
 </table>
 
@@ -159,7 +169,7 @@ This project says what was observed and what was not. Evidence, step by step:
 | TiinyOS 1.1.2 (default) | Built, installed and used with a real Pocket: sign-in, chat history, models, extras. 1.1.1, 1.1.0 and 1.0.3 also install. |
 | Device window and models | Store, download with progress, cancel, delete, load and unload verified on a real Pocket. A full Hugging Face import was not run (tens of gigabytes). |
 | Automatic unlock | Two real Pocket restarts: unlocked by itself in 14 s; TiinyOS and the `tiiny` CLI stayed signed in (2026-12-14). |
-| Update notice | Shown in a test copy from the real GitHub answer (2026-12-14). |
+| Update notice (this project) | Shown in a test copy from the real GitHub answer (2026-12-14). |
 | Desktop agents | All four install and open from the store. A model answer through opencode or Hermes, KiloCode in a real VS Code and a Tiiny Meeting recording are not verified yet. |
 | Power-cut care | Automated tests against a simulated Pocket. Not yet timed on a real one. |
 | Your own models | Script checks only: no real conversion, nothing run on the Pocket. |
