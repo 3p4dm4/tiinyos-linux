@@ -36,8 +36,14 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
   encrypted by Electron `safeStorage` in `~/.config/tiinyos-linux/unlock.bin` (0600); without a
   system keyring (`basic_text` backend) it is not saved. `setup.sh` asks once whether to switch it
   on and records only the answer. The fake device (`tests/fake_pocket.py`) gains the data lock
-  and the two auth endpoints. `src/m3_unlock.js`, tested against the fake; not yet verified on a
-  Pocket after a real restart.
+  and the two auth endpoints. `src/m3_unlock.js`, tested against the fake and on a real Pocket
+  (2026-12-14, two restarts: unlocked by itself 14 s after it came back locked; TiinyOS and the
+  `tiiny` CLI stayed signed in).
+
+### Changed
+- **README rewritten** as a front page: what it is and how to install it first, each feature with its
+  screenshot, and a *What is verified* table that says what was tested and what was not. Log
+  paths corrected (`~/.cache/tiinyos/`).
 
 ## [0.6.0] — 2026-12-14
 

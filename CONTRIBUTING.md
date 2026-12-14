@@ -313,6 +313,6 @@ an issue with the steps to test it. Locally: `python3 tools/upstream_check.py`
   tokens of any kind. The scan is fail-closed and never echoes content.
 - Personal device data: `~/.config/tiinyos-linux/*` (care state, journal,
   log, standalone profiles), usage statistics, screenshots with a real serial
-  or key visible, logs from `~/.local/tiinyos-clone/logs/`.
+  or key visible, logs from `~/.cache/tiinyos/`.
 - Test residue: real home paths in fixtures, lock files, `__pycache__`,
   `node_modules`.
