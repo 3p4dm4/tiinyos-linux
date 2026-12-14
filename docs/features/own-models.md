@@ -11,9 +11,8 @@ see it**: it is not in the Models list and not in the memory gauge.
 
 - **Invisible to TiinyOS.** The converted model talks straight to the Pocket's NPU. TiinyOS
   thinks that memory is free and may load another model on top of it.
-- **You need SSH on the Pocket** to copy and run the package. Device service 0.1.61 does not
-  offer SSH. Tiiny's update server lists a later service version called "SSH Access", not
-  offered to our device as of 2026-12-14.
+- **You need SSH on the Pocket** to copy and run the package: device service 0.1.62 or later,
+  switched on with `tiiny ssh enable`, port 3588, user `tiiny` ([Tiiny's SDK docs, SSH](https://dev.tiiny.ai/#/api-reference-ssh)).
 - **Import is better when it works.** If Device › Models › Import accepts your model, use
   Import: the model is then listed, loaded and unloaded like the others.
 
@@ -70,8 +69,8 @@ tiiny-export does not document an exact figure.
 | Input checks | `--model-type 'a;b'` refused before anything runs | 2026-12-14 | `error: --model-type has unexpected characters`, exit 1 |
 | `--dry-run` | run on a folder with a `config.json` | 2026-12-14 | prints the podman command: checkpoint mounted `:ro`, pinned commit `46c548e60a20`, CPU image; exit 0 |
 
-**Not verified yet:** a real conversion with this script; anything on the Pocket (no SSH
-access with service 0.1.61). The sizes, times and speeds in
+**Not verified yet:** a real conversion with this script; anything on the Pocket (our Pocket
+has service 0.1.62 and SSH port 3588 answers, but SSH was not switched on and nothing was copied). The sizes, times and speeds in
 [docs/tiiny-export.md](../tiiny-export.md) (for example 23.8 tokens/s for Qwen3-4B 4-bit) come
 from tiiny-export beta field notes by others. They are reported, not measured by this project.
 
@@ -91,7 +90,7 @@ gigabytes, and the result cannot be run on a Pocket without SSH. Show instead:
 
 - Converted models are invisible to TiinyOS: no list entry, no memory accounting, no load or
   unload, errors only in your SSH terminal. While one runs, do not load models from TiinyOS.
-- No SSH on service 0.1.61, so the package cannot be run on our Pocket today.
+- Needs device service 0.1.62 or later for SSH; with an older service the package cannot be run.
 - tiiny-export is beta (its own docs say so). Expect breaking changes.
 - Converting a model gives no new right to distribute it. Check each checkpoint's licence.
 - The demo scripts on the Pocket load some tokenizers with `trust_remote_code=True`. Convert

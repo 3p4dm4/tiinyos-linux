@@ -238,4 +238,4 @@ a machine with neither podman nor docker; `--dry-run` prints the container comma
 checkpoint mounted `:ro` and the pinned commit, for CPU/podman and for GPU/docker/`--int8`;
 with a stand-in `podman` the container is run by the digest of the image just pulled, not by
 its tag. **Not verified yet:** a real conversion, and running a package on the Pocket
-(service 0.1.61 offers no SSH).
+(SSH arrived with device service 0.1.62, installed on our Pocket the same day; not switched on yet).

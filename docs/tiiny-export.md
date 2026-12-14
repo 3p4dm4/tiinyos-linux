@@ -35,9 +35,11 @@ If Import accepts your model, use Import.
 - Disk space: the checkpoint, plus the package, plus `work_dirs/` (intermediate files, kept for
   faster re-runs). tiiny-export does not document how much. Plan on a few times the
   checkpoint size.
-- **SSH access to the Pocket**, to copy and run the package. Service 0.1.61 does not offer it.
-  Tiiny's update server lists a later service version called "SSH Access" that had not been
-  offered to our device as of 2026-12-14.
+- **SSH access to the Pocket**, to copy and run the package. It comes with device service
+  0.1.62 and is switched on with `tiiny ssh enable` (a recent `tiiny` CLI; you accept an
+  agreement, type the device password and give your public key). Then
+  `ssh -p 3588 -i ~/.ssh/id_ed25519 tiiny@<device-ip>`. See [Tiiny's SDK docs, SSH](https://dev.tiiny.ai/#/api-reference-ssh), including what not
+  to change on the device.
 
 ## Converting
 
