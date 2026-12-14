@@ -80,6 +80,7 @@ function mask(text, password) {
 
 function atomicWrite(file, data) {
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  fs.chmodSync(path.dirname(file), 0o700); // mode above is ignored when the folder already exists
   const tmp = `${file}.${process.pid}.tmp`;
   try { fs.unlinkSync(tmp); } catch { /* none left over */ }
   fs.writeFileSync(tmp, data, { mode: 0o600, flag: 'wx' });
@@ -212,6 +213,9 @@ async function look(deps) {
     st = await readState(deps);
   } catch (e) {
     backoff();
+    // the Pocket is restarting or gone: when it answers again it may have locked anew,
+    // even if no poll saw it unlocked in between
+    state.attempted = false;
     state.error = String(e && e.message || e);
     return { action: 'unreachable', nextMs: state.delayMs };
   }
@@ -300,6 +304,14 @@ async function save(arg, deps = {}) {
   if (password.length > PW_MAX) throw new Error(`Not saved: a password longer than ${PW_MAX} characters is not accepted.`);
   const why = storageProblem(storage(deps));
   if (why) throw new Error(`Not saved: ${why}`);
+  // one unlock request at a time: wait for a running check (it can take up to ~35 s)
+  for (let waited = 0; state.busy && waited < 40000; waited += 200) await new Promise(r => setTimeout(r, 200));
+  if (state.busy) throw new Error('Not saved: a check of the Pocket is still running. Try again.');
+  state.busy = true;
+  try { return await saveChecked(password, deps); } finally { state.busy = false; }
+}
+
+async function saveChecked(password, deps) {
   let st = null;
   try { st = await readState(deps); } catch { st = null; }
   let message;
@@ -404,6 +416,9 @@ function openWindow(electron = require('electron')) {
   });
   win.setMenu(null);
   win.setMenuBarVisibility(false);
+  // this window only ever shows its own page: no navigation, no new windows
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.loadFile(htmlPath());
   win.on('closed', () => { win = null; rebuild(); });
   return win;

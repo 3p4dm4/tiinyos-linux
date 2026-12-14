@@ -180,6 +180,19 @@ test('Save while locked checks the password: a wrong one is not stored, the righ
   assert.strictEqual(unlock.loadPassword(deps), PW);
 });
 
+test('a reboot right after an unlock (never seen unlocked) still gets its one POST', async () => {
+  await saveWhileUnlocked();
+  await ctl.send({ op: 'lock', password: PW });
+  assert.strictEqual((await unlock.tick(deps)).action, 'unlocked');
+  // the Pocket restarts before any poll sees it unlocked: gone, then locked again
+  await ctl.send({ op: 'cut' });
+  assert.strictEqual((await unlock.tick(deps)).action, 'unreachable');
+  await ctl.send({ op: 'restore_power' });
+  await ctl.send({ op: 'lock', password: PW });
+  assert.strictEqual((await unlock.tick(deps)).action, 'unlocked');
+  assert.strictEqual((await authState()).locked, false);
+});
+
 test('unreachable: no POST, the next look backs off up to 5 minutes', async () => {
   await saveWhileUnlocked();
   await ctl.send({ op: 'lock', password: PW });
@@ -222,7 +235,7 @@ test('switched on by setup.sh but no password yet: tray asks for it, a lock gets
 test('tray: checkbox on without a password opens the window and stays off; Forget removes the password and switches off', async () => {
   let opened = 0;
   const handlers = new Map();
-  const fakeWin = { webContents: {}, isDestroyed: () => false, show() {}, focus() {}, setMenu() {}, setMenuBarVisibility() {}, loadFile(f) { this.file = f; }, on() {} };
+  const fakeWin = { webContents: { guards: {}, on(ev, fn) { this.guards[ev] = fn; }, setWindowOpenHandler(fn) { this.openHandler = fn; } }, isDestroyed: () => false, show() {}, focus() {}, setMenu() {}, setMenuBarVisibility() {}, loadFile(f) { this.file = f; }, on() {} };
   const electron = {
     ipcMain: { handle: (c, fn) => handlers.set(c, fn), removeHandler: (c) => handlers.delete(c) },
     nativeTheme: { shouldUseDarkColors: false },
@@ -235,6 +248,11 @@ test('tray: checkbox on without a password opens the window and stays off; Forge
   const wp = fakeWin.opts.webPreferences;
   assert.deepStrictEqual([wp.contextIsolation, wp.nodeIntegration, path.basename(wp.preload)], [true, false, 'm3_unlock_preload.js']);
   assert.ok(fakeWin.file.endsWith('unlock.html') && fs.existsSync(fakeWin.file));
+  // no navigation away from its own page, no new windows
+  let prevented = false;
+  fakeWin.webContents.guards['will-navigate']({ preventDefault() { prevented = true; } });
+  assert.strictEqual(prevented, true);
+  assert.deepStrictEqual(fakeWin.webContents.openHandler(), { action: 'deny' });
   // the channel answers only the window it belongs to
   assert.throws(() => handlers.get('m3:unlock:save')({ sender: {} }, { password: PW }), /Not allowed/);
   // with a password saved the checkbox just switches
