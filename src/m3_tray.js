@@ -47,6 +47,13 @@ function extend(menu, electron = require('electron')) {
     menu.insert(at++, new electron.MenuItem({ id: it.id, label: it.label, click: () => open(it.module) }));
   }
   menu.insert(at++, new electron.MenuItem({ id: 'm3-agents', label: 'Agent apps', submenu: agentsSubmenu() }));
+  // "Update available: X" (hidden until a newer release exists) and the
+  // "Check for updates" switch, from src/m3_update.js; then its daily check.
+  try {
+    const update = require('./m3_update');
+    for (const it of update.menuItems()) menu.insert(at++, new electron.MenuItem(it));
+    update.start();
+  } catch (e) { console.error('[M3] update check:', e); }
   // m3_agents rebuilds this menu when the app list changes, and keeps the list
   // fresh on its own (60 s, unref'd). Both idempotent.
   try {

@@ -22,7 +22,7 @@ test('Device, Control Panel and Agent apps go above the last separator, Quit sta
   const m = base();
   assert.strictEqual(tray.extend(m, electron), true);
   assert.deepStrictEqual(m.items.map((i) => i.label || i.type),
-    ['Show', 'Settings', 'separator', 'Device', 'Control Panel', 'Agent apps', 'separator', 'Quit']);
+    ['Show', 'Settings', 'separator', 'Device', 'Control Panel', 'Agent apps', 'Update available', 'Check for updates', 'separator', 'Quit']);
 });
 
 test('idempotent on the same menu', () => {
@@ -37,7 +37,7 @@ test('no separator: items appended; not a menu: refused', () => {
   const m = menu([{ label: 'Quit' }]);
   tray.extend(m, electron);
   assert.deepStrictEqual(m.items.map((i) => i.label || i.type),
-    ['Quit', 'separator', 'Device', 'Control Panel', 'Agent apps']);
+    ['Quit', 'separator', 'Device', 'Control Panel', 'Agent apps', 'Update available', 'Check for updates']);
   assert.strictEqual(tray.extend(null, electron), false);
 });
 
@@ -71,7 +71,7 @@ test('the tray menu is handed to m3_agents, so a refresh can rebuild it', () => 
   assert.strictEqual(agents.rebuildMenu({ Menu: { buildFromTemplate: (t) => (built.items = t, built) } }), true);
   assert.strictEqual(handed, built);
   assert.deepStrictEqual(built.items.map((i) => i.label || i.type),
-    ['Show', 'Settings', 'separator', 'Device', 'Control Panel', 'Agent apps', 'separator', 'Quit']);
+    ['Show', 'Settings', 'separator', 'Device', 'Control Panel', 'Agent apps', 'Update available', 'Check for updates', 'separator', 'Quit']);
   const agentsItem = built.items.find((i) => i.label === 'Agent apps');
   assert.deepStrictEqual(agentsItem.submenu, [{ id: 'm3-agent-none', label: agents.NO_APPS, enabled: false }]);
   // the other items keep their click handlers (the rebuild copies them)

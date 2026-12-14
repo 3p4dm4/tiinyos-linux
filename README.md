@@ -209,6 +209,12 @@ cd <path-to>/tiinyos-linux      # this repo
 
 It refuses to run on a dirty checkout or on a clone that was never
 installed, and it does nothing when you are already up to date.
+
+You do not have to remember it: when a new release is out, the tray shows
+**Update available: X.Y.Z**, and its **Update now** runs the same
+`update.sh` and offers a restart. TiinyOS checks GitHub 30 seconds after
+start and then once a day; untick **Check for updates** in the tray to turn
+it off.
 `install.sh` always regenerates `app.asar` from the pristine
 `app.asar.orig`, so re-applying is idempotent. If you prefer doing it by
 hand: `git pull && ./install.sh`.

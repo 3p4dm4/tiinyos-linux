@@ -14,6 +14,14 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
   tested): it walks the version numbers on Tiiny's server with HEAD requests, as
   `build_clone.sh --version latest` does, and when a release is newer than the `TESTED` list in
   `build_clone.sh` it opens one issue with the steps to test it (never two for the same version).
+- **"Update available" in the tray:** 30 s after start and then daily, TiinyOS asks GitHub for the
+  latest release of this repository (public API, no account data). When it is newer than the
+  installed version, the tray shows *Update available: X.Y.Z*; it opens a dialog with the release
+  summary and **Update now** (runs `update.sh --no-restart`, then offers a restart), **Release
+  notes**, **Later**. *Check for updates* in the tray switches it off (saved in
+  `~/.config/tiinyos-linux/update.json`; `TIINYOS_LINUX_NO_UPDATE_CHECK=1` too). `install.sh`
+  writes the installed version and the repository folder in `<clone>/tiinyos-linux.json`
+  (removed by `--uninstall`). `src/m3_update.js`, tested.
 
 ## [0.6.0] — 2026-12-14
 
