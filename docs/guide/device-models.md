@@ -88,6 +88,10 @@ choice.
 
   ![Import: the Pocket says the base model Qwen3-4B-Instruct-2507 is missing and offers to download it first](../assets/guide/device-models-import.png)
 
+  A model the Pocket will not import can still be converted on your PC with Tiiny's
+  toolkit, outside TiinyOS: see [Converting your own models](../tiiny-export.md)
+  (experimental).
+
 - **Keyboard**: **/** jumps to the filter or search box of the sub-tab you are
   in; the arrow keys move between the sub-tabs; **Escape** closes a dialog or
   the ··· menu.

@@ -70,6 +70,8 @@ real install (`setup.sh` always does).
 Running a demo at a booth or event? [`docs/DEMO.md`](docs/DEMO.md) is a
 step-by-step script for someone who has never seen the project.
 Every screen is explained, with screenshots, in [`docs/guide/`](docs/guide/README.md).
+Converting a model the Pocket's Import does not take, with Tiiny's own toolkit:
+[`docs/tiiny-export.md`](docs/tiiny-export.md) (experimental, outside TiinyOS).
 
 ## Tested
 
