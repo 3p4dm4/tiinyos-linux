@@ -1,0 +1,69 @@
+# Activity at a glance
+
+> **You can tell whether the Pocket is downloading, loading, working, idle or unreachable without opening anything.**
+
+`Stable` · since 0.2.0 · for anyone who wonders why a reply is slow or whether the Pocket is still there
+
+<p align="center"><img src="../assets/floating-ball-activity.png" alt="Floating Ball with a green dot and the tooltip 'Idle · 3 model(s) in memory'" width="375"/></p>
+
+## Why it is useful
+
+- The official app does not show when the Pocket is busy, on any system.
+- A long download or a model loading is visible from the tray, with its percentage.
+- *Working* explains a slow reply: the Pocket answers one request at a time.
+- *Device unreachable* says at once that the problem is the connection, not the app.
+
+## How to use it
+
+Nothing to switch on: it starts with the TiinyOS app.
+
+1. Hover the **Floating Ball** or the **tray icon** to read the state.
+2. Read the dot on the top right of the Floating Ball:
+
+| State | When | Floating Ball | Tray tooltip, for example |
+|---|---|---|---|
+| Downloading | a model is being downloaded | orange dot, pulsing | `TiinyOS — Downloading <model> · 42%` |
+| Loading | a model is being loaded into memory | orange dot, pulsing | `TiinyOS — Loading <model> · 70%` |
+| Working | NPU utilization at 25% or more (a reply, an image, a transcription) | orange dot, pulsing | `TiinyOS — Working · NPU 63%` |
+| Idle | the Pocket answers, nothing of the above | green dot, only while the cursor is on the ball | `TiinyOS — Idle · 2 model(s) in memory` |
+| Unreachable | the Pocket does not answer | as Idle; only the text tells them apart | `TiinyOS — Device unreachable` |
+
+The Pocket is asked every 5 seconds, with read-only requests (NPU status, the model list, the models in memory). The indicator changes nothing on the device. While a restore after a power cut or a model update runs, that task's line is shown instead.
+
+**Floating Ball on Linux.** The ball lives in a larger transparent window. On TiinyOS 1.0.3 this project shapes that window to the ball, so only the ball takes clicks and clicks next to it reach the window underneath (`src/m3_ballshape.js`). TiinyOS 1.1.x shapes the ball window itself, so the patch is applied only to 1.0.3.
+
+## What was verified
+
+| What | How | When | Result |
+|---|---|---|---|
+| States on a live device | Observed on a real Pocket (docs/FEATURES.md §6) | not dated | States shown |
+| Running on TiinyOS 1.1.2 | Real install (docs/FEATURES.md §6) | 2026-12-09 | Running |
+| Idle state on screen | Screenshot `docs/assets/floating-ball-activity.png` | — | Green dot, "Idle · 3 model(s) in memory" |
+| A running care task wins on the tray; without one, the raw state returns | `tests/js/care_wiring.test.js` against a simulated Pocket | CI | Passing |
+| The indicator is wired into the tray at install | `tests/test_patches.py` | CI | Passing |
+| Click-through Floating Ball on 1.0.3 | docs/FEATURES.md §7, docs/TROUBLESHOOTING.md (click next to the ball, the window below reacts) | 0.3.0 | Window shaped to the ball |
+
+**Not verified yet:** `classify()`, the pure function that picks the state, has no test of its own in `tests/`; it is exercised only through the care-wiring test above. No dated record of each of the five states observed on a real Pocket.
+
+## Show it in a demo
+
+1. Point at the Floating Ball, hover it: green dot, "Idle · n model(s) in memory".
+2. Send a chat message to a model on the Pocket. While it generates, the dot turns orange and pulses; hover: "Working · NPU nn%".
+3. Hover the tray icon: the same line, starting with `TiinyOS —`.
+4. Optional: start a store download in **Device › Models**; the tooltip shows "Downloading <model> · nn%".
+5. On TiinyOS 1.0.3 only: click right next to the ball; the window below reacts.
+
+## Limits
+
+- Idle and Unreachable look the same on the ball; only the tooltip text tells them apart.
+- The state can be up to 5 seconds old.
+- It needs the TiinyOS app running; the standalone Tiiny Device window has its own status strip instead.
+- The click-through patch applies to TiinyOS 1.0.3 only (1.1.x does it itself).
+- X11 only today (XWayland works).
+
+## More
+
+- Guide: [Tray, activity indicator and Floating Ball](../guide/tray-and-activity.md)
+- [README › Activity at a glance](../../README.md#activity-at-a-glance) · [Troubleshooting](../TROUBLESHOOTING.md)
+- Related: [Device window](device-window.md) · [Models](models.md)
+- Source: [`src/m3_activity.js`](../../src/m3_activity.js) (`classify()`), [`src/m3_ballshape.js`](../../src/m3_ballshape.js), [`tools/patch_activity.py`](../../tools/patch_activity.py)

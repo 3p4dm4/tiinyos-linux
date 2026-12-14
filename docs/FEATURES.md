@@ -5,6 +5,11 @@ the official app does not ship. Nothing proprietary is redistributed: the repo
 holds patches and small files; the official bundle is downloaded at install
 time. Everything here is MIT (see `LICENSE`).
 
+> **One page per feature** — what it is for, how to use it, what was verified and how to
+> demo it — is now in [`docs/features/`](features/), linked from the
+> [README](../README.md#features). This page is the older overview, kept for the ideas and
+> candidate features at the end.
+
 This page says what each feature is for and what is verified. For a booth
 script, see [DEMO.md](DEMO.md).
 

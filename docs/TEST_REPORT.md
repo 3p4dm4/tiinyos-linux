@@ -174,3 +174,68 @@ to 4.x, which needs Node ≥ 22 while Ubuntu 24.04 ships Node 18. Both were fixe
 `install.sh`) and run 3 installed everything and reached the Pocket's password screen.
 Neither bug was visible to any other gate in this repo: both need a machine that has
 nothing installed to show up.
+
+**Result 2026-12-14** (release 0.6.0, branch `main`, TiinyOS 1.1.2, Pocket over Wi-Fi from
+the test host): one run, `6 PASS, 0 FAIL` — setup exit 0, `api.tiiny` resolves to the
+Pocket, `device.json` by name 200, 6 app processes, the PC service lists 1 device, the app
+log has `desktop-startup`.
+
+## 0.7.0 features on a real Pocket — 2026-12-14
+
+| item | value |
+|---|---|
+| OS | the development PC (Ubuntu-based, x86_64), GNOME keyring available (`safeStorage` backend `gnome_libsecret`) |
+| bundle | a **test copy** of TiinyOS 1.1.2 with its own home folder for the new code; the real install only for the final sign-in check |
+| device | a real Tiiny Pocket over USB, device service 0.1.61 |
+| automated | `node --test` 222/222 (`tests/js/unlock.test.js`, `tests/js/update.test.js` included), `python3 -m unittest` 108 OK (2 skipped), `tools/check_secrets.sh` clean, CI green on #44, #45, #46 |
+
+### Automatic unlock (#46)
+
+The password was typed once in the test copy's window and saved encrypted
+(`unlock.bin`, 19 bytes, mode 0600; folder 0700). The Pocket was then restarted by hand,
+twice. A watcher read the lock state every 3 s; times are the PC clock.
+
+| Restart | Pocket gone | Back, locked | Password sent (once) | Unlocked | Locked → unlocked |
+|---|---|---|---|---|---|
+| 1 (before the faster looks) | 14:26:43 | 14:27:01 | 14:28:02 | 14:28:12 | 71 s |
+| 2 (looks every 10 s while restarting) | 15:05:34 | 15:05:53 | 15:05:58 | 15:06:07 | 14 s |
+
+After each unlock: the app log had one line, *the Pocket accepted the saved password and is
+unlocking*, and no password; the device API answered with the saved key (29 models listed);
+`tiiny ls` worked. The real TiinyOS install, opened afterwards, restored its saved sign-in
+without asking for the password: unlocking through `/api/v1/account/auth` does not
+invalidate the app's session.
+
+**Not verified yet:** a wrong password on the real Pocket (covered by the fake device only),
+KWallet as the keyring, TiinyOS 1.0.3 (not supported by this feature).
+
+### Update notice (#44)
+
+A test copy with its installed version set to 0.5.0 asked the real GitHub API: the answer
+said 0.6.0 was newer, and the rebuilt tray menu showed **Update available: 0.6.0** and
+**Check for updates** ticked. **Not verified yet:** **Update now** running `update.sh` end to end from the dialog.
+
+### Downloads in Device › Models (#40)
+
+Two 35B models (Qwen/Qwen4-35B-A3B and its Uncensored variant) were downloaded from the
+store on 2026-12-11 with the Device window open: both showed in a **Downloading** group at
+the top of *Installed* with their percentage, and in the disk legend, until they finished.
+
+### Release and upstream check (#41, #43)
+
+`tools/release.sh 0.6.0` opened the release pull request (#42); merging it made
+`release.yml` tag `v0.6.0` and publish the GitHub release with the notes from the changelog.
+`tools/upstream_check.py` run from the development PC: 1.1.2 is the newest TiinyOS on
+Tiiny's server and is in the tested list (exit 0). The scheduled workflow has not run yet
+at the time of writing.
+
+### tiiny-export script (#45)
+
+`tools/tiiny_export.sh` was checked without a container engine and without converting a
+model: `bash -n` and shellcheck clean; it refuses a missing `--model-type` or `--model-dir`,
+a folder without `config.json`, shell characters in `--model-type` and `--quant-groups`, and
+a machine with neither podman nor docker; `--dry-run` prints the container command with the
+checkpoint mounted `:ro` and the pinned commit, for CPU/podman and for GPU/docker/`--int8`;
+with a stand-in `podman` the container is run by the digest of the image just pulled, not by
+its tag. **Not verified yet:** a real conversion, and running a package on the Pocket
+(service 0.1.61 offers no SSH).

@@ -101,7 +101,7 @@ leave opencode (60 MB, under a minute) for the live Get.
 
 Keep a terminal command ready only for the fallback: if the store does not
 open an agent, `~/.local/tiinyos-clone/launch.sh` restarts the app and the
-log is in `~/.local/tiinyos-clone/logs/launch.log`.
+log is in `~/.cache/tiinyos/launch.log`.
 
 **Do not show on a public screen**: `~/.config/opencode/opencode.json`,
 `~/.hermes/.env`, `~/.config/kilo/kilo.jsonc` (they hold the Tiiny key), the
@@ -134,7 +134,7 @@ script above. Do them on the demo laptop, on the real install after the merge:
 | Symptom | Fix |
 |---|---|
 | Login fails, names missing | Run `tools/setup_hosts.sh` again (or `./setup.sh --ip <address>` for Wi-Fi). |
-| App does not see the device | Run `~/.local/tiinyos-clone/launch.sh` again; check `~/.local/tiinyos-clone/logs/launch.log`. |
+| App does not see the device | Run `~/.local/tiinyos-clone/launch.sh` again; check `~/.cache/tiinyos/launch.log`. |
 | Floating Ball shows in the taskbar | `sudo apt install wmctrl`, then restart the app. |
 | App crashes on start | The launcher falls back to `--disable-gpu` on its own (README › Known issues). |
 | Undo everything | `./install.sh --uninstall`. |

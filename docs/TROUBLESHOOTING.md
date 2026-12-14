@@ -2,6 +2,25 @@
 
 Symptoms we actually hit, with the cause and the fix.
 
+## Known issues
+
+- **`install.sh` needs Rust (`cargo`)** to build the Linux PC service — get it
+  from [rustup.rs](https://rustup.rs). Without it everything else installs, but
+  the app may not see the device.
+- **No uuid in `device.json`** — the service reads the serial (`serial_number`)
+  and name from the device; a uuid is reported only if you set `Shim.Uuid` in
+  `pcsvr-api.yaml`. The app identifies the device by its serial; see
+  `pcsvr-rs/README.md`.
+- **Crash on startup on some hardware** — Electron's VSync is unstable on a
+  few GPUs; the launcher falls back to `--disable-gpu` automatically.
+- **X11-only today** — Wayland users: run under X11 (or XWayland) for now.
+- **Hugging Face import of gated repositories** — repositories that need a
+  Hugging Face token cannot be imported from the Device window yet; use the
+  official app.
+- **TiinyOS 1.1.0 in-app updates** — the app offers Tiiny's Windows
+  installer, which cannot run on Linux; update with
+  `build_clone.sh --version <new>` once this repo supports it.
+
 ## App window closes immediately on start
 
 A previous instance is still running. Electron stores a `SingletonLock` in the
