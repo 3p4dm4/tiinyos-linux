@@ -39,6 +39,11 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
   and the two auth endpoints. `src/m3_unlock.js`, tested against the fake; not yet verified on a
   Pocket after a real restart.
 
+### Changed
+- **README rewritten** as a front page: what it is and how to install it first, each feature with its
+  screenshot, and a *What is verified* table that says what was tested and what was not. Log
+  paths corrected (`~/.cache/tiinyos/`).
+
 ## [0.6.0] — 2026-12-14
 
 Desktop agents from the Agent Store on Linux (opencode, KiloCode, Hermes Agent, Tiiny Meeting), downloads in progress in view in Device › Models, and releases in one command. TiinyOS 1.1.2 stays the default and the newest on Tiiny's server; device service 0.1.61. Verified on a clean Ubuntu 24.04 following only the README (`tools/cleanroom/run.sh`, 2026-12-14: 6 PASS, 0 FAIL).
