@@ -39,9 +39,11 @@ All on a test copy of TiinyOS 1.1.2 with its own home folder and a real Pocket (
 | Tiiny Meeting | Get, then Open | 2026-12-10 | installed 1.1.3; key handoff read and removed; database created (the Linux better-sqlite3 loads); connected to TiinyOS's local service |
 | The patch | `tests/test_patches.py` on a small bundle | 0.6.0 | approved files, pinned releases, the one extra download URL, identical catalog kept, nothing written on drift |
 
+A model answer through opencode was verified in 0.7.1 (2026-12-14): **Open** from the store, then a question, gave *"17 × 3 = 51."* from the Pocket in 11 s. Before 0.7.1 the agents answered *"TiinyOS model request unavailable"* on Linux: the PC service did not forward their model requests.
+
 **Not verified yet:**
 
-- A model answer through opencode or Hermes. The one opencode request answered *"TiinyOS model request unavailable"*: no text model was loaded.
+- A model answer in Hermes Agent's own window (it uses the same route as opencode, verified in 0.7.1; not tried by hand).
 - KiloCode in a real VS Code (only a stand-in `code` command was used).
 - A Tiiny Meeting recording and its transcript: microphone, and system audio (the other side of a call).
 - The same flow on the real install after the merge (only the test copy was used).
@@ -57,7 +59,7 @@ Get Hermes Agent and Tiiny Meeting beforehand: Hermes is 2 GB. Load a text model
 4. **Hermes Agent › Open**. The Hermes window opens.
 5. **Tiiny Meeting › Open**. The Meeting window opens.
 
-A model reply in opencode or Hermes, and a Meeting recording, are not verified yet: try them on the demo laptop before you show them (checklist in [DEMO.md](../DEMO.md#desktop-agents-demo)). Do not show `~/.config/opencode/opencode.json`, `~/.hermes/.env` or `~/.config/kilo/kilo.jsonc` on a public screen: they hold the Tiiny key.
+A model reply in Hermes and a Meeting recording are not verified yet (opencode is, from 0.7.1): try them on the demo laptop before you show them (checklist in [DEMO.md](../DEMO.md#desktop-agents-demo)). Do not show `~/.config/opencode/opencode.json`, `~/.hermes/.env` or `~/.config/kilo/kilo.jsonc` on a public screen: they hold the Tiiny key.
 
 ## Limits
 

@@ -103,9 +103,8 @@ this order, each built on the one before:
 
 ### Not verified yet
 
-- **A model answer through opencode or Hermes.** The one opencode request
-  answered *"TiinyOS model request unavailable"*: no text model was loaded on
-  the Pocket at that moment.
+- **A model answer in Hermes Agent's window.** Same route as opencode, which
+  works from 0.7.1 (see *Desktop agents get model replies* below); not tried by hand.
 - **KiloCode in a real VS Code** (only a stand-in `code` command was used).
 - **A Tiiny Meeting recording and its transcript**: microphone, and above all
   the system audio (the other side of a call). Tiiny's code supports system
@@ -239,3 +238,28 @@ checkpoint mounted `:ro` and the pinned commit, for CPU/podman and for GPU/docke
 with a stand-in `podman` the container is run by the digest of the image just pulled, not by
 its tag. **Not verified yet:** a real conversion, and running a package on the Pocket
 (SSH arrived with device service 0.1.62, installed on our Pocket the same day; not switched on yet).
+
+## Desktop agents get model replies (0.7.1) — 2026-12-14
+
+Rehearsing the CES demo, opencode opened from the store answered *"TiinyOS model request
+unavailable"* with a text model loaded (Qwen4-35B-A3B). Cause, observed step by step: **Open**
+starts TiinyOS's agent endpoint on a fresh local port and rewrites `opencode.json`; that
+endpoint accepted the request and forwarded it to the PC service at
+`127.0.0.1:60000/v1/models` and `/v1/chat/completions`, which answered 404 (`pcsvr-rs` had no
+such route). The Pocket serves both paths on its `api` service (401 without a key, 200 with
+it), the same service the app's own chat uses.
+
+| Check | Result |
+|---|---|
+| `cargo test` (pcsvr-rs) | all suites pass; 2 new tests on the two paths |
+| New `pcsvr` on a side port, real Pocket (service 0.1.62) | `GET /v1/models` 200; streamed `POST /v1/chat/completions` 200, 25 tokens at about 55 tok/s |
+| Test copy (TiinyOS 1.1.2 + this repo), new `pcsvr` on port 60000: opencode **Open**, then `opencode run "what is 17 times 3?"` | *"17 × 3 = 51."* in 11 s |
+| Local review (Qwen4-35B-A3B) | no findings |
+
+**Not verified:** a reply in Hermes Agent's window (same route), KiloCode in a real VS Code,
+a Tiiny Meeting recording.
+
+**Seen during the test:** the PC service keeps the selected device in `pcsvr-rs.selected`
+next to its log. Started from another folder it has no selection, and TiinyOS shows
+*Tiiny disconnected* until the device is selected again (`POST /select_device`, as the app does).
+
