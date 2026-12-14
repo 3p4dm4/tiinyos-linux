@@ -9,6 +9,10 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-14
+
+Desktop agents from the Agent Store on Linux (opencode, KiloCode, Hermes Agent, Tiiny Meeting), downloads in progress in view in Device › Models, and releases in one command. TiinyOS 1.1.2 stays the default and the newest on Tiiny's server; device service 0.1.61. Verified on a clean Ubuntu 24.04 following only the README (`tools/cleanroom/run.sh`, 2026-12-14: 6 PASS, 0 FAIL).
+
 ### Added
 - **Releases in one command:** `tools/release.sh X.Y.Z [--summary …] [--dry-run]` checks the state,
   runs the local gates, moves Unreleased into the new CHANGELOG section, writes `VERSION` and opens
@@ -319,7 +323,8 @@ framework: every tool also runs standalone, and other people can add tools.
 - Floating Ball dead on Linux (click-through, blur-hide), kept out of the taskbar; dock icon;
   the Control Panel no longer opens the browser (#1).
 
-[Unreleased]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.2.0...v0.3.0
