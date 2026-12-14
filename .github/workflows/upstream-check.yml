@@ -1,0 +1,56 @@
+# Daily: is there a TiinyOS release on Tiiny's server newer than the ones
+# build_clone.sh lists as tested? If so, open one issue for it (never two for
+# the same version), so a maintainer builds it, runs the patches against it and
+# adds it to TESTED. Reads the server with HEAD requests only (tools/upstream_check.py).
+name: upstream-check
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: upstream-check
+  cancel-in-progress: false
+
+jobs:
+  tiinyos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: newest TiinyOS on Tiiny's server vs tested
+        id: c
+        run: |
+          set +e
+          out="$(python3 tools/upstream_check.py --json)"; rc=$?
+          set -e
+          echo "$out"
+          [[ $rc == 0 || $rc == 10 ]] || exit 1
+          echo "latest=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["latest"])' "$out")" >> "$GITHUB_OUTPUT"
+          echo "tested=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["tested"][-1])' "$out")" >> "$GITHUB_OUTPUT"
+          echo "newer=$([[ $rc == 10 ]] && echo 1 || echo 0)" >> "$GITHUB_OUTPUT"
+      - name: open an issue for a new release (once per version)
+        if: steps.c.outputs.newer == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ steps.c.outputs.latest }}
+          TESTED: ${{ steps.c.outputs.tested }}
+        run: |
+          title="TiinyOS $LATEST is on Tiiny's server: test it with the patches"
+          if gh issue list --state all --search "\"TiinyOS $LATEST is on Tiiny's server\" in:title" --json number --jq 'length' | grep -qx 0; then
+            gh issue create --title "$title" --body "Found by the daily upstream check: TiinyOS **$LATEST** is downloadable from Tiiny's server; the newest release tested with this repository is **$TESTED**.
+
+          To do:
+          - [ ] \`./build_clone.sh --version $LATEST --dest <test dir>\` and \`./install.sh --clone-dir <test dir>\`: the patch tools stop with \"bundle drifted\" if an anchor moved.
+          - [ ] Run it against a Pocket (Device window, Agent Store, agents).
+          - [ ] Add $LATEST to \`TESTED\` in \`build_clone.sh\` (and make it the default when it works), CHANGELOG line.
+
+          Closing this issue does not silence the check for a later version."
+          else
+            echo "an issue for $LATEST exists already"
+          fi

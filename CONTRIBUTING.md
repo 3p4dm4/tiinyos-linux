@@ -272,6 +272,11 @@ window shows them applied. In short:
    (`tools/release_notes.py notes X.Y.Z`). An already tagged version is never
    published twice; the workflow can also be started by hand from the Actions tab.
 
+**New TiinyOS releases.** The `upstream-check` workflow runs every day: when
+Tiiny's server has a TiinyOS newer than `TESTED` in `build_clone.sh`, it opens
+an issue with the steps to test it. Locally: `python3 tools/upstream_check.py`
+(exit 0 = newest is tested, 10 = a newer one exists).
+
 ## 9. Review checklist (maintainers tick, contributors pre-check)
 
 - [ ] Manifest validates; id and `ipc.prefix` unique; every listed file exists
