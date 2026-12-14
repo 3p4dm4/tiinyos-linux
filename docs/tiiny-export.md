@@ -70,7 +70,18 @@ family's page of their docs, for example `qwen3_0.6b`, `qwen3_4b`, `qwen3_30b_a3
 This part happens on the Pocket, over SSH, with Tiiny's scripts. TiinyOS plays no part. These
 are the steps in tiiny-export's README:
 
-1. Copy `output/<package>/` to the Pocket.
+1. Copy `output/<package>/` to the Pocket. Checked on our Pocket (service 0.1.62, `tiiny` CLI
+   v0.0.11, 2026-12-14): after `tiiny ssh enable`, `ssh -p 3588` and `scp -P 3588 -r` work.
+   Put large packages on `/data` (179 GB free on ours, writable by the `tiiny` user, there only
+   while the Pocket is unlocked); `/home` is a 20 GB overlay.
+
+   ```bash
+   ssh -p 3588 tiiny@<device-ip> 'mkdir -p /data/tiiny-export'
+   scp -P 3588 -r <out>/output/<package> tiiny@<device-ip>:/data/tiiny-export/
+   ```
+   The Pocket's own Python is 3.11 and it has no `uv`; Tiiny's demos need Python 3.12 or later,
+   which `uv` can download. Read Tiiny's *Keep Tiiny system components intact* (same SSH page)
+   before installing anything on the Pocket.
 2. On the Pocket, set up `tiiny_export/vendor/tiiny_example` with `uv sync`.
 3. Run a demo:
 
