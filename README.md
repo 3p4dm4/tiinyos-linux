@@ -195,8 +195,10 @@ default; `setup.sh` asks once, and only records your answer).
   locked right then, the password is checked by unlocking it; otherwise it is
   saved and used at the next lock.
 - While TiinyOS runs it reads the Pocket's lock state (no password, no key)
-  at start and every 30 seconds. Only when the Pocket asks to be unlocked does it
-  send the saved password, once per lock.
+  at start and every 30 seconds; while the Pocket restarts, every 10 seconds.
+  Only when the Pocket asks to be unlocked does it send the saved password, once
+  per lock. Tested on a real Pocket (2026-12-14): restarted, it was unlocked
+  71 seconds after it came back locked (before the faster looks were added).
 - A wrong password is never retried (repeated attempts could lock you out): the
   tray shows **Pocket unlock failed: check the password**, which opens the window
   to type it again. **Forget Pocket password** deletes it and switches this off.

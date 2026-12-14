@@ -106,7 +106,7 @@ beforeEach(async () => {
   fs.rmSync(CFG, { recursive: true, force: true });
   fs.mkdirSync(CFG, { recursive: true });
   await ctl.send({ op: 'unlock' });
-  Object.assign(unlock.state, { notice: null, tries: 0, attempted: false, delayMs: unlock.EVERY_MS, busy: false });
+  Object.assign(unlock.state, { notice: null, tries: 0, attempted: false, delayMs: unlock.EVERY_MS, busy: false, downSince: null });
 });
 
 async function saveWhileUnlocked(password = PW) {
@@ -193,17 +193,20 @@ test('a reboot right after an unlock (never seen unlocked) still gets its one PO
   assert.strictEqual((await authState()).locked, false);
 });
 
-test('unreachable: no POST, the next look backs off up to 5 minutes', async () => {
+test('unreachable: no POST; looks every 10 s for 2 minutes (a restart), then back off up to 5 minutes', async () => {
   await saveWhileUnlocked();
   await ctl.send({ op: 'lock', password: PW });
   await ctl.send({ op: 'cut' });
   const waits = [];
-  for (let i = 0; i < 6; i++) {
-    const r = await unlock.tick(deps);
+  let clock = 1e12;
+  const at = { ...deps, now: () => clock };
+  for (const ms of [0, 10000, 60000, 110000, 125000, 185000, 300000, 600000, 900000]) {
+    clock = 1e12 + ms;
+    const r = await unlock.tick(at);
     assert.strictEqual(r.action, 'unreachable');
     waits.push(r.nextMs);
   }
-  assert.deepStrictEqual(waits, [60000, 120000, 240000, 300000, 300000, 300000]);
+  assert.deepStrictEqual(waits, [10000, 10000, 10000, 10000, 60000, 120000, 240000, 300000, 300000]);
   await ctl.send({ op: 'restore_power' });
   assert.strictEqual((await authState()).auth_posts, 0);
   // back on: the interval resets and the one POST happens

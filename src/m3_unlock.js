@@ -40,6 +40,12 @@ const AUTH_PATH = '/api/v1/account/auth';
 const FIRST_MS = 3000;
 const EVERY_MS = 30 * 1000;
 const MAX_BACKOFF_MS = 5 * 60 * 1000;
+// A Pocket that stops answering is usually restarting: it is back, locked, within about 20 s
+// (observed 2026-12-14: gone 14:26:43, locked 14:27:01). Look every 10 s for the first 2
+// minutes, so the unlock follows the restart closely; after that it is unplugged or away,
+// and the looks back off from 60 s to 5 min.
+const DOWN_FAST_MS = 10 * 1000;
+const DOWN_FAST_FOR_MS = 2 * 60 * 1000;
 const MAX_TRIES = 3;      // per lock, for answers that are not about the password
 const PW_MAX = 256;
 const NOTICE_ID = 'm3-unlock-notice';
@@ -59,7 +65,7 @@ const NOTICES = {
   setPassword: 'Unlock Pocket: set the password',
 };
 
-const state = { notice: null, lastState: null, checkedAt: null, error: null, tries: 0, attempted: false, delayMs: EVERY_MS, busy: false };
+const state = { notice: null, lastState: null, checkedAt: null, error: null, tries: 0, attempted: false, delayMs: EVERY_MS, busy: false, downSince: null };
 let started = false;
 let timer = null;
 let win = null;
@@ -197,6 +203,13 @@ function setNotice(n) {
 }
 function backoff() { state.delayMs = Math.min(state.delayMs * 2, MAX_BACKOFF_MS); }
 
+/* The device did not answer the state request: fast looks while it may be restarting. */
+function downBackoff(now = Date.now()) {
+  if (state.downSince == null) state.downSince = now;
+  if (now - state.downSince < DOWN_FAST_FOR_MS) { state.delayMs = DOWN_FAST_MS; return; }
+  state.delayMs = state.delayMs < EVERY_MS ? 2 * EVERY_MS : Math.min(state.delayMs * 2, MAX_BACKOFF_MS);
+}
+
 /* One look at the device; acts only when switched on and the Pocket asks for
  * the password. Returns what it did ({action}) for the tests and the log. */
 async function tick(deps = {}) {
@@ -212,7 +225,7 @@ async function look(deps) {
   try {
     st = await readState(deps);
   } catch (e) {
-    backoff();
+    downBackoff(deps.now ? deps.now() : Date.now());
     // the Pocket is restarting or gone: when it answers again it may have locked anew,
     // even if no poll saw it unlocked in between
     state.attempted = false;
@@ -220,6 +233,7 @@ async function look(deps) {
     return { action: 'unreachable', nextMs: state.delayMs };
   }
   state.delayMs = EVERY_MS;
+  state.downSince = null;
   state.error = null;
   state.lastState = { boot_state: st.boot_state, data_state: st.data_state, requires_unlock: st.requires_unlock === true };
   if (st.requires_unlock !== true) {
@@ -428,5 +442,5 @@ module.exports = {
   start, stop, tick, save, toggle, forget, forgetPassword, menuItems, itemFields, openWindow, wire,
   enabled, hasPassword, readSettings, writeSettings, storageProblem, storePassword, loadPassword,
   isPasswordError, mask, readState, state,
-  NOTICE_ID, TOGGLE_ID, FORGET_ID, CHANNEL, NOTICES, EVERY_MS, MAX_BACKOFF_MS,
+  NOTICE_ID, TOGGLE_ID, FORGET_ID, CHANNEL, NOTICES, EVERY_MS, MAX_BACKOFF_MS, DOWN_FAST_MS,
 };

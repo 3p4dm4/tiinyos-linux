@@ -25,8 +25,8 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 - **Unlock the Pocket automatically after it restarts** (opt-in, off by default): tray checkbox
   *Unlock Pocket automatically*. The first time, a small window asks for the Pocket password and
   checks it if the Pocket is locked right then. While TiinyOS runs it reads the lock state
-  (`auth.api.tiiny/v1/data/state`, no auth) at start and every 30 s (backing off to 5 min when
-  the Pocket does not answer) and, only when the Pocket asks to be unlocked, sends the saved
+  (`auth.api.tiiny/v1/data/state`, no auth) at start and every 30 s (every 10 s for 2 min when
+  the Pocket stops answering, as it does while restarting; then backing off to 5 min) and, only when the Pocket asks to be unlocked, sends the saved
   password once per lock. A wrong password is never retried: the tray shows *Pocket unlock
   failed: check the password*. *Forget Pocket password* deletes it. The password is kept only
   encrypted by Electron `safeStorage` in `~/.config/tiinyos-linux/unlock.bin` (0600); without a
