@@ -87,15 +87,20 @@ A dot on the Floating Ball and the tray tooltip show <i>Downloading</i>, <i>Load
 
 <table>
 <tr>
-<td width="58%"><a href="docs/features/power-cut-care.md"><img src="docs/assets/guide/device-power.png" alt="Device window, Power tab: power on after a cut, and which models to reload"/></a></td>
+<td width="58%"><a href="docs/features/automatic-unlock.md"><img src="docs/assets/guide/unlock-window.png" alt="The Unlock Pocket automatically window: a password field, Cancel and Save"/></a></td>
 <td width="42%" valign="middle">
 <h3><a href="docs/features/automatic-unlock.md">Automatic unlock</a> <sup>new in 0.7.0</sup></h3>
 <b>No password to type after every restart.</b><br/><br/>
-The Pocket locks its data each time it restarts. Switch this on once and it unlocks itself, in 14 seconds in our test. Off by default; the password is kept encrypted by your system keyring.
+The Pocket locks its data each time it restarts. Type the password once and TiinyOS unlocks it for you: in our test, 14 seconds after the Pocket came back. Off by default; the password is encrypted by your system keyring and sent only to the Pocket.
+</td>
+</tr>
+<tr>
+<td width="42%" valign="middle">
 <h3><a href="docs/features/power-cut-care.md">Recovers after a power cut</a></h3>
 <b>Your models come back on their own.</b><br/><br/>
-After an outage the models you chose are loaded again, one at a time. With automatic unlock on, nobody has to touch anything.
+After an outage the models you chose are loaded again, one at a time, and nothing is unloaded to make room. With automatic unlock on, nobody has to touch anything.
 </td>
+<td width="58%"><a href="docs/features/power-cut-care.md"><img src="docs/assets/guide/device-power.png" alt="Device window, Power tab: power on after a cut, and which models to reload"/></a></td>
 </tr>
 </table>
 

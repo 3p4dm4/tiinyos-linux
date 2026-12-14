@@ -4,7 +4,9 @@
 
 `New in 0.7.0` · since 0.7.0 · for people whose Pocket restarts often (power cuts, updates) or runs unattended; TiinyOS 1.1 only
 
-<!-- image wanted: the small "Unlock Pocket" password window, and the tray menu with "Unlock Pocket automatically" ticked -->
+<p align="center"><img src="../assets/guide/unlock-window.png" alt="The Unlock Pocket automatically window: a password field, Cancel and Save" width="460"/></p>
+
+<!-- image wanted: the tray menu with "Unlock Pocket automatically" ticked -->
 
 ## Why it is useful
 
