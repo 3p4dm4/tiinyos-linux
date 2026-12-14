@@ -10,6 +10,10 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 ## [Unreleased]
 
 ### Added
+- **Guide to converting your own models with tiiny-export** (experimental): `docs/tiiny-export.md`
+  and `tools/tiiny_export.sh`, which runs Tiiny's toolkit in a throw-away podman/docker container
+  at a pinned commit, the checkpoint mounted read-only. The page says what does not work yet: a
+  converted model runs on the Pocket over SSH, outside TiinyOS, which does not see it in memory.
 - **Daily check for new TiinyOS releases** (`upstream-check` workflow, `tools/upstream_check.py`,
   tested): it walks the version numbers on Tiiny's server with HEAD requests, as
   `build_clone.sh --version latest` does, and when a release is newer than the `TESTED` list in
