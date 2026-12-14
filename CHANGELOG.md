@@ -9,6 +9,12 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 
 ## [Unreleased]
 
+### Added
+- **Daily check for new TiinyOS releases** (`upstream-check` workflow, `tools/upstream_check.py`,
+  tested): it walks the version numbers on Tiiny's server with HEAD requests, as
+  `build_clone.sh --version latest` does, and when a release is newer than the `TESTED` list in
+  `build_clone.sh` it opens one issue with the steps to test it (never two for the same version).
+
 ## [0.6.0] — 2026-12-14
 
 Desktop agents from the Agent Store on Linux (opencode, KiloCode, Hermes Agent, Tiiny Meeting), downloads in progress in view in Device › Models, and releases in one command. TiinyOS 1.1.2 stays the default and the newest on Tiiny's server; device service 0.1.61. Verified on a clean Ubuntu 24.04 following only the README (`tools/cleanroom/run.sh`, 2026-12-14: 6 PASS, 0 FAIL).
