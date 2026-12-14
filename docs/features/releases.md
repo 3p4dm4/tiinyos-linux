@@ -56,10 +56,10 @@ on a dirty or outdated `main` are in the script but are not reported in the test
 
 ## Show it in a demo
 
-1. Run `tools/release.sh 0.7.0 --dry-run --summary "Demo"`: the visitor sees the full
+1. Run `tools/release.sh 0.7.0 --dry-run --summary "Demo"`: you see the full
    release text, install commands first, and nothing changes in the repo.
 2. Open the v0.6.0 release on GitHub: the same text, published by the workflow.
-3. Open `.github/workflows/release.yml`: the visitor sees that the tag is made on GitHub,
+3. Open `.github/workflows/release.yml`: you see that the tag is made on GitHub,
    only when `VERSION` changes on `main`.
 
 ## Limits

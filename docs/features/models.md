@@ -52,7 +52,7 @@ Keyboard: **/** jumps to the filter or search box; arrow keys move between sub-t
 2. Press **Load** on a model that does not fit. The dialog names what the Pocket would unload. Press **Cancel**: nothing changed.
 3. Open **Store**, search a small model and press **Download**. Go back to **On the Pocket**: it sits in the *Downloading* group with its percentage.
 4. Press **Cancel** on that download and confirm.
-5. Open **Import from Hugging Face**, paste a link and press **Check**: the Pocket gives its answer. Do not start a full import at a booth.
+5. Open **Import from Hugging Face**, paste a link and press **Check**: the Pocket gives its answer. Do not start a full import during a demo.
 
 ## Limits
 

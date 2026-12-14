@@ -38,9 +38,9 @@
 
 ## Show it in a demo
 
-Before the booth opens: **Device › Connection › Check connection**, and **Apply** if app names are missing.
+Beforehand: **Device › Connection › Check connection**, and **Apply** if app names are missing.
 
-1. Open **tray › Agent apps**. The visitor sees the apps on the Pocket and which ones run.
+1. Open **tray › Agent apps**. You see the apps on the Pocket and which ones run.
 2. Click a stopped app. The window says it is not running, with **Start**.
 3. Click **Start**. *"Starting Name on the Pocket…"*, then the app's own interface, in a window with no browser around it (about 6 s for DeepSeek Harness).
 4. Optional: **tray › Control Panel**. Say: "a community project by 0xStian, opened here in its own window."

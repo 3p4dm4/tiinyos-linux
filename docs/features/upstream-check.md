@@ -52,7 +52,7 @@ written, so no issue has been opened by it so far.
 
 ## Show it in a demo
 
-1. Run `python3 tools/upstream_check.py`: the visitor sees the newest TiinyOS on Tiiny's
+1. Run `python3 tools/upstream_check.py`: you see the newest TiinyOS on Tiiny's
    server and whether this repo has tested it (needs internet).
 2. Show the `TESTED` line in `build_clone.sh`.
 3. Open `.github/workflows/upstream-check.yml`: the issue text with the steps to test.

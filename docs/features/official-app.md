@@ -58,7 +58,7 @@
 ## Show it in a demo
 
 1. Start the app from the **TiinyOS** desktop icon. Say: "This is the official Tiiny app, running on Linux."
-2. Open the chat, pick a model on the Pocket, send a short message. The visitor sees the real app and a reply from the device.
+2. Open the chat, pick a model on the Pocket, send a short message. You see the real app and a reply from the device.
 3. Open the **Agent Store** or **Model Store** tab: the same screens as on macOS and Windows.
 4. If asked "how?": the bundle is downloaded from Tiiny at install time and patched locally; `./install.sh --uninstall` puts the original back.
 

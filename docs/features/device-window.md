@@ -54,8 +54,8 @@ If the TiinyOS app and the Tiiny Device window both run, only one of them restor
 
 ## Show it in a demo
 
-1. Open **tray › Device**. The visitor sees CPU, RAM and NPU numbers moving, and the models in memory.
-2. Press **Benchmark** on a chat model in memory. The visitor sees tokens per second in *Benchmark runs*.
+1. Open **tray › Device**. You see CPU, RAM and NPU numbers moving, and the models in memory.
+2. Press **Benchmark** on a chat model in memory. You see tokens per second in *Benchmark runs*.
 3. Open **Usage**: tokens per day as a chart, and which app used how many.
 4. Open **Connection** and press **Check connection**: every name answers.
 5. Optional: close TiinyOS and open **Tiiny Device** from the applications menu: the same window, without the app.

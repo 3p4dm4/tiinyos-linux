@@ -66,8 +66,8 @@ the repo tooling reads it (docs/framework/MANIFEST.md).
 
 This is not a screen feature. In under 2 minutes:
 
-1. Open `examples/hello/hello.tool.json`: the visitor sees one small JSON file per tool.
-2. Run `standalone/launch.sh --list`: the visitor sees the enabled tools (`device`).
+1. Open `examples/hello/hello.tool.json`: you see one small JSON file per tool.
+2. Run `standalone/launch.sh --list`: you see the enabled tools (`device`).
 3. Run `standalone/launch.sh device`: the Device window opens on its own, without the
    TiinyOS app (needs an installed clone and a Pocket).
 4. Open the tray › Device in TiinyOS: the same window, from the same source.

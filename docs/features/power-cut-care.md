@@ -2,7 +2,7 @@
 
 > **After a power cut, the models you chose are loaded back onto the Pocket without you doing anything.**
 
-`Stable` · since 0.4.0 · for anyone who keeps models loaded on the Pocket, and for booth demos
+`Stable` · since 0.4.0 · for anyone who keeps models loaded on the Pocket, and for demos
 
 <p align="center"><img src="../assets/guide/device-power.png" alt="Device › Power: Power on automatically checked, the three reload choices, and the Keep loaded table" width="720"/></p>
 
@@ -51,7 +51,7 @@ How it works:
 
 Rehearse it once on the day with a stopwatch: the Pocket has to boot and unlock its data before any model comes back.
 
-1. Before the visitor arrives: **Device › Power** has **Power on automatically** ticked and the reload set to **Models marked Keep loaded**, with a chat model marked. Automatic unlock is on, or you are ready to type the password.
+1. Beforehand: **Device › Power** has **Power on automatically** ticked and the reload set to **Models marked Keep loaded**, with a chat model marked. Automatic unlock is on, or you are ready to type the password.
 2. Show **Device › Status**: the models in memory.
 3. Unplug the Pocket's power, count a few seconds, plug it back. The status strip shows the Pocket unreachable.
 4. When it answers again, the models reload one by one in **Device › Power › Restore in progress**; the Floating Ball dot shows it.
@@ -69,6 +69,6 @@ Rehearse it once on the day with a stopwatch: the Pocket has to boot and unlock 
 
 - Guide page: [Device › Power](../guide/device-power.md)
 - Feature notes: [FEATURES.md, Device care after a power cut](../FEATURES.md)
-- Booth script: [DEMO.md](../DEMO.md)
+- Demo script: [DEMO.md](../DEMO.md)
 - Source: [`src/m3_care.js`](../../src/m3_care.js), [`src/m3_care_store.js`](../../src/m3_care_store.js), [`src/m3_models.js`](../../src/m3_models.js)
 - Tests: [`tests/js/care_engine.test.js`](../../tests/js/care_engine.test.js), [`tests/js/care_updates.test.js`](../../tests/js/care_updates.test.js), [`tests/fake_pocket.py`](../../tests/fake_pocket.py)

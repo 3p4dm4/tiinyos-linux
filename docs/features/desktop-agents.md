@@ -49,15 +49,15 @@ All on a test copy of TiinyOS 1.1.2 with its own home folder and a real Pocket (
 
 ## Show it in a demo
 
-Get Hermes Agent and Tiiny Meeting before the booth opens: Hermes is 2 GB. Load a text model on the Pocket first.
+Get Hermes Agent and Tiiny Meeting beforehand: Hermes is 2 GB. Load a text model on the Pocket first.
 
-1. Open **Agent Store › Computer**. The visitor sees the four agents; Hermes and Meeting already show **Open**.
+1. Open **Agent Store › Computer**. You see the four agents; Hermes and Meeting already show **Open**.
 2. **opencode › Get**. Download progress, then *installed 1.18.35* and **Open** (under a minute).
 3. **opencode › Open**. A terminal opens with opencode, connected to the Pocket.
 4. **Hermes Agent › Open**. The Hermes window opens.
 5. **Tiiny Meeting › Open**. The Meeting window opens.
 
-A model reply in opencode or Hermes, and a Meeting recording, are not verified yet: try them on the demo laptop before you promise them to a visitor (checklist in [DEMO.md](../DEMO.md#desktop-agents-demo)). Do not show `~/.config/opencode/opencode.json`, `~/.hermes/.env` or `~/.config/kilo/kilo.jsonc` on a public screen: they hold the Tiiny key.
+A model reply in opencode or Hermes, and a Meeting recording, are not verified yet: try them on the demo laptop before you show them (checklist in [DEMO.md](../DEMO.md#desktop-agents-demo)). Do not show `~/.config/opencode/opencode.json`, `~/.hermes/.env` or `~/.config/kilo/kilo.jsonc` on a public screen: they hold the Tiiny key.
 
 ## Limits
 
@@ -71,7 +71,7 @@ A model reply in opencode or Hermes, and a Meeting recording, are not verified y
 
 - How it works, per agent: [agent-store.md, Desktop agents on Linux](../agent-store.md#desktop-agents-on-linux)
 - Evidence and known limits: [TEST_REPORT.md](../TEST_REPORT.md#desktop-agents-from-the-store--2026-12-10)
-- Booth script: [DEMO.md, Desktop agents demo](../DEMO.md#desktop-agents-demo)
+- Demo script: [DEMO.md, Desktop agents demo](../DEMO.md#desktop-agents-demo)
 - Web apps from the same store: [Agent web apps in their own window](agent-web-apps.md)
 - Source: [`tools/patch_agents_linux.py`](../../tools/patch_agents_linux.py), [`src/native-agents/`](../../src/native-agents/)
 - Tests: [`tests/test_patches.py`](../../tests/test_patches.py)

@@ -76,15 +76,15 @@ from tiiny-export beta field notes by others. They are reported, not measured by
 
 ## Show it in a demo
 
-A live conversion is not a booth demo: it takes minutes, needs a checkpoint of several
+A live conversion is not a quick demo: it takes minutes, needs a checkpoint of several
 gigabytes, and the result cannot be run on a Pocket without SSH. Show instead:
 
 1. The table *Two ways to get a model on the Pocket* in [docs/tiiny-export.md](../tiiny-export.md).
-   The visitor sees why Import comes first.
-2. `tools/tiiny_export.sh --help`: the visitor sees the options.
-3. A `--dry-run` on a downloaded checkpoint: the visitor sees the exact container command,
+   You see why Import comes first.
+2. `tools/tiiny_export.sh --help`: you see the options.
+3. A `--dry-run` on a downloaded checkpoint: you see the exact container command,
    the read-only mount and the pinned commit, in a second.
-4. The section *The invisible model*: the visitor sees what is missing in TiinyOS today.
+4. The section *The invisible model*: you see what is missing in TiinyOS today.
 
 ## Limits
 

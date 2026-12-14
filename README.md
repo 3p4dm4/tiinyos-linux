@@ -12,7 +12,7 @@ The official TiinyOS app, running on Linux, plus the tools that make the Pocket 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Platform](https://img.shields.io/badge/platform-Linux%20x86__64-lightgrey.svg)
 
-**[Install](#install)** · **[Features](#features)** · **[What is verified](#what-is-verified)** · **[Demo script](docs/DEMO.md)** · **[User guide](docs/guide/README.md)** · **[Changelog](CHANGELOG.md)**
+**[Install](#install)** · **[Features](#features)** · **[What is verified](#what-is-verified)** · **[User guide](docs/guide/README.md)** · **[Changelog](CHANGELOG.md)**
 
 </div>
 
@@ -44,7 +44,7 @@ All options, updating and uninstalling: **[Setup](docs/features/setup.md)**.
 ## Features
 
 Every feature has its own page: what it is for, how to use it, what was tested, how to
-show it in a demo. Click a title.
+try it yourself. Click a title.
 
 ### Use the Pocket
 
@@ -186,7 +186,6 @@ This project says what was observed and what was not. Evidence, step by step:
 - **Known limits:** X11 only (or XWayland), x86_64 only, `install.sh` needs Rust (`cargo`) for
   the Linux PC service. TiinyOS's own in-app updater offers the Windows installer: update
   TiinyOS with `build_clone.sh --version <new>` once this repo supports that version.
-- **Showing it at an event:** [the booth demo script](docs/DEMO.md).
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md). Agents working in this repo: read this
   page, then `docs/TEST_REPORT.md`, and verify against the live app (Electron DevTools or the
   CDP port) rather than guessing at the vendor bundle.
