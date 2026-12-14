@@ -68,7 +68,7 @@ OUT_ABS="$(cd "$OUT" && pwd)"
 if [[ -z "$ENGINE" ]]; then
   if command -v podman >/dev/null 2>&1; then ENGINE=podman
   elif command -v docker >/dev/null 2>&1; then ENGINE=docker
-  elif [[ "$DRY" == 1 ]]; then ENGINE=podman
+  elif [[ "$DRY" == 1 ]]; then ENGINE=podman; echo "note: neither podman nor docker is installed; showing the podman command"
   else die "neither podman nor docker is installed (Ubuntu: sudo apt install podman)"; fi
 fi
 [[ "$ENGINE" == podman || "$ENGINE" == docker ]] || die "--engine must be podman or docker"
@@ -93,22 +93,28 @@ uv venv -q --python 3.12 && . .venv/bin/activate && uv sync -q $EXTRA
 cd /out && tiiny-export $EXPORT_ARGS
 echo; echo 'Packages written:'; ls -1 /out/output"
 
-CMD=("$ENGINE" run --rm "${GPUARGS[@]}"
-     -v "$MODEL_ABS:/model:ro" -v "$OUT_ABS:/out"
-     "$IMAGE" bash -c "$INNER")
+run_cmd() {  # $1 = image reference to run
+  CMD=("$ENGINE" run --rm "${GPUARGS[@]}"
+       -v "$MODEL_ABS:/model:ro" -v "$OUT_ABS:/out"
+       "$1" bash -c "$INNER")
+}
 
 echo "model:  $MODEL_ABS ($MODEL_TYPE, $([[ $INT8 == 1 ]] && echo 8-bit || echo 4-bit))"
 echo "output: $OUT_ABS"
 echo "image:  $IMAGE ($([[ $GPU == 1 ]] && echo CUDA || echo CPU)), tiiny-export ${COMMIT:0:12}, engine $ENGINE"
 if [[ "$DRY" == 1 ]]; then
-  echo "--- dry run, would execute:"
+  run_cmd "$IMAGE"
+  echo "--- dry run, would execute (after the pull, the tag is replaced by the pulled digest):"
   printf '%q ' "${CMD[@]}"; echo
   exit 0
 fi
 
 "$ENGINE" pull -q "$IMAGE" >/dev/null
-# Record exactly which image ran, for the log and for anyone repeating the export.
-echo "image digest: $("$ENGINE" image inspect --format '{{.Digest}}' "$IMAGE" 2>/dev/null || echo unknown)"
+# Run the image just pulled by its digest, not by the tag: a tag can move between pull and run.
+REF="$("$ENGINE" image inspect --format '{{index .RepoDigests 0}}' "$IMAGE" 2>/dev/null || true)"
+[[ "$REF" == *@sha256:* ]] || die "cannot read the digest of $IMAGE after pulling it"
+echo "image digest: $REF"
+run_cmd "$REF"
 "${CMD[@]}"
 echo
 echo "Done. The package is NOT visible to TiinyOS: see docs/tiiny-export.md, 'Running it on the Pocket'."
