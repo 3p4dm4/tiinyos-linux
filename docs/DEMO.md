@@ -54,6 +54,8 @@ all green. If a name is missing, see "If something goes wrong" below.
       boot and unlock its data before the models come back, so know how long it takes
       on this device and fill the wait with beat 4.
 - [ ] The Floating Ball is visible on screen.
+- [ ] Start from a new chat: the chat list shows the Pocket's past conversations
+      on screen, so use a Pocket account without private ones.
 - [ ] If you will show an agent-store web app: Device › Connection › Check connection, and press **Apply** under *Device names in /etc/hosts* if it lists missing app names; check that tray › Agent apps shows it with a ● (running).
 
 ## The 5-minute demo
@@ -83,8 +85,7 @@ Say the line in quotes; the rest is what the visitor sees.
 
 A second segment of about 5 minutes: the store's desktop agents, which Tiiny
 publishes for macOS and Windows only, installing and running on Linux. It needs
-#37, #38 and #39 merged and `./install.sh` run again after the merge (or
-`./update.sh`). Status and limits: [TEST_REPORT.md](TEST_REPORT.md#desktop-agents-from-the-store--2026-12-10).
+version 0.7.1 or later (agents get model replies from 0.7.1). Status and limits: [TEST_REPORT.md](TEST_REPORT.md#desktop-agents-from-the-store--2026-12-10).
 
 **Install the big ones before the demo.** Hermes Agent is 2 GB and takes
 minutes: never Get it live. Get Hermes Agent and Tiiny Meeting beforehand;
@@ -109,10 +110,10 @@ device name or serial, the account.
 
 ### Test by hand before showing it in public
 
-None of these were verified yet (see TEST_REPORT); each one is a step of the
-script above. Do them on the demo laptop, on the real install after the merge:
+opencode's reply was verified in 0.7.1; the rest not yet (see TEST_REPORT). Each
+one is a step of the script above. Do them on the demo laptop:
 
-- [ ] `./install.sh` after the merge ends without errors and the app starts.
+- [ ] `./install.sh` (or `./update.sh`) ends without errors and the app starts.
 - [ ] `sudo apt install libfuse2 unzip` done (Hermes needs FUSE, Tiiny Meeting
       needs `unzip`).
 - [ ] A text model is loaded on the Pocket (Device › Status).
