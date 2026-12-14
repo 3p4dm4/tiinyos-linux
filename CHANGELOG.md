@@ -16,7 +16,7 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
   both with 404. It now forwards those two paths to the Pocket's `api` service, the same one the
   app's own chat uses, with the key and `X-Device-Id` the app sends; replies stream through.
   Tested (`pcsvr-rs/src/proxy.rs`) and on a real Pocket (2026-12-14: model list and a streamed
-  reply, HTTP 200).
+  reply, HTTP 200; opencode opened from the store answered in 11 s).
 
 ## [0.7.0] — 2026-12-14
 
