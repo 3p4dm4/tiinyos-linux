@@ -9,6 +9,15 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 
 ## [Unreleased]
 
+### Fixed
+- **Desktop agents got no reply from the Pocket's model** (opencode, Hermes Agent, KiloCode: *"TiinyOS
+  model request unavailable"*). TiinyOS gives each agent a local model endpoint that forwards to the
+  PC service's `/v1/models` and `/v1/chat/completions`; the Linux PC service (`pcsvr-rs`) answered
+  both with 404. It now forwards those two paths to the Pocket's `api` service, the same one the
+  app's own chat uses, with the key and `X-Device-Id` the app sends; replies stream through.
+  Tested (`pcsvr-rs/src/proxy.rs`) and on a real Pocket (2026-12-14: model list and a streamed
+  reply, HTTP 200).
+
 ## [0.7.0] — 2026-12-14
 
 Automatic unlock of the Pocket after a restart (opt-in, password encrypted by the system keyring), an update notice in the tray, a guide to converting your own models with Tiiny's tiiny-export, and a new README with one page per feature, each saying what was verified and how to demo it. TiinyOS 1.1.2 stays the default; device service 0.1.62. Automatic unlock verified on a real Pocket (2026-12-14: unlocked 14 s after a restart).

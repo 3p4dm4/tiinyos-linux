@@ -103,9 +103,39 @@ pub struct Target {
     pub guarded: bool,
 }
 
-/// Map `/services/<svc>/<rest>` or `/device-proxy/v1/services/<svc>/<rest>`.
+/// The two OpenAI paths that TiinyOS 1.1.2's desktop agents (opencode,
+/// Hermes, KiloCode, ...) reach through the app's own model gateway
+/// (`native-agent-model-gateway`): it calls `http://127.0.0.1:60000/v1/models`
+/// and `/v1/chat/completions` with the device key and `X-Device-Id`. They go
+/// to the `api` service, as the app's own chat does
+/// (`/services/api/v1/chat/completions`); the path is kept as it is.
+pub const AGENT_MODEL_PATHS: &[&str] = &["/v1/models", "/v1/chat/completions"];
+
+fn agent_model_target(path: &str, query: &str) -> Option<Target> {
+    if !AGENT_MODEL_PATHS.contains(&path) {
+        return None;
+    }
+    let &(service, host) = ROUTES.iter().find(|(s, _)| *s == "api")?;
+    let path = if query.is_empty() {
+        path.to_string()
+    } else {
+        format!("{path}?{query}")
+    };
+    Some(Target {
+        service,
+        host,
+        path,
+        guarded: false,
+    })
+}
+
+/// Map `/services/<svc>/<rest>` or `/device-proxy/v1/services/<svc>/<rest>`,
+/// plus the desktop agents' `/v1/models` and `/v1/chat/completions`.
 /// `None` = not a proxy path; `Some(Err)` = a proxy path that must be refused.
 pub fn target(path: &str, query: &str) -> Option<Result<Target, &'static str>> {
+    if let Some(t) = agent_model_target(path, query) {
+        return Some(Ok(t));
+    }
     let (rest, guarded) = if let Some(r) = path.strip_prefix("/device-proxy/v1/services/") {
         (r, true)
     } else {
@@ -277,6 +307,41 @@ mod tests {
     use super::*;
     use crate::http::parse_request;
     use std::net::TcpListener;
+
+    #[test]
+    fn maps_agent_model_paths_to_api() {
+        let t = target("/v1/chat/completions", "").unwrap().unwrap();
+        assert_eq!(
+            (t.service, t.host, t.path.as_str(), t.guarded),
+            ("api", "api.tiiny", "/v1/chat/completions", false)
+        );
+        let t = target("/v1/models", "a=1").unwrap().unwrap();
+        assert_eq!((t.host, t.path.as_str()), ("api.tiiny", "/v1/models?a=1"));
+        // only those two: other /v1 paths and near misses are not proxied
+        for p in [
+            "/v1/embeddings",
+            "/v1/models/",
+            "/v1/chat/completions/x",
+            "/v1/../v1/models",
+            "/v1",
+            "/devices",
+        ] {
+            assert_eq!(target(p, ""), None, "{p}");
+        }
+    }
+
+    #[test]
+    fn agent_chat_head_keeps_key_and_device() {
+        let req = parse_request(
+            b"POST /v1/chat/completions HTTP/1.1\r\nHost: 127.0.0.1:60000\r\nAuthorization: Bearer k\r\nX-Device-Id: d1\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n",
+        )
+        .unwrap();
+        let t = target(&req.path, &req.query).unwrap().unwrap();
+        let head = String::from_utf8(upstream_head(&req, &t)).unwrap();
+        assert!(head.starts_with("POST /v1/chat/completions HTTP/1.1\r\nHost: api.tiiny\r\n"));
+        assert!(head.contains("Authorization: Bearer k\r\n"));
+        assert!(head.contains("X-Device-Id: d1\r\n"));
+    }
 
     #[test]
     fn maps_services_and_strips_prefix() {
