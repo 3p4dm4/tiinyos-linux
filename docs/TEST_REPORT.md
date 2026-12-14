@@ -186,7 +186,7 @@ log has `desktop-startup`.
 |---|---|
 | OS | the development PC (Ubuntu-based, x86_64), GNOME keyring available (`safeStorage` backend `gnome_libsecret`) |
 | bundle | a **test copy** of TiinyOS 1.1.2 with its own home folder for the new code; the real install only for the final sign-in check |
-| device | a real Tiiny Pocket over USB, device service 0.1.61 |
+| device | a real Tiiny Pocket over USB, device service 0.1.61, found on 0.1.62 at the end of the day (the update was installed during one of the restarts; the exact time was not observed) |
 | automated | `node --test` 222/222 (`tests/js/unlock.test.js`, `tests/js/update.test.js` included), `python3 -m unittest` 108 OK (2 skipped), `tools/check_secrets.sh` clean, CI green on #44, #45, #46 |
 
 ### Automatic unlock (#46)
