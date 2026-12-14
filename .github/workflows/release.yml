@@ -1,0 +1,47 @@
+# Publishes a release when VERSION changes on main (tools/release.sh opens the
+# pull request that changes it; merging that pull request is the release).
+# Tags vX.Y.Z on the merge commit and posts the CHANGELOG section of X.Y.Z as
+# the GitHub release. A version that is already tagged is left alone, so a
+# re-run or an unrelated VERSION edit never publishes twice.
+name: release
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: version and tag
+        id: v
+        run: |
+          v="$(tr -d '[:space:]' < VERSION)"
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "VERSION is not X.Y.Z: $v"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$v" >/dev/null; then
+            echo "v$v is tagged already: nothing to publish"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
+      - name: release notes from CHANGELOG.md
+        if: steps.v.outputs.skip != '1'
+        run: python3 tools/release_notes.py notes "${{ steps.v.outputs.version }}" > "$RUNNER_TEMP/notes.md"
+      - name: tag and publish
+        if: steps.v.outputs.skip != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${{ steps.v.outputs.version }}"
+          gh release create "v$v" --target "$GITHUB_SHA" --title "$v" --notes-file "$RUNNER_TEMP/notes.md" --latest

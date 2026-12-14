@@ -257,6 +257,21 @@ window shows them applied. In short:
 - `main` is protected and this workflow is the required check.
 - Before a release, run `tools/cleanroom/run.sh --ip <pocket>` (see docs/TEST_REPORT.md).
 
+**Making a release** (maintainers): one command, one pull request.
+
+1. `tools/release.sh X.Y.Z --dry-run --summary "…"` shows the release notes
+   without changing anything.
+2. `tools/release.sh X.Y.Z --summary "…"` on an up-to-date, clean `main`: runs
+   the unit tests, the node tests and the secrets scan, moves **Unreleased**
+   into `## [X.Y.Z] — today` (the summary is its first paragraph), writes
+   `VERSION`, and opens the pull request `release/vX.Y.Z`.
+3. Merge it once CI is green and the clean-room run is recorded. The
+   `release` workflow (`.github/workflows/release.yml`) sees `VERSION` change
+   on `main`, tags `vX.Y.Z` on the merge commit and publishes the GitHub
+   release: install commands, then that CHANGELOG section
+   (`tools/release_notes.py notes X.Y.Z`). An already tagged version is never
+   published twice; the workflow can also be started by hand from the Actions tab.
+
 ## 9. Review checklist (maintainers tick, contributors pre-check)
 
 - [ ] Manifest validates; id and `ipc.prefix` unique; every listed file exists
