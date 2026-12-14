@@ -1,0 +1,35 @@
+/* "Unlock Pocket automatically" window — the tokens of src/performance.css
+ * (same names and values, light base, dark via the OS preference). */
+:root{
+  --bg:#f5f6f8; --surface:#ffffff; --surface-2:#eceef2; --line:#d4d9e1; --line-strong:#6b7484;
+  --text:#1a1d24; --muted:#5b6472;
+  --ok:#166534; --warn:#9a4a08; --bad:#b91c1c; --accent:#2563eb; --accent-ink:#ffffff;
+  --fs-1:12px; --fs-2:13px; --fs-3:14px; --fs-4:16px; --fs-5:20px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px;
+  --r-1:4px; --target:24px; --row-h:36px;
+  --sans:system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0f1115; --surface:#171a21; --surface-2:#1e222b; --line:#2a2f3a; --line-strong:#6b7484;
+    --text:#e8eaf0; --muted:#9ea6b4;
+    --ok:#4ade80; --warn:#fbbf24; --bad:#f87171; --accent:#6ea8fe; --accent-ink:#0b1220;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:var(--fs-3)/1.45 var(--sans)}
+main{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-5)}
+h1{margin:0;font-size:var(--fs-4);font-weight:600}
+p{margin:0}
+.muted{color:var(--muted)}
+label{font-size:var(--fs-2);font-weight:500}
+input{font:var(--fs-3) var(--sans);min-height:var(--row-h);padding:var(--sp-1) var(--sp-2);
+  border:1px solid var(--line-strong);border-radius:var(--r-1);background:var(--surface);color:var(--text)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#msg{min-height:calc(var(--fs-3) * 2.9)}
+#msg.ok{color:var(--ok)} #msg.bad{color:var(--bad)}
+.row{display:flex;justify-content:flex-end;gap:var(--sp-2)}
+button{font:500 var(--fs-2)/1 var(--sans);min-height:var(--target);padding:var(--sp-1) var(--sp-3);
+  border-radius:var(--r-1);cursor:pointer;border:1px solid var(--line-strong);background:var(--surface);color:var(--text)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}

@@ -88,6 +88,40 @@ fi
 step 5 "applying the feature pack to the clone (install.sh)"
 "$HERE/install.sh" --clone-dir "$DEST" --desktop   # a real install, wherever DEST is
 
+# Optional: unlock the Pocket automatically after it restarts (src/m3_unlock.js).
+# Only the preference is recorded here; the password is typed in the app (tray ›
+# "Unlock Pocket: set the password"), never in this shell. No terminal: left off.
+UNLOCK_CFG="${TIINYOS_LINUX_CONFIG:-$HOME/.config/tiinyos-linux}/unlock.json"
+UNLOCK_ON=""
+if [[ -t 0 ]]; then
+  echo
+  read -r -p "Unlock the Pocket automatically after it restarts? [y/N] " answer
+  if [[ "$answer" == "y" || "$answer" == "Y" ]]; then UNLOCK_ON=true
+  elif [[ -f "$UNLOCK_CFG" ]]; then UNLOCK_ON=false; fi   # an earlier "yes" is switched off
+else
+  echo "  (no terminal to ask in): automatic unlock not switched on (the tray can do it later)"
+fi
+if [[ -n "$UNLOCK_ON" ]]; then
+  python3 - "$UNLOCK_CFG" "$UNLOCK_ON" <<'PY'
+import json, os, sys
+f, on = sys.argv[1], sys.argv[2] == "true"
+try:
+    with open(f, encoding="utf-8") as i:
+        cur = json.load(i)
+except (OSError, ValueError):
+    cur = {}
+# keep a password refusal the app recorded: a "yes" here must not retry a wrong password
+rejected = isinstance(cur, dict) and cur.get("rejected") is True
+os.makedirs(os.path.dirname(f), mode=0o700, exist_ok=True)
+tmp = "%s.%d.tmp" % (f, os.getpid())
+fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+with os.fdopen(fd, "w", encoding="utf-8") as o:
+    json.dump({"enabled": on, "rejected": rejected}, o)
+    o.write("\n")
+os.replace(tmp, f)
+PY
+fi
+
 cat <<EOF
 
 Done.
@@ -98,6 +132,13 @@ Done.
   Later updates: ./update.sh
 
 EOF
+if [[ "$UNLOCK_ON" == true ]]; then
+  cat <<EOF
+  Auto unlock:   on. In the app, tray › "Unlock Pocket: set the password" asks for
+                 the Pocket password once (kept encrypted by your system keyring).
+
+EOF
+fi
 if (( HOSTS_OK == 0 )); then
   cat <<EOF
   STILL TO DO: the device names are not in /etc/hosts yet, and the app cannot

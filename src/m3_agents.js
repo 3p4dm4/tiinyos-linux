@@ -29,6 +29,8 @@ const DNS_CODES = new Set(['ENOTFOUND', 'EAI_AGAIN', 'ENODATA', 'ESERVFAIL']);
 const REFRESH_MS = 60000;
 const NO_APPS = 'No agent apps (sign in, then Refresh list)';
 const AGENTS_ITEM_ID = 'm3-agents';
+// Tray items owned by other modules whose fields change on every rebuild.
+const DYNAMIC_ITEMS = [['m3-update', './m3_update'], ['m3-unlock', './m3_unlock']];
 
 function defaultFetchJson(url) {
   return require('./m3_device').jget(url, 4000);
@@ -103,9 +105,12 @@ function itemTemplate(item) {
     accelerator: item.accelerator, click: item.click,
     submenu: item.id === AGENTS_ITEM_ID ? menuItems() : item.submenu,
   };
-  // The update items (m3_update.js) change label/visibility/check on rebuild.
-  if (typeof item.id === 'string' && item.id.startsWith('m3-update')) {
-    try { Object.assign(t, require('./m3_update').itemFields(item.id) || {}); } catch (e) { console.error('[M3-agents] update item:', e); }
+  // The update items (m3_update.js) and the unlock items (m3_unlock.js)
+  // change label/visibility/check on rebuild.
+  for (const [prefix, mod] of DYNAMIC_ITEMS) {
+    if (typeof item.id === 'string' && item.id.startsWith(prefix)) {
+      try { Object.assign(t, require(mod).itemFields(item.id) || {}); } catch (e) { console.error(`[M3-agents] ${prefix} item:`, e); }
+    }
   }
   return t;
 }

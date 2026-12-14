@@ -14,7 +14,8 @@
 #   ./install.sh --uninstall [--clone-dir DIR]
 #   ./install.sh --purge [--clone-dir DIR]   # --uninstall + delete our settings and logs
 #                                            # (~/.config/tiinyos-linux: restore policy, kept models,
-#                                            #  activity log, update journal, standalone profiles)
+#                                            #  activity log, update journal, standalone profiles,
+#                                            #  auto-unlock switch and encrypted Pocket password)
 #
 # The pristine bundle is never touched: the first run saves app.asar.orig and
 # every apply regenerates app.asar from it. Rollback is --uninstall (or
@@ -31,7 +32,7 @@ while [[ $# -gt 0 ]]; do
     --desktop)   DESKTOP=force; shift ;;
     --uninstall) ACTION=uninstall; shift ;;
     --purge)     ACTION=uninstall; PURGE=1; shift ;;
-    -h|--help)   sed -n '2,21p' "$0"; exit 0 ;;
+    -h|--help)   sed -n '2,22p' "$0"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 1 ;;
   esac
 done
@@ -131,12 +132,16 @@ say "bundle layout: $LAYOUT/ ($([[ $LAYOUT == dist ]] && echo 'TiinyOS 1.1' || e
 run cp "$HERE"/src/m3_performance.js "$HERE"/src/m3_device.js "$HERE"/src/m3_bench.js \
        "$HERE"/src/m3_preload.js "$HERE"/src/m3_cp.js "$HERE"/src/m3_activity.js "$HERE"/src/m3_ballshape.js \
        "$HERE"/src/m3_models.js "$HERE"/src/m3_care_store.js "$HERE"/src/m3_care.js "$HERE"/src/m3_lock.js "$HERE"/src/m3_netcheck.js \
-       "$HERE"/src/m3_agents.js "$HERE"/src/m3_webapps.js "$HERE"/src/m3_store.js "$HERE"/src/m3_hosts.js "$HERE"/src/m3_tray.js "$HERE"/src/m3_logfiles.js "$HERE"/src/m3_update.js "$MAIN/"
+       "$HERE"/src/m3_agents.js "$HERE"/src/m3_webapps.js "$HERE"/src/m3_store.js "$HERE"/src/m3_hosts.js "$HERE"/src/m3_tray.js "$HERE"/src/m3_logfiles.js "$HERE"/src/m3_update.js \
+       "$HERE"/src/m3_unlock.js "$HERE"/src/m3_unlock_preload.js "$MAIN/"
 # project icon: agent-app windows (m3_agents.appIcon) and the desktop entries below
 run cp "$HERE"/src/icons/tiinyos-linux.png "$MAIN/"
-run cp "$HERE"/src/performance.html "$HERE"/src/performance.css "$REND/"
+run cp "$HERE"/src/performance.html "$HERE"/src/performance.css "$HERE"/src/unlock.html "$HERE"/src/unlock.css "$REND/"
 run rm -rf "$REND/m3perf"
 run cp -r "$HERE/src/m3perf" "$REND/m3perf"
+# "Unlock Pocket automatically" password window (src/m3_unlock.js)
+run rm -rf "$REND/m3unlock"
+run cp -r "$HERE/src/m3unlock" "$REND/m3unlock"
 
 # 4. surgical patch of the main bundle (idempotent, markers-based)
 if [[ $LAYOUT == dist ]]; then
@@ -165,7 +170,7 @@ import json, sys
 d = open(sys.argv[1], "rb").read()
 n = int.from_bytes(d[12:16], "little")
 h = json.dumps(json.loads(d[16:16 + n]))
-for f in ("performance.html", "m3_performance.js", "m3_bench.js", "m3_cp.js", "m3_activity.js", "m3_ballshape.js", "m3_models.js", "m3_care_store.js", "m3_care.js", "m3_lock.js", "m3_netcheck.js", "m3_agents.js", "m3_webapps.js", "m3_store.js", "m3_hosts.js", "tiinyos-linux.png", "m3_tray.js", "m3_logfiles.js", "m3_update.js"):
+for f in ("performance.html", "m3_performance.js", "m3_bench.js", "m3_cp.js", "m3_activity.js", "m3_ballshape.js", "m3_models.js", "m3_care_store.js", "m3_care.js", "m3_lock.js", "m3_netcheck.js", "m3_agents.js", "m3_webapps.js", "m3_store.js", "m3_hosts.js", "tiinyos-linux.png", "m3_tray.js", "m3_logfiles.js", "m3_update.js", "m3_unlock.js", "m3_unlock_preload.js", "unlock.html", "unlock.css"):
     assert f in h, f"{f} missing from header"
 if '"dist"' in h:
     agents = json.loads(d[16:16 + n])["files"]["dist"]["files"]["main"]["files"]["native-agents"]["files"]

@@ -4,6 +4,8 @@
 // list refresh started by extend() fails fast instead of reaching the network.
 'use strict';
 process.env.TIINY_BASE = 'http://127.0.0.1:9';
+// settings of the update check and the auto unlock: a scratch dir, never the user's
+process.env.TIINYOS_LINUX_CONFIG = require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'm3-tray-cfg-'));
 const { test } = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
@@ -11,6 +13,8 @@ const path = require('node:path');
 const tray = require(path.resolve(__dirname, '..', '..', 'src', 'm3_tray.js'));
 const agents = require(path.resolve(__dirname, '..', '..', 'src', 'm3_agents.js'));
 
+// src/m3_unlock.js items: failure notice (hidden), the switch, Forget (hidden)
+const UNLOCK = ['Pocket unlock failed: check the password', 'Unlock Pocket automatically', 'Forget Pocket password'];
 const electron = { MenuItem: function MenuItem(o) { Object.assign(this, o); } };
 function menu(items) {
   return { items: items.slice(), insert(i, it) { this.items.splice(i, 0, it); } };
@@ -22,7 +26,7 @@ test('Device, Control Panel and Agent apps go above the last separator, Quit sta
   const m = base();
   assert.strictEqual(tray.extend(m, electron), true);
   assert.deepStrictEqual(m.items.map((i) => i.label || i.type),
-    ['Show', 'Settings', 'separator', 'Device', 'Control Panel', 'Agent apps', 'Update available', 'Check for updates', 'separator', 'Quit']);
+    ['Show', 'Settings', 'separator', 'Device', 'Control Panel', 'Agent apps', 'Update available', 'Check for updates', ...UNLOCK, 'separator', 'Quit']);
 });
 
 test('idempotent on the same menu', () => {
@@ -37,7 +41,7 @@ test('no separator: items appended; not a menu: refused', () => {
   const m = menu([{ label: 'Quit' }]);
   tray.extend(m, electron);
   assert.deepStrictEqual(m.items.map((i) => i.label || i.type),
-    ['Quit', 'separator', 'Device', 'Control Panel', 'Agent apps', 'Update available', 'Check for updates']);
+    ['Quit', 'separator', 'Device', 'Control Panel', 'Agent apps', 'Update available', 'Check for updates', ...UNLOCK]);
   assert.strictEqual(tray.extend(null, electron), false);
 });
 
@@ -71,7 +75,7 @@ test('the tray menu is handed to m3_agents, so a refresh can rebuild it', () => 
   assert.strictEqual(agents.rebuildMenu({ Menu: { buildFromTemplate: (t) => (built.items = t, built) } }), true);
   assert.strictEqual(handed, built);
   assert.deepStrictEqual(built.items.map((i) => i.label || i.type),
-    ['Show', 'Settings', 'separator', 'Device', 'Control Panel', 'Agent apps', 'Update available', 'Check for updates', 'separator', 'Quit']);
+    ['Show', 'Settings', 'separator', 'Device', 'Control Panel', 'Agent apps', 'Update available', 'Check for updates', ...UNLOCK, 'separator', 'Quit']);
   const agentsItem = built.items.find((i) => i.label === 'Agent apps');
   assert.deepStrictEqual(agentsItem.submenu, [{ id: 'm3-agent-none', label: agents.NO_APPS, enabled: false }]);
   // the other items keep their click handlers (the rebuild copies them)
