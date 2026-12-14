@@ -9,6 +9,10 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-14
+
+Automatic unlock of the Pocket after a restart (opt-in, password encrypted by the system keyring), an update notice in the tray, a guide to converting your own models with Tiiny's tiiny-export, and a new README with one page per feature, each saying what was verified and how to demo it. TiinyOS 1.1.2 stays the default; device service 0.1.62. Automatic unlock verified on a real Pocket (2026-12-14: unlocked 14 s after a restart).
+
 ### Added
 - **Guide to converting your own models with tiiny-export** (experimental): `docs/tiiny-export.md`
   and `tools/tiiny_export.sh`, which runs Tiiny's toolkit in a throw-away podman/docker container
@@ -359,7 +363,8 @@ framework: every tool also runs standalone, and other people can add tools.
 - Floating Ball dead on Linux (click-through, blur-hide), kept out of the taskbar; dock icon;
   the Control Panel no longer opens the browser (#1).
 
-[Unreleased]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.3.0...v0.4.0

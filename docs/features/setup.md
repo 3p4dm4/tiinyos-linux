@@ -131,7 +131,7 @@ encrypted Pocket password included; `--uninstall` keeps them). The clone itself
 Setup downloads about 1 GB and takes 15–20 minutes (docs/DEMO.md), so do not run it live. Instead:
 
 1. Show the terminal with a finished `./setup.sh` run: the five steps and the *Done.* summary.
-2. Run `tools/setup_hosts.sh --dry-run`: the visitor sees it would change nothing (block already in place).
+2. Run `tools/setup_hosts.sh --dry-run`: you see it would change nothing (block already in place).
 3. Open **Device › Connection** and press **Check connection**: every name answers.
 4. Show `./install.sh --uninstall` in the summary text: "one command puts everything back".
 

@@ -1,7 +1,7 @@
-# Booth demo script
+# Demo script
 
 A script for someone who has never seen this project, to run a demo of the
-TiinyOS Linux port at a booth. Plain steps, in order.
+TiinyOS Linux port in a live demo. Plain steps, in order.
 
 ## What you need
 
@@ -126,7 +126,7 @@ script above. Do them on the demo laptop, on the real install after the merge:
       that system audio on Linux is still being tested.
 - [ ] KiloCode (only if you show beat 6): with the real VS Code installed.
 - [ ] Rehearse the whole segment once with a stopwatch; note how long Get of
-      opencode takes on the booth network.
+      opencode takes on the demo network.
 - [ ] No key, serial or account visible in any window you will show.
 
 ## If something goes wrong

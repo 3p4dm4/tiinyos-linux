@@ -52,13 +52,13 @@ Where the password is kept:
 
 ## Show it in a demo
 
-1. Before the visitor arrives: tick **Unlock Pocket automatically** and save the password.
+1. Beforehand: tick **Unlock Pocket automatically** and save the password.
 2. Show **Device › Status**: the Pocket answers.
 3. Restart the Pocket (or pull its power, with **Device › Power › Power on automatically** ticked).
-4. Wait with the visitor: the Pocket comes back locked and is unlocked within about 30 seconds of answering again, with no password typed. Device › Status shows live numbers again.
+4. Wait: the Pocket comes back locked and is unlocked within about 30 seconds of answering again, with no password typed. Device › Status shows live numbers again.
 5. Point at the tray: **Forget Pocket password** is there to undo it.
 
-Never type the password on a screen the public can see. Set it up before the booth opens.
+Never type the password on a screen the public can see. Set it up beforehand.
 
 ## Limits
 

@@ -60,7 +60,7 @@ with a window manager (no window is proven on screen), USB on the test machine.
 
 ## Show it in a demo
 
-Not a live booth demo: one run downloads and builds everything from scratch, which takes far
+Not a live demo: one run downloads and builds everything from scratch, which takes far
 more than 2 minutes, and it needs a Pocket. Show instead:
 
 1. The usage line `tools/cleanroom/run.sh --ip <pocket-ip>`.
