@@ -545,9 +545,15 @@ def _clamp(x):
     return max(0.0, min(100.0, float(x)))
 
 
+# The store list names statuses as device service 0.1.62 does (observed 2026-12-15):
+# an installed model is 'downloaded' on disk or 'running' in memory. The fake keeps
+# its own internal names ('stopped', 'loaded') for state; only this view maps them.
+_STORE_STATUS = {"stopped": "downloaded", "loaded": "running"}
+
+
 def _store_entry(m):
     return {"id": m["id"], "display_name": m["display_name"], "type": m["type"],
-            "status": m["status"], "progress": m["progress"],
+            "status": _STORE_STATUS.get(m["status"], m["status"]), "progress": m["progress"],
             "total_size": m["total_size"], "npu_usage": m["npu_usage"],
             "version": m["version"], "version_label": m["version_label"],
             "need_update": m["need_update"], "update_title": m["update_title"],

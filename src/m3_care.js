@@ -360,6 +360,11 @@ const storeList = async () => {
 };
 const storeEntry = async (id) => (await storeList()).find((e) => e.id === id) || null;
 
+// Statuses of a model that is on the Pocket (so it can be updated). Device
+// service 0.1.62 reports 'downloaded' (on disk) and 'running' (in memory);
+// 'installed', 'stopped' and 'loaded' are older names, kept for older services.
+const INSTALLED_STATUSES = new Set(['downloaded', 'running', 'installed', 'stopped', 'loaded']);
+
 // Watches a download until it stops reporting 'downloading'. 'fail' throws;
 // a net failure (device gone) propagates — the journal owns the resume point.
 async function watchDownload(model, task, onProgress) {
@@ -495,7 +500,7 @@ async function update(modelId) {
   if (S.updateTask) throw new Error('an update is already running');
   const e = await storeEntry(modelId);
   if (!e) throw new Error('model not found on device');
-  if (e.status !== 'installed' && e.status !== 'stopped' && e.status !== 'loaded')
+  if (!INSTALLED_STATUSES.has(e.status))
     throw new Error('model not installed (status ' + e.status + ')');
   const j = S.store.journal();
   if (j && j.model !== modelId)
