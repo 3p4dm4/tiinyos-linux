@@ -98,7 +98,65 @@ report the following. They are **reported, not measured by this project**:
 - the same quality on a four-step extraction job at both bit widths.
 
 The notes also say the runtime needed `LD_LIBRARY_PATH` pointed at the device's HAL library
-before it found the NPU, although the README says no library path is needed.
+before it found the NPU, although the README says no library path is needed. In our own test
+below (`tiiny-runtime-base` 0.2.0) it was not needed.
+
+### Measured by this project (2026-12-15)
+
+Qwen3-0.6B (`Qwen/Qwen3-0.6B`, BF16), tiiny-export commit `bec71e5`, default 4-bit settings.
+This test ran tiiny-export's README steps by hand in the CPU image, not through
+`tools/tiiny_export.sh`.
+
+| Step | Result |
+|---|---|
+| Conversion, on a 32-core x86_64 PC, CPU image, no GPU | 58 s for the conversion itself (setup in the container about 2 min; the download is extra) |
+| Package | 647 MB: two graphs (prompt 256 tokens, answer 1 token, context 65,536), weights, tokenizer |
+| On the Pocket | `uv` and the demo environment in `/data/tiiny-export`, about 1 GB more; no `sudo`, nothing outside that folder |
+| Load | 0.6 s |
+| Speed | prompt 578 tokens/s, answer **64 tokens/s** (19-token prompt, 26-token answer) |
+| Answer | correct and in English: "I am a language model, and I am here to assist you in any way…" |
+| Next to the stock model | Qwen4-35B-A3B stayed loaded in TiinyOS and answered normally right after |
+| Memory | `tiiny status` did not change (22.6 / 47.9 GiB before and after); the NPU's own counter dropped by about 250 MB during the run and came back at exit |
+
+So the model was **invisible to TiinyOS**, as the section below warns. It was one short
+answer: quality, long conversations, and both models working at once are not tested.
+
+To remove it: `rm -rf /data/tiiny-export` on the Pocket. Nothing else was changed.
+
+### Watching the NPU
+
+- From your PC: `tiiny status` (NPU load, NPU memory, disk, the models TiinyOS has loaded) and
+  `tiiny top`. They count only TiinyOS's own models.
+- On the Pocket, over SSH: the chip vendor's status tool, `hm_smi`, ships with the driver
+  under `/data/houmo-drv-xh2_*/tools/hm_smi/hm_smi`. Run it from the driver's `hal/lib`
+  folder, or it does not find its library. `hm_smi -a` shows free and total NPU memory, load
+  per core, temperatures and board power, **including** what a converted model uses. It is
+  read-only.
+
+## Which models fit
+
+A `--model-type` is an architecture at one size, not one checkpoint. A fine-tune with the
+same architecture and the same shape should convert with the same type. This is not tested
+yet with a fine-tune. Checked on 2026-12-15 against the models in Tiiny's store, from their
+Hugging Face configs:
+
+| Models | Architecture | Type |
+|---|---|---|
+| Qwen3.8-27B and fine-tunes of the same shape (DaisyRose-27B, Arete-27B, clef, d3) | Qwen3.5 dense, 64 layers | `qwen3_5_27b` |
+| Qwen3.6-35B-A3B, Qwen3.8-35B-A3B-Distill, Huihui-Ornith-1.5-35B-A3B | Qwen3.5/3.6 MoE | `qwen3_6_35b_a3b` |
+| gemma-4-26B-A4B, gemma-4-31B | Gemma 4 | `gemma4_26b_a4b`, `gemma4_31b` |
+| gpt-oss-20b, FLUX.2-klein-4B, Z-Image-Turbo | same | `gpt_oss_20b`, `flux.2_klein_4b`, `z_image_turbo` |
+| Nemotron-3-Nano-30B-A3B | Nemotron-H | family supported, but only the 4B size |
+| Qwen4-35B-A3B and its fine-tunes (Swift-Qwen4…) | new: hyper-connections, n-gram embeddings, sparse-attention indexer | **no** |
+| flint | its own architecture | **no** |
+| Speech models (VoxCPM2, Qwen3-ASR, MOSS…), music | — | **no**: tiiny-export has no speech or audio exporters |
+
+Two more limits:
+- **No Turbo.** The store's "-Turbo" models add a small speculative-decoding helper to the
+  normal model, with draft and verify graphs. tiiny-export does not build that helper, so a
+  converted model runs at normal speed.
+- **GGUF, MLX and FP8 uploads do not work.** tiiny-export needs the original Hugging Face
+  weights, BF16 recommended.
 
 ## The invisible model
 
