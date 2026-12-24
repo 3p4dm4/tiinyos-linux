@@ -1,9 +1,11 @@
 # Agent apps in their own window
 
-The agent store installs web apps on the Pocket (for example DeepSeek Harness,
-Odysseus, OpenHands). On macOS and Windows they open as desktop apps; on Linux
-the tray's **Agent apps** menu opens each one in its own window, with no browser
-around it, and starts it on the Pocket when it is stopped.
+The agent store installs web apps on the Pocket (for example Daily Mail,
+DeepSeek Harness, Odysseus, OpenHands). The store's **Open** shows them in a
+browser tab, on every system. On Linux the tray's **Agent apps** menu opens
+each one in its own window, with no browser around it, and starts it on the
+Pocket when it is stopped; switched on, **Open web agents in their own window**
+makes the store's **Open** use that window too.
 
 ![DeepSeek Harness, started from its window, running in a window of its own titled with the app's name](../assets/guide/agent-window-app.png)
 
@@ -37,6 +39,10 @@ When the app does not answer, the window shows a short page instead of an error:
 - Inside the window, links within the same app stay in the window; a link to
   another website opens in your default browser; anything else is blocked.
 - **Refresh list**: reads the list from the Pocket now.
+- **Open web agents in their own window** (at the bottom of the menu, off at
+  first): when ticked, **Open** on a web agent in the agent store opens it in
+  its own window instead of a browser tab. Untick it to go back to the browser.
+  If the window cannot open, the browser opens as before.
 
 ## Why it helps
 

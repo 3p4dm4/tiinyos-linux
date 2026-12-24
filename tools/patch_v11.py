@@ -24,6 +24,11 @@ anchors. What each one did, in 1.1.0 (observed 2026-11-27 on the 1.1.0 code):
   (globalThis.__m3AuthKey), so the extras work with only the app signed in —
   without it every device endpoint they use answers 401 unless the `tiiny`
   CLI is also logged in. Never written to disk or logged.
+* web agents in their own window: the store's "Open" hands a running web
+  agent's URL to the system browser (on every OS). It now asks
+  globalThis.__m3OpenWebAgent (src/m3_agents.js) first, which opens our app
+  window when "Open web agents in their own window" is on and answers false
+  otherwise, so the browser stays the default.
 
 Idempotent (marker at the top); fails loudly if an anchor is not unique, so a
 future upstream release is reported, never half-patched.
@@ -53,6 +58,11 @@ SYNC_NEW = ('\t\tasync synchronize(session, signal) {\n'
             '\t\t\ttry {\n'
             '\t\t\t\tconst result = await json("pc", "/account/update_auth_key", signal, {')
 
+OPEN_OLD = '\t\t\t\t\t\tconst opened = await options.openExternal(url, allowed);\n'
+OPEN_NEW = ('\t\t\t\t\t\tconst opened = (globalThis.__m3OpenWebAgent && await globalThis.__m3OpenWebAgent(url, options.catalogId)'
+            '.catch((e) => { console.error("[M3] web agent window:", e); return false; }))'
+            ' || await options.openExternal(url, allowed);\n')
+
 # (anchor, replacement, expected occurrences)
 SITES = [
     # tray constructed: keep it, start the activity indicator (+ e2e hook)
@@ -77,6 +87,9 @@ SITES = [
     (LOGFILES_OLD, LOGFILES_NEW, 3),
     # device key handed to the PC service: keep it in memory for the extras
     (SYNC_OLD, SYNC_NEW, 1),
+    # store "Open" of a running web agent: our own window when the user chose
+    # it (src/m3_agents.js answers false otherwise), else the system browser
+    (OPEN_OLD, OPEN_NEW, 1),
 ]
 
 
@@ -103,7 +116,7 @@ def main():
         print("patch_v11: already patched")
         return
     open(F, "w").write(out)
-    print(f"patch_v11: applied ({len(SITES)} sites: tray items, activity, ball, panel, log files, device key)")
+    print(f"patch_v11: applied ({len(SITES)} sites: tray items, activity, ball, panel, log files, device key, web agent window)")
 
 
 if __name__ == "__main__":

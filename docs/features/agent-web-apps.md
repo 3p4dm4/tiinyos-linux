@@ -20,6 +20,7 @@
 3. Click an app. Its window opens, titled "*Name* — TiinyOS". Clicking it again brings the open window to the front.
 4. If the app is stopped, the window says *"Name is installed on the Pocket but not running."* Click **Start *Name***. The Pocket starts it; the window waits up to 90 seconds for it to answer, then opens it.
 5. Inside the window, links within the app stay there; links to other websites open in your default browser.
+6. Optional: tick **tray › Agent apps › Open web agents in their own window**. From then on the agent store's **Open** on a web agent (Daily Mail, for example) uses the same kind of window instead of a browser tab. Off by default; if the window cannot open, the browser opens as before. The setting is kept in `~/.config/tiinyos-linux/agents.json`.
 
 **Also from the tray: the community Control Panel.** **tray › Control Panel** opens the [Tiiny Control Panel](https://github.com/0xStian/tiiny-control-panel) by **0xStian** (MIT licence) in a window of its own, titled "Control Panel — community, by 0xStian". It is a separate community project, not part of this repository: `./fetch_control_panel.sh` downloads the version tested with this repository (`--latest` for the newest, not tested here), and the tray opens it. Its features and issues belong to its own repository. `setup.sh --no-control-panel` skips it. Guide page: [Control Panel window](../guide/control-panel.md).
 
@@ -30,11 +31,12 @@
 | Start from the window | real Pocket, device OS 0.1.58: DeepSeek Harness, stopped → **Start** | 2026-12-09 | running in about 6 s; its own interface loaded in the window |
 | App list and names | real Pocket: tray list with the 3 installed apps; name resolution and the device's answers (502 stopped, 404 unknown) | 2026-12-09 | as described |
 | Window, list, fallback pages, start flow | `tests/js/agents.test.js` | 0.6.0 | passes |
+| Store **Open** in our window: switch saved, off by default, browser fallback, hook wired into TiinyOS 1.1.0 and 1.1.2 | `tests/js/agents.test.js`, `tests/test_patches.py`; anchor checked in both real bundles | 2026-12-23 | passes |
 | Start/stop protocol | `tests/js/webapps.test.js` | 0.6.0 | passes |
 | `/etc/hosts` names for the apps | `tests/js/hosts.test.js`, `tests/test_setup_hosts.py`; checked live against a copy of `/etc/hosts` (CHANGELOG 0.6.0) | 0.6.0 | passes |
 | Control Panel window from the tray | TEST_REPORT, steps 7 and 8 | 2026-11-17 | on screen, used over days |
 
-**Not verified yet:** an app opened in a regular browser tab (only the window was tried); apps other than DeepSeek Harness started from the window; the Control Panel's own features (they are its author's).
+**Not verified yet:** the store's **Open** clicked with the switch on, on screen (the hook is tested, the click was not filmed); an app opened in a regular browser tab (only the window was tried); apps other than DeepSeek Harness started from the window; the Control Panel's own features (they are its author's).
 
 ## Show it in a demo
 
