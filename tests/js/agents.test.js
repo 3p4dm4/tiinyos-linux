@@ -5,6 +5,8 @@
 // Closed local port: a device query started by start() fails at once instead of
 // reaching the network.
 process.env.TIINY_BASE = 'http://127.0.0.1:9';
+// Settings in a scratch dir, never the user's ~/.config/tiinyos-linux.
+process.env.TIINYOS_LINUX_CONFIG = require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'm3-agents-cfg-'));
 const { test } = require('node:test');
 const assert = require('node:assert');
 const agents = require('../../src/m3_agents');
@@ -12,6 +14,9 @@ const agents = require('../../src/m3_agents');
 delete globalThis.__m3Tray; // no tray in these tests: rebuildMenu must refuse
 
 const services = (items) => ({ fetchJson: async () => items });
+// Every submenu ends with the own-window switch.
+const TAIL = ['separator', 'Open web agents in their own window'];
+const labels = (items) => items.map((i) => i.label || i.type);
 
 test('list: valid ids only, display names, running flag, sorted by name', async () => {
   const apps = await agents.list(services([
@@ -41,8 +46,9 @@ test('list: any error or a non-array answer is an empty list', async () => {
 
 test('menuItems: no app -> one disabled placeholder', async () => {
   await agents.refresh(services([]));
-  assert.deepStrictEqual(agents.menuItems(),
-    [{ id: 'm3-agent-none', label: agents.NO_APPS, enabled: false }]);
+  const items = agents.menuItems();
+  assert.deepStrictEqual(items[0], { id: 'm3-agent-none', label: agents.NO_APPS, enabled: false });
+  assert.deepStrictEqual(labels(items), [agents.NO_APPS, ...TAIL]);
 });
 
 test('menuItems: running first by name, stopped show their raw status, then Refresh', async () => {
@@ -51,15 +57,15 @@ test('menuItems: running first by name, stopped show their raw status, then Refr
     { id: 'odysseus', name: 'Odysseus', status: 'running' },
   ]));
   const items = agents.menuItems();
-  assert.deepStrictEqual(items.map((i) => i.label || i.type),
-    ['● Odysseus', '○ OpenHands — stopped', 'separator', 'Refresh list']);
+  assert.deepStrictEqual(labels(items),
+    ['● Odysseus', '○ OpenHands — stopped', 'separator', 'Refresh list', ...TAIL]);
   assert.strictEqual(items[0].id, 'm3-agent-odysseus');
   assert.strictEqual(typeof items[0].click, 'function');
   assert.strictEqual(items[3].id, 'm3-agent-refresh');
   // a status other than "running" is shown as-is (only "running" counts as running)
   await agents.refresh(services([{ id: 'n8n', name: 'n8n', status: 'starting' }]));
-  assert.deepStrictEqual(agents.menuItems().map((i) => i.label || i.type),
-    ['○ n8n — starting', 'separator', 'Refresh list']);
+  assert.deepStrictEqual(labels(agents.menuItems()),
+    ['○ n8n — starting', 'separator', 'Refresh list', ...TAIL]);
 });
 
 test('urlFor builds the device name served by Host header', () => {
@@ -161,4 +167,55 @@ test('startInWindow: a window closed meanwhile is left alone', async () => {
     { start: async () => { win.destroyed = true; }, probe: async () => 'ok' });
   assert.strictEqual(r, 'closed');
   assert.strictEqual(win.loaded.length, 1);
+});
+
+/* ---- the store's "Open" of a web agent ---- */
+
+test('own window: off by default, the switch is saved and shown checked', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const file = path.join(process.env.TIINYOS_LINUX_CONFIG, 'agents.json');
+  fs.rmSync(file, { force: true });
+  assert.strictEqual(agents.ownWindow(), false);
+  assert.strictEqual(agents.menuItems().at(-1).checked, false);
+  agents.setOwnWindow(true);
+  assert.strictEqual(agents.ownWindow(), true);
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { ownWindow: true });
+  const sw = agents.menuItems().at(-1);
+  assert.strictEqual(sw.id, agents.OWN_WINDOW_ID);
+  assert.strictEqual(sw.type, 'checkbox');
+  assert.strictEqual(sw.checked, true);
+  sw.click({ checked: false }); // Electron flips .checked before the click
+  assert.strictEqual(agents.ownWindow(), false);
+  fs.writeFileSync(file, 'not json');
+  assert.strictEqual(agents.ownWindow(), false); // unreadable settings = off
+  fs.rmSync(file, { force: true });
+});
+
+test('storeId: store catalog id to agent id, anything odd is null', () => {
+  assert.strictEqual(agents.storeId('wa-dailymail'), 'dailymail');
+  assert.strictEqual(agents.storeId(' WA-DailyMail '), 'dailymail');
+  assert.strictEqual(agents.storeId('odysseus'), 'odysseus');
+  assert.strictEqual(agents.storeId('wa-'), null);
+  assert.strictEqual(agents.storeId('wa-../x'), null);
+  assert.strictEqual(agents.storeId(undefined), null);
+});
+
+test('openFromStore: our window only when switched on, else the browser (false)', async () => {
+  const opened = [];
+  const open = (id, url) => opened.push([id, url]);
+  const url = 'http://192.168.2.114:9081/';
+  assert.strictEqual(await agents.openFromStore(url, 'wa-dailymail', { enabled: () => false, open }), false);
+  assert.strictEqual(await agents.openFromStore(url, 'wa-dailymail', { enabled: () => true, open }), true);
+  assert.deepStrictEqual(opened, [['dailymail', url]]);
+  // not http(s), or no usable id: left to the vendor
+  assert.strictEqual(await agents.openFromStore('file:///etc/passwd', 'wa-dailymail', { enabled: () => true, open }), false);
+  assert.strictEqual(await agents.openFromStore(url, 'wa-../x', { enabled: () => true, open }), false);
+  assert.strictEqual(opened.length, 1);
+});
+
+test('start() installs the hook the patched store calls', () => {
+  delete globalThis.__m3OpenWebAgent;
+  agents.start();
+  assert.strictEqual(globalThis.__m3OpenWebAgent, agents.openFromStore);
 });

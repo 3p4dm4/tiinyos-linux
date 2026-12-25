@@ -23,9 +23,17 @@ tray tooltip, show one state. The Pocket is asked every 5 seconds.
 |---|---|---|---|
 | Downloading | a model is being downloaded | orange dot, pulsing | `TiinyOS — Downloading <model> · 42%` |
 | Loading | a model is being loaded into memory | orange dot, pulsing | `TiinyOS — Loading <model> · 70%` |
-| Working | the NPU is at 25% or more (a reply, an image, a transcription…) | orange dot, pulsing | `TiinyOS — Working · NPU 63%` |
+| Working, model known | the Pocket reports a request on a model | amber badge with the icon of the work (text, picture, camera, speaker, microphone, music note, magnifier), a ring pulsing around it | `TiinyOS — Generating image · Z-Image-Turbo · NPU 100%` |
+| Working | the NPU is at 25% or more, no model reported | orange dot, pulsing | `TiinyOS — Working · NPU 63%` |
 | Idle | the Pocket answers, nothing of the above | green dot, while the cursor is on the ball | `TiinyOS — Idle · 2 model(s) in memory` |
 | Unreachable | the Pocket does not answer | as Idle; only the text tells them apart | `TiinyOS — Device unreachable` |
+
+![The Floating Ball while Z-Image-Turbo generates an image: an amber badge with a picture icon](../assets/floating-ball-working.png)
+
+The icon says what the busy model does: lines of text for chat and text models,
+a picture for images, a camera for video, a speaker for speech, a microphone
+for transcription, a music note for music, a magnifier for the vault. The full
+list is in [Activity at a glance](../features/activity.md).
 
 ## What you can do
 

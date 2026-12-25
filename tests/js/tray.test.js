@@ -58,7 +58,8 @@ test('Agent apps is a submenu: placeholder while no app is known (device unreach
   tray.extend(m, electron);
   const item = m.items.find((i) => i.id === 'm3-agents');
   assert.strictEqual(item.label, 'Agent apps');
-  assert.deepStrictEqual(item.submenu, [{ id: 'm3-agent-none', label: agents.NO_APPS, enabled: false }]);
+  assert.deepStrictEqual(item.submenu[0], { id: 'm3-agent-none', label: agents.NO_APPS, enabled: false });
+  assert.strictEqual(item.submenu.at(-1).id, agents.OWN_WINDOW_ID);
 });
 
 test('the tray menu is handed to m3_agents, so a refresh can rebuild it', () => {
@@ -77,7 +78,8 @@ test('the tray menu is handed to m3_agents, so a refresh can rebuild it', () => 
   assert.deepStrictEqual(built.items.map((i) => i.label || i.type),
     ['Show', 'Settings', 'separator', 'Device', 'Control Panel', 'Agent apps', 'Update available', 'Check for updates', ...UNLOCK, 'separator', 'Quit']);
   const agentsItem = built.items.find((i) => i.label === 'Agent apps');
-  assert.deepStrictEqual(agentsItem.submenu, [{ id: 'm3-agent-none', label: agents.NO_APPS, enabled: false }]);
+  assert.deepStrictEqual(agentsItem.submenu[0], { id: 'm3-agent-none', label: agents.NO_APPS, enabled: false });
+  assert.strictEqual(agentsItem.submenu.at(-1).id, agents.OWN_WINDOW_ID);
   // the other items keep their click handlers (the rebuild copies them)
   assert.strictEqual(typeof built.items.find((i) => i.label === 'Device').click, 'function');
   assert.strictEqual(built.items.find((i) => i.type === 'separator').type, 'separator');

@@ -122,6 +122,7 @@ V11_ANCHORS = (
     + (V11_LOG + ";\n") * 3
     + "\t\tasync synchronize(session, signal) {\n\t\t\ttry {\n"
     + "\t\t\t\tconst result = await json(\"pc\", \"/account/update_auth_key\", signal, {"
+    + "\t\t\t\t\t\tconst opened = await options.openExternal(url, allowed);\n"
 )
 
 
@@ -140,6 +141,11 @@ class TestPatchV11(PatchToolCase):
         self.assertIn("globalThis.__m3Ball = window;", s)
         self.assertEqual(s.count('process.platform === "linux" ? "m3_logfiles.js" : "local-log-files.node"'), 3)
         self.assertNotIn(V11_LOG, s)
+        # the store's "Open" of a web agent asks our window first, the
+        # browser stays the fallback
+        self.assertIn("globalThis.__m3OpenWebAgent(url, options.catalogId)", s)
+        self.assertIn("|| await options.openExternal(url, allowed);", s)
+        self.assertNotIn("const opened = await options.openExternal(url, allowed);", s)
         # the tray items go in before the menu reaches the tray
         self.assertLess(s.index("m3_tray"), s.index('if (platform === "darwin")'))
         # the device key the app hands to the PC service is kept for the extras,

@@ -77,7 +77,7 @@ Sign in, chat, model manager, Agent Store and Model Store, as on macOS and Windo
 <td width="42%" valign="middle">
 <h3><a href="docs/features/activity.md">Activity at a glance</a></h3>
 <b>Know whether the Pocket is working without opening anything.</b><br/><br/>
-A dot on the Floating Ball and the tray tooltip show <i>Downloading</i>, <i>Loading</i>, <i>Working</i>, <i>Idle</i> or <i>Unreachable</i>.
+A dot on the Floating Ball and the tray tooltip show <i>Downloading</i>, <i>Loading</i>, <i>Working</i>, <i>Idle</i> or <i>Unreachable</i>. While a model works, an icon on the ball shows what it does (text, image, video, speech, transcription, music, vault) and the tooltip names the model.
 </td>
 <td width="58%" align="center"><a href="docs/features/activity.md"><img src="docs/assets/floating-ball-activity.png" alt="Floating Ball with its activity dot and tooltip" width="375"/></a></td>
 </tr>
@@ -114,7 +114,7 @@ After an outage the models you chose are loaded again, one at a time, and nothin
 opencode, KiloCode, Hermes Agent and Tiiny Meeting install from the Agent Store with the same <i>Get</i> and <i>Open</i> as on the other systems, already connected to the Pocket.
 <h3><a href="docs/features/agent-web-apps.md">Agent web apps in their own window</a></h3>
 <b>The Pocket's web apps, one click from the tray.</b><br/><br/>
-Each opens in its own window, no browser around it; a stopped app gets a <i>Start</i> button.
+Each opens in its own window, no browser around it; a stopped app gets a <i>Start</i> button. Optionally the store's <i>Open</i> uses the same window too (Daily Mail and the other web agents).
 </td>
 <td width="58%"><a href="docs/features/agent-web-apps.md"><img src="docs/assets/guide/agent-window-start.png" alt="Tray, Agent apps, with a Start button for a stopped app"/></a></td>
 </tr>

@@ -9,6 +9,22 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 
 ## [Unreleased]
 
+### Added
+- **The activity indicator says which model is working, and on what.** While the Pocket has a
+  request in flight, the Floating Ball shows an amber badge with an icon of the kind of work:
+  text, image, video, speech, transcription, music or vault (one for each store type on the
+  device), and the tooltip names the model, e.g. *Generating image · Z-Image-Turbo · NPU 100%*.
+  The busy model comes from the Pocket's own NPU status (requests in flight per model), not from
+  a guess. The icon stays readable: a ring pulses around it instead of the badge fading. Tested
+  (`tests/js/activity.test.js`) and seen on a real Pocket (2026-12-24: Z-Image-Turbo generating,
+  picture icon on the ball).
+- **Web agents from the store in their own window (opt-in).** TiinyOS opens a web agent's
+  **Open** (Daily Mail and the others) in a browser tab, on every system. New switch
+  **tray › Agent apps › Open web agents in their own window**: when on, the store opens them in
+  the same app window as the tray's Agent apps, with its own session. Off by default; if the
+  window cannot open, the browser opens as before. Tested (`tests/js/agents.test.js`,
+  `tests/test_patches.py`; the hooked line exists in TiinyOS 1.1.0 and 1.1.2).
+
 ### Fixed
 - **Updating a model from Device › Models works again.** Every update stopped at once with "model not installed (status downloaded)": device service 0.1.62 calls an installed model `downloaded` or `running`, and the update only accepted the older names. The test Pocket now uses the same names, so the update tests cover this case.
 

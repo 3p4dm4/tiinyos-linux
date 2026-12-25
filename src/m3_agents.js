@@ -11,11 +11,17 @@
  * app). Same-origin links stay in the window, any other http(s) link goes to
  * the system browser; anything that is not http(s) is denied.
  *
+ * The same submenu has "Open web agents in their own window" (off by default,
+ * ~/.config/tiinyos-linux/agents.json {"ownWindow": bool}): when on, the
+ * store's "Open" of a web agent (Daily Mail, ...) uses this window too instead
+ * of the system browser (hook installed by tools/patch_v11.py).
+ *
  * Electron is required lazily so the list/menu/URL logic is testable with plain
  * node. The auth key never appears here: m3_device.jget adds it and never logs
  * it. */
 'use strict';
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 // Installed apps catalog, served by the device (docs/agent-store.md).
@@ -78,6 +84,15 @@ const fingerprint = (apps) => apps.map((a) => `${a.id}\u0000${a.name}\u0000${a.s
 /* Submenu template: one row per app, then Refresh. Plain objects, so the tray
  * can pass them straight to Electron (or to a test). */
 function menuItems() {
+  return [...appItems(),
+    { type: 'separator', id: 'm3-agent-sep2' },
+    { id: OWN_WINDOW_ID, label: 'Open web agents in their own window', type: 'checkbox',
+      checked: ownWindow(), click: (item) => {
+        try { setOwnWindow(!!(item && item.checked)); } catch (e) { console.error('[M3-agents] setting:', e); }
+      } }];
+}
+
+function appItems() {
   if (!cache.length) return [{ id: 'm3-agent-none', label: NO_APPS, enabled: false }];
   const items = cache.map((a) => ({
     id: `m3-agent-${a.id}`,
@@ -146,6 +161,7 @@ async function refresh(deps = {}) {
 /* Start the 60 s auto-refresh (idempotent). Unref'd timer: it never keeps the
  * app alive on its own. */
 function start() {
+  globalThis.__m3OpenWebAgent = openFromStore; // the store's "Open" asks first
   if (started) return false;
   started = true;
   refresh().catch(() => {});
@@ -252,10 +268,70 @@ async function open(id) {
   const held = windows.get(id);
   if (held && !held.isDestroyed()) { held.show(); held.focus(); return held; }
 
+  const url = urlFor(id);
+  const { win, name } = createWindow(id, url);
+  // The device answers 502 for a stopped app and nothing at all when the name
+  // is missing from /etc/hosts: check first, so the window shows an explainable
+  // page instead of a raw error.
+  const state = await probeApp(url);
+  if (win.isDestroyed()) return null;
+  win.loadURL(state === 'ok' ? url : fallbackPage({ name, id, url, state }));
+  return win;
+}
+
+/* Open (or focus) the app's window on a URL the store already found running
+ * (http://<device>:<port>/ in TiinyOS 1.1), so no probe and no fallback page.
+ * A window the tray opened for the same app is focused as it is. */
+function openUrl(id, url) {
+  const held = windows.get(id);
+  if (held && !held.isDestroyed()) { held.show(); held.focus(); return held; }
+  const { win } = createWindow(id, url);
+  win.loadURL(url);
+  return win;
+}
+
+/* ---- the store's "Open" (patch_v11 hooks it to globalThis.__m3OpenWebAgent) ---- */
+
+const OWN_WINDOW_ID = 'm3-agent-own-window';
+const configDir = () => process.env.TIINYOS_LINUX_CONFIG || path.join(os.homedir(), '.config', 'tiinyos-linux');
+const settingsFile = () => path.join(configDir(), 'agents.json');
+
+/* "Open web agents in their own window": off unless the user turned it on. */
+function ownWindow() {
+  try { return JSON.parse(fs.readFileSync(settingsFile(), 'utf8')).ownWindow === true; } catch { return false; }
+}
+function setOwnWindow(on) {
+  fs.mkdirSync(configDir(), { recursive: true });
+  const f = settingsFile();
+  const tmp = `${f}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify({ ownWindow: !!on }) + '\n', { mode: 0o600 });
+  fs.renameSync(tmp, f);
+  rebuildMenu();
+  return !!on;
+}
+
+/* Store catalog id ("wa-dailymail") -> agent id ("dailymail"), or null. */
+function storeId(catalogId) {
+  const s = String(catalogId == null ? '' : catalogId).trim().toLowerCase();
+  const id = s.startsWith('wa-') ? s.slice(3) : s;
+  return VALID_AGENT_ID.test(id) ? id : null;
+}
+
+/* true = opened in our window; false = the vendor goes on to the system
+ * browser (switch off, unknown id, not an http(s) URL). deps.open for tests. */
+async function openFromStore(url, catalogId, deps = {}) {
+  if (!(deps.enabled || ownWindow)()) return false;
+  const id = storeId(catalogId);
+  if (!id || !externalAllowed(url)) return false;
+  (deps.open || openUrl)(id, url);
+  return true;
+}
+
+/* The BrowserWindow of one agent app, with its navigation rules; not loaded. */
+function createWindow(id, url) {
   const { BrowserWindow, shell } = require('electron');
   const known = cache.find((a) => a.id === id);
   const name = known ? known.name : id;
-  const url = urlFor(id);
   const win = new BrowserWindow({
     width: 1280, height: 860, minWidth: 800, minHeight: 500,
     title: `${name} — TiinyOS`,
@@ -295,19 +371,12 @@ async function open(id) {
   win.webContents.on('did-fail-load', (e, code, desc, failedUrl) =>
     console.log(`[M3-agents] did-fail-load ${code} ${desc} ${failedUrl}`));
   win.on('closed', () => { if (windows.get(id) === win) windows.delete(id); });
-
-  // The device answers 502 for a stopped app and nothing at all when the name
-  // is missing from /etc/hosts: check first, so the window shows an explainable
-  // page instead of a raw error.
-  const state = await probeApp(url);
-  if (win.isDestroyed()) return null;
-  win.loadURL(state === 'ok' ? url : fallbackPage({ name, id, url, state }));
-  return win;
+  return { win, name };
 }
 
 module.exports = {
-  AGENT_SERVICES, VALID_AGENT_ID, NO_APPS, AGENTS_ITEM_ID,
-  list, refresh, start, menuItems, setTrayMenu, rebuildMenu, open,
+  AGENT_SERVICES, VALID_AGENT_ID, NO_APPS, AGENTS_ITEM_ID, OWN_WINDOW_ID,
+  list, refresh, start, menuItems, setTrayMenu, rebuildMenu, open, openUrl,
   urlFor, isSameOrigin, externalAllowed, fallbackPage, probeApp, displayName,
-  startInWindow, START_HASH,
+  startInWindow, START_HASH, ownWindow, setOwnWindow, storeId, openFromStore,
 };
