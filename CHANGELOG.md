@@ -9,6 +9,10 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-25
+
+The activity ball now shows which kind of model is working (text, image, video, voice, music, vault), web agents such as Daily Mail can open in their own window instead of a browser tab, and updating a model from Device › Models works again.
+
 ### Added
 - **The activity indicator says which model is working, and on what.** While the Pocket has a
   request in flight, the Floating Ball shows an amber badge with an icon of the kind of work:
@@ -395,7 +399,8 @@ framework: every tool also runs standalone, and other people can add tools.
 - Floating Ball dead on Linux (click-through, blur-hide), kept out of the taskbar; dock icon;
   the Control Panel no longer opens the browser (#1).
 
-[Unreleased]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.5.0...v0.6.0
