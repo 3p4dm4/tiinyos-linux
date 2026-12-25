@@ -266,7 +266,7 @@ class TestUpdate(Base):
         self._wait_downloaded("tiiny/general-7b")
         g = next(m for m in self.get("/api/v1/models/?including_downloading=true")[1]["data"]
                  if m["id"] == "tiiny/general-7b")
-        self.assertEqual(g["status"], "stopped")
+        self.assertEqual(g["status"], "downloaded")  # service 0.1.62 name, on disk
         self.assertEqual(g["version"], "2.1.0")
         self.assertFalse(g["need_update"])
 

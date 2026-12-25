@@ -25,6 +25,9 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
   window cannot open, the browser opens as before. Tested (`tests/js/agents.test.js`,
   `tests/test_patches.py`; the hooked line exists in TiinyOS 1.1.0 and 1.1.2).
 
+### Fixed
+- **Updating a model from Device › Models works again.** Every update stopped at once with "model not installed (status downloaded)": device service 0.1.62 calls an installed model `downloaded` or `running`, and the update only accepted the older names. The test Pocket now uses the same names, so the update tests cover this case.
+
 ## [0.7.1] — 2026-12-14
 
 Desktop agents from the Agent Store (opencode, Hermes Agent, KiloCode) now get replies from the Pocket's model on Linux: the Linux PC service forwards their model requests to the Pocket. Verified on a real Pocket: opencode opened from the store answered in 11 s.
