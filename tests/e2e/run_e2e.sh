@@ -64,8 +64,11 @@ ASAR_BIN="$CLONE/tools/node_modules/.bin/asar"
 [[ -x "$ASAR_BIN" ]] || ASAR_BIN="npx --yes @electron/asar"
 rm -rf "$DEST/unpacked"; mkdir -p "$DEST/unpacked"
 sh -c "$ASAR_BIN extract '$CLONE/electron/resources/app.asar' '$DEST/unpacked'"
-[[ -f "$DEST/unpacked/out/main/m3_care.js" ]] || { say "m3_care.js not in the shipped asar"; exit 1; }
-say "shipped asar extracted (m3_care.js present)"
+# TiinyOS 1.1 ships its code under dist/ (1.0.x used out/)
+MAIN_DIR="$DEST/unpacked/dist/main"
+[[ -d "$MAIN_DIR" ]] || MAIN_DIR="$DEST/unpacked/out/main"
+[[ -f "$MAIN_DIR/m3_care.js" ]] || { say "m3_care.js not in the shipped asar"; exit 1; }
+say "shipped asar extracted (m3_care.js present in ${MAIN_DIR#"$DEST"/unpacked/})"
 
 # 5. the harness: real Electron, real preload, fake device, all care flows.
 #    A binary that ships resources/app.asar always boots that app and ignores
@@ -76,7 +79,7 @@ rm -rf "$DEST/electron-test"
 cp -al "$CLONE/electron" "$DEST/electron-test" 2>/dev/null || cp -a "$CLONE/electron" "$DEST/electron-test"
 rm -f "$DEST/electron-test/resources/app.asar"
 set +e
-E2E_MAIN="$DEST/unpacked/out/main" E2E_CTL="$HERE/../fake_pocket_ctl.py" \
+E2E_MAIN="$MAIN_DIR" E2E_CTL="$HERE/../fake_pocket_ctl.py" \
 HOME="$HOME_DIR" timeout 420 \
   xvfb-run -a "$DEST/electron-test/tiinyos" --no-sandbox --ozone-platform=x11 \
   --user-data-dir="$PROFILE" "$HERE/harness.js" 2> >(grep -v -E "libva|GetVSyncParametersIfAvailable|GPU stall|dbus" >&2)
