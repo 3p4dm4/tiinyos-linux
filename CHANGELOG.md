@@ -17,7 +17,9 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
   The busy model comes from the Pocket's own NPU status (requests in flight per model), not from
   a guess. The icon stays readable: a ring pulses around it instead of the badge fading. Tested
   (`tests/js/activity.test.js`) and seen on a real Pocket (2026-12-24: Z-Image-Turbo generating,
-  picture icon on the ball).
+  picture icon on the ball). Downloads, updates and restores of model files show an arrow
+  icon, and a model at work during an update stays visible: *Updating MiniMax · step 2 of 4 +
+  Transcribing · Whisper-large-v3-turbo* (before, an update hid it behind a plain dot).
 - **Web agents from the store in their own window (opt-in).** TiinyOS opens a web agent's
   **Open** (Daily Mail and the others) in a browser tab, on every system. New switch
   **tray › Agent apps › Open web agents in their own window**: when on, the store opens them in

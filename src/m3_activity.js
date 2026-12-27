@@ -9,6 +9,9 @@
  *                                type picks the ball's icon (text, image, video,
  *                                voice out/in, music, vault) and the tooltip
  *                                names it: "Generating image · Z-Image-Turbo · NPU 100%"
+ *   care engine current task  -> a download, update or restore of model files
+ *                                leads the line with the 'transfer' icon; a model
+ *                                at work is added after it ("Updating X … + Transcribing · Y")
  * Pure classification in classify() (testable without Electron). */
 const { BASE, P8800, jget } = require('./m3_device');
 // Shared engine instance (require cache): the care engine's current task is
@@ -61,18 +64,26 @@ function activeModels(npu, types = {}) {
   return out;
 }
 
-/* classify({util, models, loadedCount, active}) -> {label, busy, kind} — pure.
- * kind (KINDS key or null) picks the ball's icon; null = the plain dot. */
-function classify({ util, models, loadedCount, active }) {
+/* Care tasks that move model files: they get the 'transfer' icon. */
+const TRANSFER_TASKS = new Set(['download', 'update', 'restore']);
+
+/* classify({util, models, loadedCount, active, task}) -> {label, busy, kind} — pure.
+ * kind (ICONS key or null) picks the ball's icon; null = the plain dot.
+ * task: the care engine's running task ({kind, line}) or null. A task or a
+ * download leads the label, and a model at work is added after it: the icon is
+ * the working model's when there is one (the busier signal), else 'transfer'. */
+function classify({ util, models, loadedCount, active, task }) {
+  const npuPart = typeof util === 'number' ? ` · NPU ${Math.round(util)}%` : '';
+  const work = (active || []).map((a) => `${KINDS[a.kind] || 'Working'} · ${shortName(a.id)}`).join(' + ');
+  const lead = (line, kind) => (work
+    ? { label: `${line} + ${work}${npuPart}`, busy: true, kind: active[0].kind }
+    : { label: line, busy: true, kind });
+  if (task && task.line) return lead(task.line, TRANSFER_TASKS.has(task.kind) ? 'transfer' : null);
   const dl = (models || []).find(m => /downloading/i.test(m.status || ''));
-  if (dl) return { label: `Downloading ${shortName(dl.id)} · ${Math.round(dl.progress ?? 0)}%`, busy: true, kind: null };
+  if (dl) return lead(`Downloading ${shortName(dl.id)} · ${Math.round(dl.progress ?? 0)}%`, 'transfer');
   const loading = (models || []).find(m => /loading/i.test(m.status || '') && (m.progress ?? 0) < 100);
   if (loading) return { label: `Loading ${shortName(loading.id)} · ${Math.round(loading.progress)}%`, busy: true, kind: null };
-  const npuPart = typeof util === 'number' ? ` · NPU ${Math.round(util)}%` : '';
-  if (active && active.length) {
-    const what = active.map((a) => `${KINDS[a.kind] || 'Working'} · ${shortName(a.id)}`).join(' + ');
-    return { label: what + npuPart, busy: true, kind: active[0].kind };
-  }
+  if (work) return { label: work + npuPart, busy: true, kind: active[0].kind };
   if (typeof util === 'number' && util >= BUSY_UTIL)
     return { label: `Working · NPU ${Math.round(util)}%`, busy: true, kind: null };
   if (typeof util === 'number')
@@ -90,6 +101,8 @@ const ICONS = {
   'voice-in': ['M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z', 'M6 11a6 6 0 0 0 12 0', 'M12 17v4'],
   music: ['M9 18V6l10-2v12', 'M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z', 'M19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z'],
   vault: ['M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z', 'M20 20l-4.8-4.8'],
+  // download / update / restore of model files: arrow down into a tray
+  transfer: ['M12 4v11', 'M7 10l5 5 5-5', 'M5 20h14'],
 };
 
 /* Floating Ball injection: define once, then push state.
@@ -174,25 +187,21 @@ let lastLabel = null;
 
 async function tick(tray) {
   let state;
+  // One running care task (restore > update > download) leads the line on the
+  // strip, the ball and the tray; a model at work is still shown after it.
   const task = m3care.currentTask();
-  if (task) {
-    // One running task (restore > update > download) wins over raw signals:
-    // the same line goes to the strip, the ball and the tray.
-    state = { label: task.line, busy: true };
-  } else {
-    try {
-      const [npu, store, loaded] = await Promise.all([
-        jget(`${P8800}/api/v1/npu/status`),
-        jget(`${BASE}/api/v1/models/`),
-        jget(`${P8800}/v1/models`),
-      ]);
-      const util = npu?.devices?.[0]?.util_percent;
-      const types = {};
-      for (const m of [...(store?.data || []), ...(loaded?.data || [])]) if (m && m.id && m.type) types[m.id] = m.type;
-      state = classify({ util, models: store?.data, loadedCount: (loaded?.data || []).length, active: activeModels(npu, types) });
-    } catch (e) {
-      state = { label: 'Device unreachable', busy: false, kind: null };
-    }
+  try {
+    const [npu, store, loaded] = await Promise.all([
+      jget(`${P8800}/api/v1/npu/status`),
+      jget(`${BASE}/api/v1/models/`),
+      jget(`${P8800}/v1/models`),
+    ]);
+    const util = npu?.devices?.[0]?.util_percent;
+    const types = {};
+    for (const m of [...(store?.data || []), ...(loaded?.data || [])]) if (m && m.id && m.type) types[m.id] = m.type;
+    state = classify({ util, models: store?.data, loadedCount: (loaded?.data || []).length, active: activeModels(npu, types), task });
+  } catch (e) {
+    state = task ? classify({ task }) : { label: 'Device unreachable', busy: false, kind: null };
   }
   const key = `${state.label}\u0000${state.kind || ''}`;
   if (key === lastLabel) return;
