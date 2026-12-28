@@ -197,7 +197,7 @@ class TestPatchAgentsLinux(unittest.TestCase):
         index = (pal.DIGESTS_OLD + f'\t"inspection/opencode.json": "{pal.sha(self.inspection)}",\n'
                  f'\t"inspection/hermesagent.json": "{pal.sha(self.hermes_inspection)}",\n'
                  f'\t"inspection/tiiny-meeting.json": "{pal.sha(self.meeting_inspection)}",\n}};\n'
-                 + "".join(old for old, _ in pal.SITES))
+                 + "".join(old for old, _ in pal.SITES) + pal.FETCH_OLD)
         self._write("index.js", index.encode())
         self.page = os.path.join(self.root, "dist", "renderer", "assets", "agent-store-entry-X.js")
         os.makedirs(os.path.dirname(self.page))
@@ -251,6 +251,28 @@ class TestPatchAgentsLinux(unittest.TestCase):
         _, url, _, _ = pal.RELEASES["hermesagent"]["linux-x64"]
         self.assertTrue(url.startswith("https://hermes-assets.nousresearch.com/releases/"))
         self.assertIn(f'globalThis.__m3PinnedUrl=function(href){{return ["{url}"].includes(href)}}', s)
+
+    def _swap_fetch(self, new_text):
+        path = os.path.join(self.main, "index.js")
+        s = open(path).read()
+        open(path, "w").write(s.replace(pal.FETCH_OLD, new_text))
+
+    def test_fetch_rule_of_tiinyos_117(self):
+        # 1.1.7 also allows catalog-listed GitHub releases: the pinned URLs go after that rule
+        self._swap_fetch(pal.FETCH117_OLD)
+        r = self._run()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        s = open(os.path.join(self.main, "index.js")).read()
+        self.assertIn(pal.FETCH117_NEW, s)
+        self.assertNotIn(pal.FETCH_NEW, s)
+
+    def test_fetch_rule_missing_or_doubled_stops(self):
+        for text in ("", pal.FETCH_OLD + pal.FETCH117_OLD, pal.FETCH_OLD + pal.FETCH_OLD):
+            self.setUp()
+            self._swap_fetch(text)
+            r = self._run()
+            self.assertNotEqual(r.returncode, 0, repr(text[:20]))
+            self.assertIn("expected one form, once", r.stdout + r.stderr)
 
     def test_identical_catalog_keeps_publication(self):
         self._run()

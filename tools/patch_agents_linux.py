@@ -84,6 +84,14 @@ RELEASES = {
 FETCH_OLD = ('url.origin === "https://github.com" && /^\\/(anomalyco\\/opencode|earendil-works\\/pi|'
              'can1357\\/oh-my-pi)\\/releases\\/download\\//.test(url.pathname))')
 FETCH_NEW = FETCH_OLD[:-1] + ' || globalThis.__m3PinnedUrl?.(url.href) === true)'
+# TiinyOS 1.1.7 (seen 2026-12-28) also lets catalog-listed GitHub release URLs through;
+# the pinned URLs are added after that rule the same way.
+FETCH117_OLD = ('url.origin === "https://github.com" && (/^\\/(anomalyco\\/opencode|earendil-works\\/pi|'
+                'can1357\\/oh-my-pi)\\/releases\\/download\\//.test(url.pathname) || catalogUrl(url.href) && '
+                '/^\\/[^/]+\\/[^/]+\\/releases\\/download\\//.test(url.pathname)))')
+FETCH117_NEW = FETCH117_OLD[:-1] + ' || globalThis.__m3PinnedUrl?.(url.href) === true)'
+# Anchors whose text depends on the TiinyOS release: exactly one of the forms must be there.
+VARIANTS = [[(FETCH_OLD, FETCH_NEW), (FETCH117_OLD, FETCH117_NEW)]]
 
 # The Agent Store page re-reads the catalog every 60 s (likes counts). Each read makes a
 # new publication object even when nothing changed, and a desktop-agent download still
@@ -118,7 +126,19 @@ ENV_NEW = ('\t\t\t\t\tLANG: "en_US.UTF-8",\n\t\t\t\t\t...globalThis.__m3AgentEnv
            '\t\t\t\t\tTIINY_NODE_EXECUTABLE: executable,\n\t\t\t\t\tTIINY_INSTALL_DIR: installDir,\n')
 
 SITES = [(PREFIX_OLD, PREFIX_NEW), (SELECT_OLD, SELECT_NEW), (HANDOFF_OLD, HANDOFF_NEW), (ENV_OLD, ENV_NEW),
-         (FETCH_OLD, FETCH_NEW), (GRANT_OLD, GRANT_NEW), (PUBLICATION_OLD, PUBLICATION_NEW)]
+         (GRANT_OLD, GRANT_NEW), (PUBLICATION_OLD, PUBLICATION_NEW)]
+
+
+def pick_variants(s):
+    """The one form of each VARIANTS anchor this bundle has; ValueError if none or several."""
+    chosen = []
+    for forms in VARIANTS:
+        counts = [s.count(old) for old, _ in forms]
+        if sorted(counts) != [0] * (len(forms) - 1) + [1]:
+            raise ValueError(f"anchor occurrences = {counts} (expected one form, once)"
+                             f" for {forms[0][0].strip()[:60]!r}")
+        chosen.append(forms[counts.index(1)])
+    return chosen
 
 
 def prelude():
@@ -208,7 +228,8 @@ def patch(s, files, inspections):
         c = s.count(old)
         if c != 1:
             raise ValueError(f"anchor occurrences = {c} (expected 1) for {old.strip()[:60]!r}")
-    for old, new in SITES + pinned:
+    variants = pick_variants(s)
+    for old, new in SITES + variants + pinned:
         s = s.replace(old, new)
     rows = "".join(f'\t{json.dumps(k)}: "{sha(v)}",\n' for k, v in sorted(files.items()))
     s = s.replace(DIGESTS_OLD, DIGESTS_OLD + rows)
