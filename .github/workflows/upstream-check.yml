@@ -1,7 +1,15 @@
 # Daily: is there a TiinyOS release on Tiiny's server newer than the ones
-# build_clone.sh lists as tested? If so, open one issue for it (never two for
-# the same version), so a maintainer builds it, runs the patches against it and
-# adds it to TESTED. Reads the server with HEAD requests only (tools/upstream_check.py).
+# build_clone.sh lists as tested? If so:
+#   1. open one issue for it (never two for the same version), assigned to the
+#      repository owner so GitHub notifies them;
+#   2. try it: download it on the runner (never committed), apply every patch
+#      with install.sh, run the tests;
+#   3. if all of that passes, push branch upstream/tiinyos-X.Y.Z that makes it
+#      the default (tools/bump_tiinyos.py) and open a pull request for it,
+#      assigned to the owner; if it fails, say where in the issue.
+# Nothing is merged or released here: the pull request still needs a test on a
+# real Pocket and the owner's merge. Finds the version with HEAD requests
+# (tools/upstream_check.py), then downloads that one bundle.
 name: upstream-check
 
 on:
@@ -11,7 +19,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 concurrency:
   group: upstream-check
@@ -21,6 +28,13 @@ jobs:
   tiinyos:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      latest: ${{ steps.c.outputs.latest }}
+      tested: ${{ steps.c.outputs.tested }}
+      newer: ${{ steps.c.outputs.newer }}
     steps:
       - uses: actions/checkout@v4
       - name: newest TiinyOS on Tiiny's server vs tested
@@ -40,17 +54,128 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           LATEST: ${{ steps.c.outputs.latest }}
           TESTED: ${{ steps.c.outputs.tested }}
+          OWNER: ${{ github.repository_owner }}
         run: |
           title="TiinyOS $LATEST is on Tiiny's server: test it with the patches"
           if gh issue list --state all --search "\"TiinyOS $LATEST is on Tiiny's server\" in:title" --json number --jq 'length' | grep -qx 0; then
-            gh issue create --title "$title" --body "Found by the daily upstream check: TiinyOS **$LATEST** is downloadable from Tiiny's server; the newest release tested with this repository is **$TESTED**.
+            gh issue create --assignee "$OWNER" --title "$title" --body "Found by the daily upstream check: TiinyOS **$LATEST** is downloadable from Tiiny's server; the newest release tested with this repository is **$TESTED**.
 
-          To do:
-          - [ ] \`./build_clone.sh --version $LATEST --dest <test dir>\` and \`./install.sh --clone-dir <test dir>\`: the patch tools stop with \"bundle drifted\" if an anchor moved.
+          The same workflow tries it now: it applies the patches and runs the tests on GitHub, then opens a pull request that makes $LATEST the default, or writes here what failed.
+
+          Still to do by hand:
           - [ ] Run it against a Pocket (Device window, Agent Store, agents).
-          - [ ] Add $LATEST to \`TESTED\` in \`build_clone.sh\` (and make it the default when it works), CHANGELOG line.
+          - [ ] Merge the pull request.
 
           Closing this issue does not silence the check for a later version."
           else
-            echo "an issue for $LATEST exists already"
+            n="$(gh issue list --state open --search "\"TiinyOS $LATEST is on Tiiny's server\" in:title" --json number --jq '.[0].number // empty')"
+            echo "an issue for $LATEST exists already${n:+ (#$n, assigned to $OWNER)}"
+            [[ -z "$n" ]] || gh issue edit "$n" --add-assignee "$OWNER" >/dev/null
           fi
+
+  try:
+    needs: tiinyos
+    if: needs.tiinyos.outputs.newer == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      LATEST: ${{ needs.tiinyos.outputs.latest }}
+      TESTED: ${{ needs.tiinyos.outputs.tested }}
+      OWNER: ${{ github.repository_owner }}
+      BRANCH: upstream/tiinyos-${{ needs.tiinyos.outputs.latest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: already proposed?
+        id: seen
+        run: |
+          if [[ -n "$(git ls-remote --heads origin "$BRANCH")" ]]; then
+            echo "branch $BRANCH exists already: nothing to do"; echo "skip=1" >> "$GITHUB_OUTPUT"
+          else echo "skip=0" >> "$GITHUB_OUTPUT"; fi
+      - name: issue number
+        if: steps.seen.outputs.skip == '0'
+        id: issue
+        run: |
+          n="$(gh issue list --state all --search "\"TiinyOS $LATEST is on Tiiny's server\" in:title" --json number --jq '.[0].number // empty')"
+          echo "number=$n" >> "$GITHUB_OUTPUT"
+      - name: build TiinyOS and apply the patches
+        if: steps.seen.outputs.skip == '0'
+        id: build
+        run: |
+          sudo apt-get install -y -qq p7zip-full unzip >/dev/null
+          set +e
+          {
+            ./build_clone.sh --version "$LATEST" --dest "$RUNNER_TEMP/clone" &&
+            ./install.sh --clone-dir "$RUNNER_TEMP/clone"
+          } > "$RUNNER_TEMP/build.log" 2>&1
+          rc=$?
+          set -e
+          tail -40 "$RUNNER_TEMP/build.log"
+          echo "ok=$([[ $rc == 0 ]] && echo 1 || echo 0)" >> "$GITHUB_OUTPUT"
+      - name: make it the default and run the tests
+        if: steps.seen.outputs.skip == '0' && steps.build.outputs.ok == '1'
+        id: tests
+        run: |
+          python3 tools/bump_tiinyos.py "$LATEST"
+          set +e
+          {
+            python3 -m unittest discover -s tests &&
+            node --test tests/js/*.test.js
+          } > "$RUNNER_TEMP/tests.log" 2>&1
+          rc=$?
+          set -e
+          tail -15 "$RUNNER_TEMP/tests.log"
+          echo "ok=$([[ $rc == 0 ]] && echo 1 || echo 0)" >> "$GITHUB_OUTPUT"
+      - name: push the branch and open the pull request
+        if: steps.seen.outputs.skip == '0' && steps.build.outputs.ok == '1' && steps.tests.outputs.ok == '1'
+        env:
+          ISSUE: ${{ steps.issue.outputs.number }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add build_clone.sh CHANGELOG.md
+          git commit -m "TiinyOS $LATEST becomes the default (found by upstream-check)"
+          git push origin "$BRANCH"
+          body="TiinyOS **$LATEST** is on Tiiny's server (was $TESTED). On GitHub, the upstream-check workflow downloaded it, applied every patch with \`install.sh\` and ran the unit and node tests: all passed.
+
+          This pull request only makes $LATEST the default in \`build_clone.sh\` and adds a CHANGELOG line.
+
+          Before merging:
+          - [ ] Run it against a real Pocket: \`./build_clone.sh --version $LATEST --dest <test dir>\`, \`./install.sh --clone-dir <test dir>\`, then the Device window, the Agent Store and the agents.
+          - [ ] A pull request opened by a workflow does not start the \`ci\` checks: close and reopen it to run them.
+
+          ${ISSUE:+Closes #$ISSUE.}"
+          if ! gh pr create --base main --head "$BRANCH" --assignee "$OWNER" \
+                --title "TiinyOS $LATEST becomes the default" --body "$body"; then
+            echo "could not open the pull request (Settings › Actions › General › Workflow permissions)"
+            if [[ -n "$ISSUE" ]]; then
+              gh issue comment "$ISSUE" --body "TiinyOS $LATEST: the patches applied and the tests passed on GitHub. Branch \`$BRANCH\` makes it the default. This workflow may not open pull requests here, so open it from $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1"
+            fi
+          fi
+      - name: report a failure in the issue
+        if: steps.seen.outputs.skip == '0' && (steps.build.outputs.ok == '0' || steps.tests.outputs.ok == '0')
+        env:
+          ISSUE: ${{ steps.issue.outputs.number }}
+          BUILD_OK: ${{ steps.build.outputs.ok }}
+        run: |
+          if [[ "$BUILD_OK" == 0 ]]; then what="building it or applying the patches"; log="$RUNNER_TEMP/build.log"
+          else what="the tests"; log="$RUNNER_TEMP/tests.log"; fi
+          fence='```'
+          msg="TiinyOS $LATEST: **$what failed** on GitHub, so no pull request was opened. Last lines:
+
+          $fence
+          $(tail -25 "$log")
+          $fence
+
+          Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [[ -n "$ISSUE" ]]; then gh issue comment "$ISSUE" --body "$msg"; fi
+          exit 1

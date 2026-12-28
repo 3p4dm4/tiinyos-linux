@@ -274,8 +274,13 @@ window shows them applied. In short:
 
 **New TiinyOS releases.** The `upstream-check` workflow runs every day: when
 Tiiny's server has a TiinyOS newer than `TESTED` in `build_clone.sh`, it opens
-an issue with the steps to test it. Locally: `python3 tools/upstream_check.py`
-(exit 0 = newest is tested, 10 = a newer one exists).
+an issue assigned to the owner, builds that release on the runner, applies the
+patches and runs the tests; if they pass it opens the pull request
+`upstream/tiinyos-X.Y.Z` that makes it the default (`tools/bump_tiinyos.py`),
+otherwise it comments the failing log lines on the issue. Test that pull request
+on a real Pocket before merging. Locally: `python3 tools/upstream_check.py`
+(exit 0 = newest is tested, 10 = a newer one exists). See
+[docs/features/upstream-check.md](docs/features/upstream-check.md).
 
 ## 9. Review checklist (maintainers tick, contributors pre-check)
 

@@ -6,8 +6,9 @@
 #
 # Usage: ./build_clone.sh [--dest DIR] [--version X.Y.Z|latest]
 #
-#   --version  default 1.1.2, the newest release tested with this repo (also tested:
-#              1.1.1, 1.1.0, 1.0.3). `latest` takes the newest release on Tiiny's
+#   --version  default TIINYOS_VERSION below, the newest release tested with this
+#              repo (the others tested are in TESTED; tools/bump_tiinyos.py keeps
+#              both up to date). `latest` takes the newest release on Tiiny's
 #              server; any other X.Y.Z is accepted too. An untested release is fine
 #              when Tiiny changed nothing the patches hook into — if it did,
 #              install.sh stops and names the place ("bundle drifted"), it never

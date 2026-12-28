@@ -10,6 +10,11 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 ## [Unreleased]
 
 ### Added
+- **A new TiinyOS release is tried by itself.** The daily `upstream-check` workflow now also
+  builds a new release on GitHub, applies the patches and runs the tests; if they pass it opens a
+  pull request that makes the release the default (`tools/bump_tiinyos.py`), otherwise it writes
+  what failed in the issue. Issues and pull requests are assigned to the owner, so GitHub notifies
+  them: the 1.1.5 and 1.1.7 issues had stayed unseen for days.
 - **The activity indicator says which model is working, and on what.** While the Pocket has a
   request in flight, the Floating Ball shows an amber badge with an icon of the kind of work:
   text, image, video, speech, transcription, music or vault (one for each store type on the
@@ -26,6 +31,10 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
   `tests/test_patches.py`; the hooked line exists in TiinyOS 1.1.0 and 1.1.2).
 
 ### Fixed
+- **Patches apply to TiinyOS 1.1.7.** 1.1.7 also lets catalog-listed GitHub releases through its
+  download rule, and the agents patch stopped with "bundle drifted" on it. The patch now knows
+  both forms of that rule (exactly one must be there). Every patch applied to 1.1.7 on the
+  development PC; tests cover both forms and the missing/doubled cases.
 - **Updating a model from Device › Models works again.** Every update stopped at once with "model not installed (status downloaded)": device service 0.1.62 calls an installed model `downloaded` or `running`, and the update only accepted the older names. The test Pocket now uses the same names, so the update tests cover this case.
 
 ## [0.7.1] — 2026-12-14
