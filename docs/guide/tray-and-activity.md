@@ -21,7 +21,7 @@ tray tooltip, show one state. The Pocket is asked every 5 seconds.
 
 | State | When | Floating Ball | Tray tooltip, for example |
 |---|---|---|---|
-| Downloading | a model is being downloaded | orange dot, pulsing | `TiinyOS — Downloading <model> · 42%` |
+| Downloading, updating | a model is being downloaded, updated or restored | amber badge with an arrow down, a ring pulsing around it | `TiinyOS — Updating <model> · step 2 of 4` |
 | Loading | a model is being loaded into memory | orange dot, pulsing | `TiinyOS — Loading <model> · 70%` |
 | Working, model known | the Pocket reports a request on a model | amber badge with the icon of the work (text, picture, camera, speaker, microphone, music note, magnifier), a ring pulsing around it | `TiinyOS — Generating image · Z-Image-Turbo · NPU 100%` |
 | Working | the NPU is at 25% or more, no model reported | orange dot, pulsing | `TiinyOS — Working · NPU 63%` |
@@ -32,7 +32,9 @@ tray tooltip, show one state. The Pocket is asked every 5 seconds.
 
 The icon says what the busy model does: lines of text for chat and text models,
 a picture for images, a camera for video, a speaker for speech, a microphone
-for transcription, a music note for music, a magnifier for the vault. The full
+for transcription, a music note for music, a magnifier for the vault, an arrow
+down while model files are downloaded, updated or restored (a model at work
+during an update is still named in the tooltip). The full
 list is in [Activity at a glance](../features/activity.md).
 
 ## What you can do

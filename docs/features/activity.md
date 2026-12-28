@@ -23,7 +23,7 @@ Nothing to switch on: it starts with the TiinyOS app.
 
 | State | When | Floating Ball | Tray tooltip, for example |
 |---|---|---|---|
-| Downloading | a model is being downloaded | orange dot, pulsing | `TiinyOS — Downloading <model> · 42%` |
+| Downloading, updating, restoring | a model is being downloaded, or Device › Models is updating or restoring one | amber badge with an arrow down into a tray, a ring pulsing around it | `TiinyOS — Updating <model> · step 2 of 4` |
 | Loading | a model is being loaded into memory | orange dot, pulsing | `TiinyOS — Loading <model> · 70%` |
 | Working, model known | the Pocket reports a request in flight on a model | amber badge with the icon of the kind of work, a ring pulsing around it | `TiinyOS — Generating image · Z-Image-Turbo · NPU 100%` |
 | Working | NPU utilization at 25% or more, no model reported | orange dot, pulsing | `TiinyOS — Working · NPU 63%` |
@@ -41,8 +41,9 @@ The icon comes from the store type of the model the Pocket reports as busy (the 
 | microphone | speech in (*Transcribing*) | ASR |
 | music note | music (*Making music*) | Music Generation |
 | magnifier | vault (*Embedding*) | Text Embedding |
+| arrow down into a tray | moving model files (*Downloading*, *Updating*, *Restoring*) | — (a download, update or restore) |
 
-When two models work at once, the tooltip names both and the icon is the first one's. A type not in the table shows the plain dot with *Working · model*.
+When two models work at once, the tooltip names both and the icon is the first one's. During a download, update or restore, a model at work is still shown: the tooltip names both (*Updating MiniMax · step 2 of 4 + Transcribing · Whisper-large-v3-turbo*) and the icon is the working model's. A type not in the table shows the plain dot with *Working · model*.
 
 The Pocket is asked every 5 seconds, with read-only requests (NPU status, the model list, the models in memory). The indicator changes nothing on the device. While a restore after a power cut or a model update runs, that task's line is shown instead.
 
@@ -61,14 +62,14 @@ The Pocket is asked every 5 seconds, with read-only requests (NPU status, the mo
 | The indicator is wired into the tray at install | `tests/test_patches.py` | CI | Passing |
 | Click-through Floating Ball on 1.0.3 | docs/FEATURES.md §7, docs/TROUBLESHOOTING.md (click next to the ball, the window below reacts) | 0.3.0 | Window shaped to the ball |
 
-**Not verified yet:** on a real Pocket only the image icon was seen on screen; the other six icons are covered by the tests only. The tooltip with the model's name was not captured on screen. No dated record of each of the other states observed on a real Pocket.
+**Not verified yet:** on a real Pocket only the image icon was seen on screen; the other icons, including the download arrow, are covered by the tests only. The tooltip with the model's name was not captured on screen. No dated record of each of the other states observed on a real Pocket.
 
 ## Show it in a demo
 
 1. Point at the Floating Ball, hover it: green dot, "Idle · n model(s) in memory".
 2. Send a chat message to a model on the Pocket. While it generates, an amber badge with the text icon appears and a ring pulses around it; hover: "Writing · *model* · NPU nn%". Ask for an image (Z-Image-Turbo, FLUX.2): the icon becomes a picture.
 3. Hover the tray icon: the same line, starting with `TiinyOS —`.
-4. Optional: start a store download in **Device › Models**; the tooltip shows "Downloading <model> · nn%".
+4. Optional: start a download or an update in **Device › Models**; the badge shows the arrow and the tooltip "Downloading <model> · nn%" or "Updating <model> · step n of m".
 5. On TiinyOS 1.0.3 only: click right next to the ball; the window below reacts.
 
 ## Limits

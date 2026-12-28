@@ -60,15 +60,41 @@ test('classify: the working model and its kind win over the bare NPU %', () => {
   assert.deepStrictEqual(unknown, { label: 'Working · new · NPU 50%', busy: true, kind: null });
 });
 
-test('classify: downloads, loading, plain busy, idle and offline keep the dot (kind null)', () => {
-  assert.strictEqual(act.classify({ models: [{ id: 'a/B', status: 'downloading', progress: 12.4 }] }).kind, null);
+test('classify: loading, plain busy, idle and offline keep the dot (kind null)', () => {
   assert.strictEqual(act.classify({ models: [{ id: 'a/B', status: 'loading', progress: 40 }] }).kind, null);
   assert.deepStrictEqual(act.classify({ util: 90, active: [] }), { label: 'Working · NPU 90%', busy: true, kind: null });
   assert.deepStrictEqual(act.classify({ util: 3, loadedCount: 2 }), { label: 'Idle · 2 model(s) in memory', busy: false, kind: null });
   assert.deepStrictEqual(act.classify({}), { label: 'Device unreachable', busy: false, kind: null });
-  // a download still wins over an active model (the care line is about it)
-  const dl = act.classify({ models: [{ id: 'a/B', status: 'downloading', progress: 1 }], active: [{ id: 'x', kind: 'text' }] });
-  assert.match(dl.label, /^Downloading B/);
+});
+
+test('classify: a download from the store shows the transfer icon', () => {
+  assert.deepStrictEqual(act.classify({ models: [{ id: 'a/B', status: 'downloading', progress: 12.4 }] }),
+    { label: 'Downloading B · 12%', busy: true, kind: 'transfer' });
+  assert.ok(act.ICONS.transfer && act.ICONS.transfer.length, 'transfer icon');
+});
+
+test('classify: a care task (download, update, restore) leads, with the transfer icon', () => {
+  for (const kind of ['download', 'update', 'restore']) {
+    const s = act.classify({ util: 2, task: { kind, line: `${kind} line` } });
+    assert.deepStrictEqual(s, { label: `${kind} line`, busy: true, kind: 'transfer' }, kind);
+  }
+  // a benchmark is not a transfer: plain dot
+  assert.strictEqual(act.classify({ task: { kind: 'benchmark', line: 'Benchmarking X' } }).kind, null);
+  // the task wins over a store download line
+  const both = act.classify({ task: { kind: 'update', line: 'Updating M · step 2 of 4' },
+    models: [{ id: 'a/M', status: 'downloading', progress: 5 }] });
+  assert.strictEqual(both.label, 'Updating M · step 2 of 4');
+});
+
+test('classify: a model at work stays visible during a task or a download (seen 27/12)', () => {
+  const whisper = [{ id: 'openai/Whisper-large-v3-turbo', kind: 'voice-in' }];
+  const s = act.classify({ util: 76, active: whisper, task: { kind: 'update', line: 'Updating MiniMax · step 2 of 4' } });
+  assert.deepStrictEqual(s, {
+    label: 'Updating MiniMax · step 2 of 4 + Transcribing · Whisper-large-v3-turbo · NPU 76%',
+    busy: true, kind: 'voice-in' });
+  const dl = act.classify({ util: 60, models: [{ id: 'a/B', status: 'downloading', progress: 1 }], active: [{ id: 'x/Q', kind: 'text' }] });
+  assert.strictEqual(dl.label, 'Downloading B · 1% + Writing · Q · NPU 60%');
+  assert.strictEqual(dl.kind, 'text');
 });
 
 test('ball script: icon drawn with DOM calls only (the ball page blocks injected styles/HTML)', () => {
