@@ -15,8 +15,8 @@
 #              half-patches.
 set -euo pipefail
 DEST="${HOME}/.local/tiinyos-clone"
-TIINYOS_VERSION=1.1.2
-TESTED="1.1.2 1.1.1 1.1.0 1.0.3"
+TIINYOS_VERSION=1.1.7
+TESTED="1.1.7 1.1.2 1.1.1 1.1.0 1.0.3"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dest) DEST="$2"; shift 2 ;;
