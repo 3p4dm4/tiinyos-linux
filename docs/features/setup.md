@@ -34,13 +34,13 @@
 
 Options: `--ip <address>` when the Pocket is on Wi-Fi (the address the Tiiny app
 or your router shows — over USB it is found by itself), `--version X.Y.Z` for
-another release (default 1.1.2, the newest tested; `--version latest` takes the
+another release (default 1.1.7, the newest tested; `--version latest` takes the
 newest on Tiiny's server, and the install stops and says so if it changed
 something the patches need), `--dest DIR` for another clone location,
 `--no-control-panel` to skip the community panel. `./setup.sh --help` lists them; re-running setup.sh is
 safe.
 
-Tested versions: 1.1.2 (default), 1.1.1, 1.1.0 and 1.0.3 (`TESTED` in `build_clone.sh`).
+Tested versions: 1.1.7 (default), 1.1.2, 1.1.1, 1.1.0 and 1.0.3 (`TESTED` in `build_clone.sh`).
 
 If Rust (`cargo`) is missing, setup says so: the Linux PC service is not built and the app may not see the device. Install Rust from [rustup.rs](https://rustup.rs) and run `./setup.sh` again.
 
@@ -61,7 +61,7 @@ If you prefer the steps one by one, or the automatic `/etc/hosts` write is not a
 option on your machine:
 
 ```bash
-./build_clone.sh                     # official bundle + Electron (TiinyOS 1.1.2; --version for an older one)
+./build_clone.sh                     # official bundle + Electron (TiinyOS 1.1.7; --version for an older one)
 # then the /etc/hosts lines from docs/network.md, with your device IP —
 # login fails without them. Device › Connection › Check connection tells you
 # if any name is missing.
@@ -98,6 +98,28 @@ it off.
 `install.sh` always regenerates `app.asar` from the pristine
 `app.asar.orig`, so re-applying is idempotent. If you prefer doing it by
 hand: `git pull && ./install.sh`.
+
+### Moving to a newer TiinyOS
+
+`update.sh` updates this project only: the TiinyOS version you built stays. When
+a release of this project makes a newer TiinyOS the default (see the
+CHANGELOG), move to it once by hand. Close TiinyOS first (tray › Quit), then:
+
+```bash
+cd <path-to>/tiinyos-linux
+./update.sh --no-restart                              # this project first
+mv ~/.local/tiinyos-clone ~/.local/tiinyos-clone.old  # keep the old app
+./build_clone.sh                                      # the new default TiinyOS
+./install.sh --clone-dir ~/.local/tiinyos-clone
+~/.local/tiinyos-clone/launch.sh
+```
+
+Your account, agents and chats live in `~/.config/TiinyOS Next` and stay; the
+Pocket asks for its password once. To go back, quit TiinyOS and move
+`~/.local/tiinyos-clone.old` back. Delete it once the new one works. Done this
+way from 1.1.2 to 1.1.7 on a real Pocket on 2026-12-29. Going back after the
+new version has used your data was not tried, so a copy of `~/.config/TiinyOS Next`
+first is a good idea.
 
 ### Uninstall
 

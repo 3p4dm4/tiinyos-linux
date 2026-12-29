@@ -171,7 +171,7 @@ This project says what was observed and what was not. Evidence, step by step:
 | What | Status |
 |---|---|
 | Install on a clean machine | A fresh Ubuntu 24.04 container that followed this README alone reached the running app with the Pocket (2026-12-14: 6 PASS, 0 FAIL). |
-| TiinyOS 1.1.2 (default) | Built, installed and used with a real Pocket: sign-in, chat history, models, extras. 1.1.1, 1.1.0 and 1.0.3 also install. |
+| TiinyOS 1.1.7 (default) | Built, installed and used with a real Pocket (2026-12-28/29): sign-in, agents, chat history, Device window, Settings › Tailscale. 1.1.2, 1.1.1, 1.1.0 and 1.0.3 also install. |
 | Device window and models | Store, download with progress, cancel, delete, load and unload verified on a real Pocket. A full Hugging Face import was not run (tens of gigabytes). |
 | Automatic unlock | Two real Pocket restarts: unlocked by itself in 14 s; TiinyOS and the `tiiny` CLI stayed signed in (2026-12-14). |
 | Update notice (this project) | Shown in a test copy from the real GitHub answer (2026-12-14). |
@@ -184,8 +184,9 @@ This project says what was observed and what was not. Evidence, step by step:
 - **Something does not work?** [Troubleshooting and known issues](docs/TROUBLESHOOTING.md), then open an issue
   with the logs from `~/.cache/tiinyos/` (`launch.log`, `app.log`).
 - **Known limits:** X11 only (or XWayland), x86_64 only, `install.sh` needs Rust (`cargo`) for
-  the Linux PC service. TiinyOS's own in-app updater offers the Windows installer: update
-  TiinyOS with `build_clone.sh --version <new>` once this repo supports that version.
+  the Linux PC service. TiinyOS's own in-app updater offers the Windows installer: ignore it.
+  `update.sh` keeps the TiinyOS you have; to move to a newer one, see
+  [Moving to a newer TiinyOS](docs/features/setup.md#moving-to-a-newer-tiinyos).
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md). Agents working in this repo: read this
   page, then `docs/TEST_REPORT.md`, and verify against the live app (Electron DevTools or the
   CDP port) rather than guessing at the vendor bundle.

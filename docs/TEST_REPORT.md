@@ -263,3 +263,21 @@ a Tiiny Meeting recording.
 next to its log. Started from another folder it has no selection, and TiinyOS shows
 *Tiiny disconnected* until the device is selected again (`POST /select_device`, as the app does).
 
+
+## TiinyOS 1.1.7 on a real Pocket — 2026-12-28/29
+
+1.1.7 became the default (#59) after the upstream check built it and the tests passed on
+GitHub. Then on the development PC, with the Pocket Lab over USB (device service 0.1.62):
+
+| Check | Result |
+|---|---|
+| Test copy: `build_clone.sh --version 1.1.7`, `install.sh` from `main`, started with its own home folder holding a **copy** of the user's TiinyOS data | read the old data: signed in, agents and chats there |
+| Same test copy, by the user: Settings › Tailscale sign-in and enable; a chat answer; Device window; Daily Mail **Open** | all done; Daily Mail opened in the browser, as expected with the own-window switch off |
+| Real install moved from 1.1.2: old app folder moved aside, `build_clone.sh`, `install.sh`, `launch.sh` (the steps in [setup › Moving to a newer TiinyOS](features/setup.md#moving-to-a-newer-tiinyos)) | window visible in 3 s; PC service started on port 60000; Pocket password asked once, then signed in with agents and chats shown; no error lines in the app log |
+
+**Seen during the test:** with an image model at work and Whisper receiving requests at the
+same time, the Floating Ball showed the transcription icon: it shows the first busy model.
+Who kept sending requests to Whisper was not found.
+
+**Not verified:** going back to 1.1.2 after 1.1.7 has used the data (the old app folder and
+a copy of the data were kept for that).
