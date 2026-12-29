@@ -39,6 +39,9 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
   development PC; tests cover both forms and the missing/doubled cases.
 - **Updating a model from Device › Models works again.** Every update stopped at once with "model not installed (status downloaded)": device service 0.1.62 calls an installed model `downloaded` or `running`, and the update only accepted the older names. The test Pocket now uses the same names, so the update tests cover this case.
 
+### Changed
+- **TiinyOS 1.1.7 is the default** (was 1.1.2). Found by the daily upstream check; the patches applied to it and the tests passed on GitHub. Not yet tried on a real Pocket.
+
 ## [0.7.1] — 2026-12-14
 
 Desktop agents from the Agent Store (opencode, Hermes Agent, KiloCode) now get replies from the Pocket's model on Linux: the Linux PC service forwards their model requests to the Pocket. Verified on a real Pocket: opencode opened from the store answered in 11 s.
