@@ -44,7 +44,13 @@ TiinyOS 1.1.7 becomes the default and new TiinyOS releases are now tried automat
 - **Updating a model from Device › Models works again.** Every update stopped at once with "model not installed (status downloaded)": device service 0.1.62 calls an installed model `downloaded` or `running`, and the update only accepted the older names. The test Pocket now uses the same names, so the update tests cover this case.
 
 ### Changed
-- **TiinyOS 1.1.7 is the default** (was 1.1.2). Found by the daily upstream check; the patches applied to it and the tests passed on GitHub. Not yet tried on a real Pocket.
+- **TiinyOS 1.1.7 is the default** (was 1.1.2). Found by the daily upstream check; the patches applied to it and the tests passed on GitHub. Tried on a real Pocket Lab
+  (2026-12-29): device found, login, agents, chats, Device window and the new Settings ›
+  Tailscale page. **`./update.sh` keeps the TiinyOS you have.** To move an existing install,
+  close TiinyOS, then from the repository folder:
+  `mv ~/.local/tiinyos-clone ~/.local/tiinyos-clone.old && ./build_clone.sh && ./install.sh --clone-dir ~/.local/tiinyos-clone && ~/.local/tiinyos-clone/launch.sh`.
+  Your account, agents and chats live in `~/.config` and stay; going back is moving the old
+  folder back.
 
 ## [0.7.1] — 2026-12-14
 
