@@ -27,7 +27,7 @@
    ~/.local/tiinyos-clone/launch.sh     # or the "TiinyOS" desktop icon
    ```
 
-3. For another supported TiinyOS version (default 1.1.2; also tested 1.1.1, 1.1.0, 1.0.3):
+3. For another supported TiinyOS version (default 1.1.7; also tested 1.1.2, 1.1.1, 1.1.0, 1.0.3):
 
    ```bash
    ./setup.sh --version 1.0.3
@@ -42,7 +42,8 @@
 
 | What | How | When | Result |
 |---|---|---|---|
-| TiinyOS 1.1.2 (default) | Built, installed and started against a Pocket over USB (README › What is verified) | 2026-12-09 | Signed in, chat history and the device's models shown, extras running |
+| TiinyOS 1.1.7 (default) | Built by `build_clone.sh`, installed in place of 1.1.2 with the user's data kept, started against a Pocket over USB | 2026-12-29 | Signed in; agents and chats shown. The day before, on a test copy with a copy of the same data: Tailscale sign-in and enable, a chat answer, the Device window |
+| TiinyOS 1.1.2 | Built, installed and started against a Pocket over USB (README › What is verified) | 2026-12-09 | Signed in, chat history and the device's models shown, extras running |
 | TiinyOS 1.1.2 on a clean machine | `tools/cleanroom/run.sh` (TEST_REPORT › Clean-machine test; CHANGELOG 0.6.0) | 2026-12-09, 2026-12-14 | Reached the Pocket's password screen; 6 PASS, 0 FAIL on 2026-12-14 |
 | TiinyOS 1.1.1 | Same Electron (45.2.2) and every anchor of `tools/patch_v11.py` matches (CHANGELOG 0.5.0) | 0.5.0 | Patches apply. Not reported as run against a Pocket. |
 | TiinyOS 1.1.0 | Started, connected over USB, logged in, stayed connected across PC service restarts (README › Version notes) | 2026-11-27/28 | Worked, SlimbookOS 24.0, device OS 0.1.58 |

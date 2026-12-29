@@ -9,6 +9,11 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 
 ## [Unreleased]
 
+### Changed
+- **Docs say 1.1.7 is the default** and explain how to move an existing install to a newer
+  TiinyOS (`update.sh` keeps the one you have): setup › *Moving to a newer TiinyOS*; the
+  1.1.7 checks on a real Pocket are in TEST_REPORT.
+
 ## [0.8.0] — 2026-12-29
 
 TiinyOS 1.1.7 becomes the default and new TiinyOS releases are now tried automatically on GitHub. The Floating Ball shows which model is working and on what, including downloads and updates; web agents can open in their own window; updating a model from Device › Models works again.

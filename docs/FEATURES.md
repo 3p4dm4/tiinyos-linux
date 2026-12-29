@@ -50,12 +50,13 @@ script, see [DEMO.md](DEMO.md).
 - **Problem:** Tiiny ships the desktop app only for macOS and Windows. There is
   no Linux build.
 - **What it does:** downloads the official bundle and runs it on Linux by
-  patching it locally. Default version 1.1.2; 1.1.1, 1.1.0 and 1.0.3 also
+  patching it locally. Default version 1.1.7; 1.1.2, 1.1.1, 1.1.0 and 1.0.3 also
   install (`build_clone.sh --version`).
 - **Value:** Linux users get the real app, not a look-alike. Demo moment: the
   official app, on a Linux desktop, chatting with a model on the Pocket.
-- **Status:** 1.1.2 built, installed and run against a Pocket over USB on
-  2026-12-09 (signed in, device models and chat history shown). 1.0.3 full
+- **Status:** 1.1.7 installed over 1.1.2 with the data kept and run against a
+  Pocket over USB on 2026-12-29 (signed in, agents and chats shown). 1.1.2 built,
+  installed and run against a Pocket over USB on 2026-12-09 (signed in, device models and chat history shown). 1.0.3 full
   chain verified 2026-11-17 (docs/TEST_REPORT.md). 1.1.0 checked 2026-11-27/28.
 - **Where:** `build_clone.sh`, `install.sh`; versions in README › Tested.
 

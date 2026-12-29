@@ -13,7 +13,7 @@ Three different things can be updated. This feature looks after the first one on
 | What | Who updates it | How you hear about it |
 |---|---|---|
 | **TiinyOS on Linux** (this project: the patches, the Device window, the tray tools) | this project, as releases on GitHub | **this feature:** *Update available: X.Y.Z* in the tray |
-| **TiinyOS**, Tiiny's desktop app | Tiiny publishes it; this project tests each version before making it the default | not in the tray. The maintainers get an issue when Tiiny publishes one ([Knows when Tiiny ships](upstream-check.md)); you get it in a later release of this project |
+| **TiinyOS**, Tiiny's desktop app | Tiiny publishes it; this project tests each version before making it the default | not in the tray. The maintainers get an issue when Tiiny publishes one ([Knows when Tiiny ships](upstream-check.md)); a later release of this project makes it the default; your install moves to it once, by hand ([Moving to a newer TiinyOS](setup.md#moving-to-a-newer-tiinyos)) |
 | **The Pocket's own software** (its device service) | Tiiny, for the device | not by this feature |
 
 Tiiny's own in-app updater offers the Windows installer, which cannot run on Linux: ignore
