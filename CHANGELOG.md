@@ -9,6 +9,10 @@ Every pull request that changes code adds a line under **Unreleased** (CI checks
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-29
+
+TiinyOS 1.1.7 becomes the default and new TiinyOS releases are now tried automatically on GitHub. The Floating Ball shows which model is working and on what, including downloads and updates; web agents can open in their own window; updating a model from Device › Models works again.
+
 ### Added
 - **A new TiinyOS release is tried by itself.** The daily `upstream-check` workflow now also
   builds a new release on GitHub, applies the patches and runs the tests; if they pass it opens a
@@ -409,7 +413,8 @@ framework: every tool also runs standalone, and other people can add tools.
 - Floating Ball dead on Linux (click-through, blur-hide), kept out of the taskbar; dock icon;
   the Control Panel no longer opens the browser (#1).
 
-[Unreleased]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/3p4dm4/tiinyos-linux/compare/v0.5.0...v0.6.0
